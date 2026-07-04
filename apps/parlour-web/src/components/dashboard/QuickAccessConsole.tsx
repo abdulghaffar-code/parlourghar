@@ -1,0 +1,34 @@
+"use client";
+import { PlusCircle, Users, TrendingUp, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+
+const ACTIONS = [
+  { icon: PlusCircle, label: "Quick Add Service",             href: "/services?new=1",        color: "text-brand-magenta-500" },
+  { icon: Users,      label: "Assign Stylist to Bench",       href: "/staff",                 color: "text-brand-purple-600" },
+  { icon: TrendingUp, label: "Update Peak Hour Pricing Multiplier", href: "/services?pricing=1", color: "text-amber-600" },
+];
+
+export function QuickAccessConsole() {
+  const router = useRouter();
+
+  return (
+    <div className="rounded-2xl border bg-white p-6">
+      <h2 className="mb-4 font-bold text-gray-900">Quick Access Operational Console</h2>
+      <div className="space-y-2">
+        {ACTIONS.map(({ icon: Icon, label, href, color }) => (
+          <button
+            key={label}
+            onClick={() => router.push(href)}
+            className="flex w-full items-center justify-between rounded-xl border border-brand-magenta-200 px-4 py-3.5 hover:bg-brand-magenta-50 transition-colors group"
+          >
+            <div className="flex items-center gap-3">
+              <Icon className={`h-4 w-4 ${color}`} />
+              <span className="text-sm font-semibold text-gray-700">{label}</span>
+            </div>
+            <ChevronRight className="h-4 w-4 text-gray-400 group-hover:text-brand-magenta-500 transition-colors" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

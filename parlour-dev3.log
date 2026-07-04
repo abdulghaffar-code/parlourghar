@@ -1,0 +1,112 @@
+
+> @parlourghar/parlour-web@0.1.0 dev
+> next dev --port 3002
+
+   ▲ Next.js 15.1.3
+   - Local:        http://localhost:3002
+   - Network:      http://192.168.42.254:3002
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 13.6s
+ ○ Compiling /onboarding/verification ...
+ ✓ Compiled /onboarding/verification in 24s (1026 modules)
+ GET /onboarding/verification 200 in 26623ms
+ ✓ Compiled in 2.9s (461 modules)
+ GET /onboarding/verification 200 in 1251ms
+ GET /onboarding/verification 200 in 112ms
+ GET /onboarding/verification 200 in 160ms
+ GET /onboarding/verification 200 in 120ms
+ ✓ Compiled in 13.6s (447 modules)
+ ✓ Compiled in 811ms (447 modules)
+ ✓ Compiled in 391ms (447 modules)
+ ○ Compiling /register ...
+ ✓ Compiled /register in 1772ms (990 modules)
+ GET /register 200 in 2856ms
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 2.3s (994 modules)
+ GET /.well-known/appspecific/com.chrome.devtools.json 404 in 2731ms
+ ○ Compiling /onboarding/basic-info ...
+ ✓ Compiled /onboarding/basic-info in 1210ms (1024 modules)
+ GET /onboarding/basic-info 200 in 1454ms
+ ○ Compiling /onboarding/verification ...
+ ✓ Compiled /onboarding/verification in 612ms (577 modules)
+ GET /onboarding/verification 200 in 1060ms
+ ○ Compiling /onboarding/portfolio ...
+ ✓ Compiled /onboarding/portfolio in 7.5s (1043 modules)
+ GET /onboarding/portfolio 200 in 7837ms
+ GET /onboarding/portfolio 200 in 89ms
+ ○ Compiling /onboarding/working-hours ...
+ ✓ Compiled /onboarding/working-hours in 4.8s (1084 modules)
+ GET /onboarding/working-hours 200 in 5119ms
+ ○ Compiling /onboarding/submitted ...
+ ✓ Compiled /onboarding/submitted in 1356ms (1095 modules)
+ GET /onboarding/submitted 200 in 1509ms
+ ○ Compiling /dashboard ...
+ ✓ Compiled /dashboard in 1731ms (1158 modules)
+ GET /dashboard 200 in 2101ms
+ ○ Compiling /bookings ...
+ ✓ Compiled /bookings in 959ms (1171 modules)
+ GET /bookings 200 in 1061ms
+ ○ Compiling /clients ...
+ ✓ Compiled /clients in 1049ms (1184 modules)
+ GET /clients 200 in 1146ms
+ ○ Compiling /services ...
+ ✓ Compiled /services in 3.2s (1293 modules)
+ GET /services 200 in 3417ms
+ GET /services 200 in 62ms
+ ○ Compiling /staff ...
+ ✓ Compiled /staff in 1763ms (1293 modules)
+ GET /staff 200 in 1874ms
+ ○ Compiling /reviews ...
+ ✓ Compiled /reviews in 1502ms (1304 modules)
+ GET /reviews 200 in 1709ms
+ ○ Compiling /settings ...
+ ✓ Compiled /settings in 1592ms (1323 modules)
+ GET /settings 200 in 1817ms
+ GET /dashboard 200 in 32ms
+ GET /bookings 200 in 132ms
+ GET /clients 200 in 52ms
+ GET /services 200 in 121ms
+ GET /staff 200 in 37ms
+ GET /reviews 200 in 31ms
+ GET /settings 200 in 21ms
+ GET /bookings?new=1 200 in 24ms
+ GET /dashboard 200 in 329ms
+ GET /services?new=1 200 in 95ms
+ GET /onboarding/verification 200 in 627ms
+ ○ Compiling /register ...
+ ✓ Compiled /register in 1911ms (714 modules)
+ ○ Compiling /onboarding/basic-info ...
+ GET /register 200 in 2453ms
+ ✓ Compiled /onboarding/basic-info in 3.8s (720 modules)
+ GET /register 200 in 2440ms
+ GET /onboarding/basic-info 200 in 70ms
+ GET /onboarding/verification 200 in 58ms
+ ○ Compiling /onboarding/portfolio ...
+ ✓ Compiled /onboarding/portfolio in 1121ms (631 modules)
+ GET /onboarding/portfolio 200 in 1357ms
+ ○ Compiling /onboarding/working-hours ...
+ ✓ Compiled /onboarding/working-hours in 2.2s (633 modules)
+ GET /onboarding/working-hours 200 in 2406ms
+ ✓ Compiled /onboarding/submitted in 502ms (614 modules)
+ GET /onboarding/submitted 200 in 831ms
+ ✓ Compiled /dashboard in 453ms (643 modules)
+ GET /dashboard 200 in 649ms
+ ✓ Compiled /settings in 469ms (648 modules)
+ GET /settings 200 in 657ms
+ ○ Compiling /login ...
+ ✓ Compiled /login in 4.2s (1237 modules)
+ GET /login 200 in 4594ms
+ GET /login 200 in 61ms
+ GET /login 200 in 92ms
+ GET /login 200 in 362ms
+ GET /login 200 in 240ms
+ GET /login 200 in 48ms
+ ○ Compiling / ...
+ ✓ Compiled / in 2.1s (1234 modules)
+ GET / 200 in 3019ms
+ GET /login 200 in 106ms
+ ○ Compiling /register ...
+ ✓ Compiled /register in 8.2s (646 modules)
+ GET /register 200 in 9561ms

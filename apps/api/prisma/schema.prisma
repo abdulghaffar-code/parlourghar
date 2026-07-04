@@ -1,0 +1,429 @@
+// ParlourGhar — Prisma Schema (extended with Admin Panel)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CLIENT
+  SALON_OWNER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  AWAITING_SLOT
+  COMPLETED
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum OnboardingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum StaffStatus {
+  OCCUPIED
+  AVAILABLE
+  ON_BREAK
+}
+
+enum SalonStatus {
+  ACTIVE
+  FLAGGED
+  SUSPENDED
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED_PAID
+  RESOLVED_REFUNDED
+}
+
+enum SenderType {
+  OPERATOR
+  CLIENT
+  SYSTEM
+}
+
+enum BroadcastTarget {
+  ALL
+  PARLOUR_OWNERS
+  CLIENTS
+}
+
+enum BroadcastStatus {
+  SENT
+  SCHEDULED
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  role         UserRole  @default(CLIENT)
+  area         String?
+  avatarUrl    String?
+  isSuspended  Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  bookings         Booking[]
+  favorites        Favorite[]
+  reviews          Review[]
+  tickets          SupportTicket[]
+  salon            Salon?
+  clientDisputes   Dispute[]          @relation("ClientDisputes")
+  resolvedDisputes Dispute[]          @relation("AdminResolvedDisputes")
+  broadcastsSent   BroadcastMessage[] @relation("AdminBroadcasts")
+
+  @@map("users")
+}
+
+model Salon {
+  id                  String           @id @default(cuid())
+  slug                String           @unique
+  name                String
+  area                String           @default("")
+  address             String           @default("")
+  lat                 Float            @default(0)
+  lng                 Float            @default(0)
+  rating              Float            @default(0)
+  totalReviews        Int              @default(0)
+  coverImage          String           @default("")
+  images              String[]
+  amenities           String[]
+  hasBackupGenerator  Boolean          @default(false)
+  isFemaleOnly        Boolean          @default(false)
+  hasParking          Boolean          @default(false)
+  isVerified          Boolean          @default(false)
+  isOpenNow           Boolean          @default(false)
+  operatingHours      String           @default("")
+  startingPrice       Float            @default(0)
+  tags                String[]
+  ownerId             String           @unique
+  // Admin fields
+  status              SalonStatus      @default(ACTIVE)
+  commissionRate      Float            @default(15)
+  flagReason          String?
+  // Parlour Panel onboarding fields
+  onboardingStep      Int              @default(1)
+  onboardingStatus    OnboardingStatus @default(DRAFT)
+  ownerName           String?
+  cnicNumber          String?
+  cnicFrontUrl        String?
+  cnicBackUrl         String?
+  ntnCertUrl          String?
+  coverBannerUrl      String?
+  logoUrl             String?
+  videoTourUrl        String?
+  generatorType       String?
+  whatsapp            String?
+  contactEmail        String?
+  isAcceptingBookings Boolean          @default(true)
+  isEmergencyShutdown Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  owner           User                  @relation(fields: [ownerId], references: [id])
+  services        Service[]
+  stylists        Stylist[]
+  bookings        Booking[]
+  reviews         Review[]
+  favorites       Favorite[]
+  offers          Offer[]
+  portfolioImages SalonPortfolioImage[]
+  workingHours    SalonWorkingHours[]
+  payoutSettings  PayoutSettings?
+  platformAlerts  PlatformAlert[]
+  disputes        Dispute[]
+
+  @@map("salons")
+}
+
+model SalonPortfolioImage {
+  id        String   @id @default(cuid())
+  salonId   String
+  imageUrl  String
+  category  String   @default("")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@map("salon_portfolio_images")
+}
+
+model SalonWorkingHours {
+  id        String  @id @default(cuid())
+  salonId   String
+  dayOfWeek Int
+  openTime  String  @default("10:00")
+  closeTime String  @default("20:00")
+  isOffDay  Boolean @default(false)
+
+  salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@unique([salonId, dayOfWeek])
+  @@map("salon_working_hours")
+}
+
+model Service {
+  id           String   @id @default(cuid())
+  salonId      String
+  name         String
+  description  String   @default("")
+  category     String
+  durationMins Int
+  price        Float
+  promoPercent Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  salon    Salon            @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  bookings BookingService[]
+
+  @@map("services")
+}
+
+model Stylist {
+  id               String      @id @default(cuid())
+  salonId          String
+  name             String
+  title            String
+  avatarUrl        String?
+  status           StaffStatus @default(AVAILABLE)
+  currentBookingId String?
+
+  salon     Salon           @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+  schedules StaffSchedule[]
+
+  @@map("stylists")
+}
+
+model StaffSchedule {
+  id        String   @id @default(cuid())
+  staffId   String
+  date      DateTime @db.Date
+  startTime String
+  endTime   String
+  taskType  String
+  bookingId String?
+
+  staff Stylist @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("staff_schedules")
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  bookingRef String        @unique @default(cuid())
+  clientId   String
+  salonId    String
+  stylistId  String?
+  slotTime   DateTime
+  status     BookingStatus @default(PENDING)
+  notes      String?
+  subtotal   Float         @default(0)
+  serviceFee Float         @default(150)
+  discount   Float         @default(0)
+  total      Float         @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  client   User             @relation(fields: [clientId], references: [id])
+  salon    Salon            @relation(fields: [salonId], references: [id])
+  stylist  Stylist?         @relation(fields: [stylistId], references: [id])
+  services BookingService[]
+  dispute  Dispute?
+
+  @@map("bookings")
+}
+
+model BookingService {
+  bookingId String
+  serviceId String
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@id([bookingId, serviceId])
+  @@map("booking_services")
+}
+
+model Favorite {
+  id          String    @id @default(cuid())
+  clientId    String
+  salonId     String?
+  stylistId   String?
+  lastVisited DateTime?
+  createdAt   DateTime  @default(now())
+
+  client User   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  salon  Salon? @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, salonId])
+  @@map("favorites")
+}
+
+model Review {
+  id            String   @id @default(cuid())
+  clientId      String
+  salonId       String
+  rating        Int
+  comment       String
+  merchantReply String?
+  createdAt     DateTime @default(now())
+
+  client User  @relation(fields: [clientId], references: [id])
+  salon  Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model Offer {
+  id              String   @id @default(cuid())
+  title           String
+  description     String
+  couponCode      String   @unique
+  discountPercent Float
+  originalPrice   Float
+  discountedPrice Float
+  durationMins    Int
+  expiresAt       DateTime
+  imageUrl        String
+  badge           String?
+  salonId         String?
+  createdAt       DateTime @default(now())
+
+  salon Salon? @relation(fields: [salonId], references: [id])
+
+  @@map("offers")
+}
+
+model SupportTicket {
+  id        String       @id @default(cuid())
+  clientId  String
+  serviceId String?
+  rating    Int?
+  comment   String
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+
+  client User @relation(fields: [clientId], references: [id])
+
+  @@map("support_tickets")
+}
+
+model PayoutSettings {
+  id            String   @id @default(cuid())
+  salonId       String   @unique
+  codEnabled    Boolean  @default(true)
+  bankName      String?
+  accountNumber String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@map("payout_settings")
+}
+
+model PlatformAlert {
+  id        String   @id @default(cuid())
+  salonId   String
+  type      String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@map("platform_alerts")
+}
+
+// ─── Admin Models ─────────────────────────────────────────────────────────────
+
+model Dispute {
+  id                  String        @id @default(cuid())
+  bookingId           String        @unique
+  salonId             String
+  clientId            String
+  reasonTag           String
+  status              DisputeStatus @default(OPEN)
+  systemDiagnosisNote String?
+  resolvedByAdminId   String?
+  createdAt           DateTime      @default(now())
+  resolvedAt          DateTime?
+  updatedAt           DateTime      @updatedAt
+
+  booking         Booking          @relation(fields: [bookingId], references: [id])
+  salon           Salon            @relation(fields: [salonId], references: [id])
+  client          User             @relation("ClientDisputes", fields: [clientId], references: [id])
+  resolvedByAdmin User?            @relation("AdminResolvedDisputes", fields: [resolvedByAdminId], references: [id])
+  messages        DisputeMessage[]
+
+  @@map("disputes")
+}
+
+model DisputeMessage {
+  id         String     @id @default(cuid())
+  disputeId  String
+  senderType SenderType
+  message    String
+  createdAt  DateTime   @default(now())
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@map("dispute_messages")
+}
+
+model BroadcastMessage {
+  id             String          @id @default(cuid())
+  targetAudience BroadcastTarget
+  urgencyLevel   String
+  geoFocus       String?
+  messageBody    String
+  status         BroadcastStatus @default(SENT)
+  scheduledFor   DateTime?
+  sentByAdminId  String
+  createdAt      DateTime        @default(now())
+
+  sentByAdmin User @relation("AdminBroadcasts", fields: [sentByAdminId], references: [id])
+
+  @@map("broadcast_messages")
+}
+
+model AuditLogEntry {
+  id             String   @id @default(cuid())
+  actorId        String?
+  actorRole      String?
+  actionCategory String
+  description    String
+  securityHash   String
+  createdAt      DateTime @default(now())
+
+  @@map("audit_log_entries")
+}
