@@ -1,22 +1,21 @@
 "use client";
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { TopBar } from "@/components/layout/TopBar";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const hydrated = useHydration();
   const { isAuthenticated, user } = useAuthStore();
 
   useEffect(() => {
     if (!hydrated) return;
     if (!isAuthenticated || user?.role !== "SALON_OWNER") {
-      router.replace("/login");
+      window.location.href = authWebUrl("/login", window.location.pathname);
     }
-  }, [hydrated, isAuthenticated, user, router]);
+  }, [hydrated, isAuthenticated, user]);
 
   if (!hydrated) {
     return (

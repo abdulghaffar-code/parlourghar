@@ -1,23 +1,22 @@
 "use client";
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { TopBar } from "@/components/layout/TopBar";
 import { useAdminAuthStore } from "@/store/adminAuthStore";
 import { useHydration } from "@/hooks/useHydration";
 import { Providers } from "@/app/providers";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user } = useAdminAuthStore();
   const hydrated = useHydration();
-  const router = useRouter();
 
   useEffect(() => {
     if (!hydrated) return;
     if (!isAuthenticated || (user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN")) {
-      router.replace("/login");
+      window.location.href = authWebUrl(window.location.pathname);
     }
-  }, [hydrated, isAuthenticated, user, router]);
+  }, [hydrated, isAuthenticated, user]);
 
   if (!hydrated || !isAuthenticated) {
     return (

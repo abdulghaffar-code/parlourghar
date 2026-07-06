@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 export const metadata: Metadata = { title: "About Us" };
 
@@ -61,12 +62,12 @@ export default function AboutPage() {
             >
               Find a Parlour
             </Link>
-            <Link
-              href="/register"
+            <a
+              href={authWebUrl("/register")}
               className="rounded-xl border border-brand-purple-500 px-8 py-3 font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
             >
               Create Free Account
-            </Link>
+            </a>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 export default function RootPage() {
   const router = useRouter();
@@ -12,7 +13,7 @@ export default function RootPage() {
   useEffect(() => {
     if (!hydrated) return;
     if (!isAuthenticated || user?.role !== "SALON_OWNER") {
-      router.replace("/login");
+      window.location.href = authWebUrl("/login");
       return;
     }
     router.replace("/dashboard");

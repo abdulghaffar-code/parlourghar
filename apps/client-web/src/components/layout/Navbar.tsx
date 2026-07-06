@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Bell, Menu, X, User, LogOut, Calendar } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useLogout } from "@/hooks/useAuth";
 import { useHydration } from "@/hooks/useHydration";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 const NAV_LINKS = [
   { href: "/", label: "HOME" },
@@ -19,7 +20,6 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, isAuthenticated } = useAuthStore();
   const logout = useLogout();
   const hydrated = useHydration();
@@ -150,7 +150,7 @@ export function Navbar() {
           ) : (
             <>
               <button
-                onClick={() => router.push("/register")}
+                onClick={() => { window.location.href = authWebUrl("/register", pathname); }}
                 className={cn(
                   "hidden rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors lg:inline-flex",
                   isHeroPage
@@ -161,7 +161,7 @@ export function Navbar() {
                 Sign Up
               </button>
               <button
-                onClick={() => router.push("/login")}
+                onClick={() => { window.location.href = authWebUrl("/login", pathname); }}
                 className="hidden rounded-full bg-brand-magenta-500 px-5 py-1.5 text-sm font-semibold text-white shadow-md hover:bg-brand-magenta-600 lg:inline-flex"
               >
                 Login / Register
@@ -206,13 +206,13 @@ export function Navbar() {
               </button>
             ) : (
               <>
-                <Link
-                  href="/login"
+                <a
+                  href={authWebUrl("/login", pathname)}
                   className="rounded-full bg-brand-magenta-500 py-2 text-center text-sm font-semibold text-white"
                   onClick={() => setMenuOpen(false)}
                 >
                   Login / Register
-                </Link>
+                </a>
               </>
             )}
           </div>

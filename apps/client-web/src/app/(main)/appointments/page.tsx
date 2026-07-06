@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { useMyBookings } from "@/hooks/useBookings";
 import { useAuthStore } from "@/store/authStore";
 import { MOCK_BOOKINGS } from "@/lib/mock-data";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 export default function AppointmentsPage() {
   const { isAuthenticated } = useAuthStore();
@@ -20,12 +21,12 @@ export default function AppointmentsPage() {
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
         <CalendarDays className="h-12 w-12 text-brand-purple-300" />
         <h2 className="text-xl font-bold text-gray-900">Sign in to view your appointments</h2>
-        <Link
-          href="/login"
+        <a
+          href={authWebUrl("/login", "/appointments")}
           className="rounded-xl bg-brand-magenta-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-magenta-600"
         >
           Sign In
-        </Link>
+        </a>
       </div>
     );
   }

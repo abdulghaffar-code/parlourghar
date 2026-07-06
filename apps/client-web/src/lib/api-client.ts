@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
+import { authWebUrl } from "./auth-redirect";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
 
@@ -37,7 +38,7 @@ function createApiClient(): AxiosInstance {
         } catch {
           localStorage.removeItem("accessToken");
           localStorage.removeItem("refreshToken");
-          window.location.href = "/login";
+          window.location.href = authWebUrl("/login", window.location.pathname);
         }
       }
       return Promise.reject(error);

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,7 +19,6 @@ import { ServiceTabs } from "@/components/salon/ServiceTabs";
 import { BookingSummary } from "@/components/salon/BookingSummary";
 import { ReviewList } from "@/components/salon/ReviewList";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { RegistrationGateModal } from "@/components/shared/RegistrationGateModal";
 import { useSalonBySlug } from "@/hooks/useSalons";
 import { useBookingStore } from "@/store/bookingStore";
 import { MOCK_SALONS, MOCK_SERVICES } from "@/lib/mock-data";
@@ -68,27 +68,35 @@ export default function SalonDetailPage() {
   const services =
     MOCK_SERVICES[slug] ?? MOCK_SERVICES["zaras-signature-salon"] ?? [];
 
-  const { setSalon } = useBookingStore();
+  const setSalon = useBookingStore((s) => s.setSalon);
+
+  // initialise booking store with this salon (only when it actually changes)
+  useEffect(() => {
+    setSalon(salon);
+  }, [salon.id, setSalon]);
 
   if (isLoading) {
     return <LoadingSpinner className="py-32" label="Loading salon…" />;
   }
-
-  // initialise booking store with this salon
-  setSalon(salon);
 
   return (
     <div className="bg-gray-50 pb-16">
       {/* ── Gallery ── */}
       <div className="grid h-64 grid-cols-3 gap-1 sm:h-80">
         <div className="relative col-span-2">
-          <Image
-            src={salon.images[0] ?? salon.coverImage}
-            alt={salon.name}
-            fill
-            className="object-cover"
-            priority
-          />
+          {salon.images[0] || salon.coverImage ? (
+            <Image
+              src={salon.images[0] || salon.coverImage}
+              alt={salon.name}
+              fill
+              className="object-cover"
+              priority
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-brand-purple-50">
+              <Gem className="h-10 w-10 text-brand-purple-300" />
+            </div>
+          )}
           {/* Salon info overlay */}
           <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-purple-100">
@@ -220,8 +228,6 @@ export default function SalonDetailPage() {
           </div>
         </div>
       </div>
-
-      <RegistrationGateModal />
     </div>
   );
 }

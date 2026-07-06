@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Calendar, Users, Scissors, UserCheck, Star, Settings, LogOut, Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 const NAV = [
   { href: "/dashboard",  label: "Dashboard",  icon: LayoutDashboard },
@@ -20,13 +21,12 @@ const NAV = [
 
 export function SidebarNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const hydrated = useHydration();
   const { user, clearAuth } = useAuthStore();
 
   function handleLogout() {
     clearAuth();
-    router.push("/login");
+    window.location.href = authWebUrl("/login");
   }
 
   return (

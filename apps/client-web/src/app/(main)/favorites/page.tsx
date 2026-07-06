@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { useFavorites, useRemoveFavorite } from "@/hooks/useFavorites";
 import { useAuthStore } from "@/store/authStore";
 import { MOCK_FAVORITES } from "@/lib/mock-data";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 const MOCK_STYLISTS = [
   { id: "st1", salonId: "4", name: "Sana K.", title: "Senior Consultant", salonName: "Zara's Signature", avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80" },
@@ -29,12 +30,12 @@ export default function FavoritesPage() {
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
         <Heart className="h-12 w-12 text-brand-magenta-300" />
         <h2 className="text-xl font-bold text-gray-900">Sign in to view your favorites</h2>
-        <Link
-          href="/login"
+        <a
+          href={authWebUrl("/login", "/favorites")}
           className="rounded-xl bg-brand-magenta-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-magenta-600"
         >
           Sign In
-        </Link>
+        </a>
       </div>
     );
   }

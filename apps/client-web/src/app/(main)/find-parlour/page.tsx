@@ -6,7 +6,6 @@ import { useState } from "react";
 import { SalonCard } from "@/components/salon/SalonCard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { RegistrationGateModal } from "@/components/shared/RegistrationGateModal";
 import { useSalons } from "@/hooks/useSalons";
 import { MOCK_SALONS, KARACHI_AREAS } from "@/lib/mock-data";
 import type { SalonFilters } from "@/types";
@@ -158,8 +157,6 @@ function FindParlourContent() {
           </div>
         </div>
       </div>
-
-      <RegistrationGateModal />
     </div>
   );
 }

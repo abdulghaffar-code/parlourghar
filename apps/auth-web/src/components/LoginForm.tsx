@@ -7,10 +7,11 @@ import { RoleTabs, type CustomerOrSalonRole } from "./RoleTabs";
 
 interface LoginFormProps {
   redirectTo?: string;
+  initialRole?: CustomerOrSalonRole;
 }
 
-export function LoginForm({ redirectTo }: LoginFormProps) {
-  const [role, setRole] = useState<CustomerOrSalonRole>("CLIENT");
+export function LoginForm({ redirectTo, initialRole = "CLIENT" }: LoginFormProps) {
+  const [role, setRole] = useState<CustomerOrSalonRole>(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { authWebUrl } from "./auth-redirect";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
 
@@ -45,7 +46,7 @@ apiClient.interceptors.response.use(
         }
       } catch {
         localStorage.removeItem("pg-merchant-auth");
-        window.location.href = "/login";
+        window.location.href = authWebUrl("/login", window.location.pathname);
       }
     }
     return Promise.reject(err);

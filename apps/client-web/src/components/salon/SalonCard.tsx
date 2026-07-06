@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Star } from "lucide-react";
+import { MapPin, Star, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/utils";
 import type { Salon } from "@/types";
@@ -8,6 +8,17 @@ import type { Salon } from "@/types";
 interface SalonCardProps {
   salon: Salon;
   variant?: "grid" | "list";
+}
+
+function SalonCoverImage({ salon }: { salon: Salon }) {
+  if (!salon.coverImage) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-brand-purple-50">
+        <Gem className="h-8 w-8 text-brand-purple-300" />
+      </div>
+    );
+  }
+  return <Image src={salon.coverImage} alt={salon.name} fill className="object-cover" />;
 }
 
 export function SalonCard({ salon, variant = "grid" }: SalonCardProps) {
@@ -20,12 +31,7 @@ export function SalonCard({ salon, variant = "grid" }: SalonCardProps) {
               Top Rated
             </span>
           )}
-          <Image
-            src={salon.coverImage}
-            alt={salon.name}
-            fill
-            className="object-cover"
-          />
+          <SalonCoverImage salon={salon} />
         </div>
 
         <div className="flex flex-1 flex-col justify-between p-5">
@@ -88,12 +94,7 @@ export function SalonCard({ salon, variant = "grid" }: SalonCardProps) {
   return (
     <div className="overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
       <div className="relative h-44 w-full">
-        <Image
-          src={salon.coverImage}
-          alt={salon.name}
-          fill
-          className="object-cover"
-        />
+        <SalonCoverImage salon={salon} />
       </div>
 
       <div className="p-4">

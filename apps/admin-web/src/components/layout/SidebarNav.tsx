@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdminAuthStore } from "@/store/adminAuthStore";
-import { useRouter } from "next/navigation";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 const NAV = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -21,11 +21,10 @@ const NAV = [
 export function SidebarNav() {
   const pathname = usePathname();
   const { clearAuth, user } = useAdminAuthStore();
-  const router = useRouter();
 
   function handleLogout() {
     clearAuth();
-    router.push("/login");
+    window.location.href = authWebUrl();
   }
 
   return (

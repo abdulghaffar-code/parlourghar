@@ -1,24 +1,23 @@
 "use client";
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useOnboardingStore } from "@/store/onboardingStore";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { Stepper } from "@/components/layout/Stepper";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
   const { currentStep } = useOnboardingStore();
   const { isAuthenticated, user } = useAuthStore();
   const hydrated = useHydration();
-  const router = useRouter();
 
   useEffect(() => {
     if (!hydrated) return;
     if (!isAuthenticated || user?.role !== "SALON_OWNER") {
-      router.replace("/register");
+      window.location.href = authWebUrl("/register", window.location.pathname);
     }
-  }, [hydrated, isAuthenticated, user, router]);
+  }, [hydrated, isAuthenticated, user]);
 
   // Show spinner until hydrated
   if (!hydrated || !isAuthenticated || user?.role !== "SALON_OWNER") {

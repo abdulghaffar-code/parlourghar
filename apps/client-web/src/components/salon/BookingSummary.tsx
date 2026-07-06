@@ -3,8 +3,8 @@ import { useRouter } from "next/navigation";
 import { ShoppingBag, X } from "lucide-react";
 import { useBookingStore } from "@/store/bookingStore";
 import { useAuthStore } from "@/store/authStore";
-import { useUiStore } from "@/store/uiStore";
 import { formatPrice } from "@/lib/utils";
+import { authWebUrl } from "@/lib/auth-redirect";
 
 const SERVICE_FEE = 150;
 
@@ -12,11 +12,10 @@ export function BookingSummary() {
   const router = useRouter();
   const { items, removeService, subtotal, total } = useBookingStore();
   const { isAuthenticated } = useAuthStore();
-  const { openRegistrationModal } = useUiStore();
 
   function handleProceed() {
     if (!isAuthenticated) {
-      openRegistrationModal();
+      window.location.href = authWebUrl("/register", window.location.pathname);
       return;
     }
     router.push("/appointments");

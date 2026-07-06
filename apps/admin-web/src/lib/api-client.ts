@@ -1,4 +1,5 @@
 import axios from "axios";
+import { authWebUrl } from "./auth-redirect";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
 
@@ -43,7 +44,7 @@ adminApiClient.interceptors.response.use(
         }
       } catch {
         localStorage.removeItem("pg-admin-auth");
-        window.location.href = "/login";
+        window.location.href = authWebUrl(window.location.pathname);
       }
     }
     return Promise.reject(err);
