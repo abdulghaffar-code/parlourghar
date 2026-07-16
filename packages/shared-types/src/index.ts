@@ -1,7 +1,8 @@
 // Shared TypeScript types used across client-web, api, and future apps.
 // Import from "@parlourghar/shared-types"
 
-export type UserRole = "CLIENT" | "SALON_OWNER";
+export type UserRole = "CLIENT" | "SALON_OWNER" | "ADMIN" | "SUPER_ADMIN";
+export type OnboardingStatus = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
 export type BookingStatus = "PENDING" | "CONFIRMED" | "AWAITING_SLOT" | "COMPLETED" | "CANCELLED";
 export type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 
