@@ -30,3 +30,5 @@ export function PageLoader() {
     </div>
   );
 }
+
+export const PageSpinner = PageLoader;
