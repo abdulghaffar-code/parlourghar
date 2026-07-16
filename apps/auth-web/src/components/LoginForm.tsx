@@ -129,6 +129,7 @@ export function LoginForm({ redirectTo, initialRole = "CLIENT" }: LoginFormProps
               src="https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=600&q=80"
               alt="Beauty professional using phone"
               fill
+              sizes="(min-width: 1024px) 496px, 0px"
               className="object-cover"
             />
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6">

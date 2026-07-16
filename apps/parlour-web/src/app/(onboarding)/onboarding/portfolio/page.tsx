@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Image as ImageIcon, Plus, Link2, Info, ArrowLeft, ArrowRight } from "lucide-react";
+import Image from "next/image";
 import { portfolioSchema, type PortfolioForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep3 } from "@/hooks/useOnboardingWizard";
 import { useOnboardingStore } from "@/store/onboardingStore";
@@ -102,8 +103,7 @@ export default function PortfolioPage() {
                     onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadSlot(idx, f); }} />
                   {slot?.imageUrl ? (
                     <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={slot.imageUrl} alt="" className="h-full w-full object-cover" />
+                      <Image src={slot.imageUrl} alt="" fill sizes="150px" className="object-cover" />
                       <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-2 py-1">
                         <span className="text-[10px] font-bold uppercase text-white">{slot.category}</span>
                       </div>

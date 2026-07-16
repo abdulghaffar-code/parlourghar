@@ -98,6 +98,7 @@ model User {
   resolvedDisputes Dispute[]          @relation("AdminResolvedDisputes")
   broadcastsSent   BroadcastMessage[] @relation("AdminBroadcasts")
 
+  @@index([role])
   @@map("users")
 }
 
@@ -159,6 +160,9 @@ model Salon {
   platformAlerts  PlatformAlert[]
   disputes        Dispute[]
 
+  @@index([area])
+  @@index([status])
+  @@index([onboardingStatus])
   @@map("salons")
 }
 
@@ -172,6 +176,7 @@ model SalonPortfolioImage {
 
   salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
 
+  @@index([salonId])
   @@map("salon_portfolio_images")
 }
 
@@ -204,6 +209,7 @@ model Service {
   salon    Salon            @relation(fields: [salonId], references: [id], onDelete: Cascade)
   bookings BookingService[]
 
+  @@index([salonId])
   @@map("services")
 }
 
@@ -220,6 +226,7 @@ model Stylist {
   bookings  Booking[]
   schedules StaffSchedule[]
 
+  @@index([salonId])
   @@map("stylists")
 }
 
@@ -234,6 +241,8 @@ model StaffSchedule {
 
   staff Stylist @relation(fields: [staffId], references: [id], onDelete: Cascade)
 
+  @@index([staffId])
+  @@index([date])
   @@map("staff_schedules")
 }
 
@@ -259,6 +268,11 @@ model Booking {
   services BookingService[]
   dispute  Dispute?
 
+  @@index([salonId])
+  @@index([clientId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([slotTime])
   @@map("bookings")
 }
 
@@ -285,6 +299,7 @@ model Favorite {
   salon  Salon? @relation(fields: [salonId], references: [id], onDelete: Cascade)
 
   @@unique([clientId, salonId])
+  @@index([salonId])
   @@map("favorites")
 }
 
@@ -300,6 +315,8 @@ model Review {
   client User  @relation(fields: [clientId], references: [id])
   salon  Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
 
+  @@index([salonId])
+  @@index([clientId])
   @@map("reviews")
 }
 
@@ -320,6 +337,7 @@ model Offer {
 
   salon Salon? @relation(fields: [salonId], references: [id])
 
+  @@index([salonId])
   @@map("offers")
 }
 
@@ -334,6 +352,8 @@ model SupportTicket {
 
   client User @relation(fields: [clientId], references: [id])
 
+  @@index([clientId])
+  @@index([status])
   @@map("support_tickets")
 }
 
@@ -361,6 +381,7 @@ model PlatformAlert {
 
   salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
 
+  @@index([salonId])
   @@map("platform_alerts")
 }
 
@@ -385,6 +406,10 @@ model Dispute {
   resolvedByAdmin User?            @relation("AdminResolvedDisputes", fields: [resolvedByAdminId], references: [id])
   messages        DisputeMessage[]
 
+  @@index([salonId])
+  @@index([clientId])
+  @@index([status])
+  @@index([createdAt])
   @@map("disputes")
 }
 
@@ -397,6 +422,7 @@ model DisputeMessage {
 
   dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
 
+  @@index([disputeId])
   @@map("dispute_messages")
 }
 
@@ -413,6 +439,7 @@ model BroadcastMessage {
 
   sentByAdmin User @relation("AdminBroadcasts", fields: [sentByAdminId], references: [id])
 
+  @@index([sentByAdminId])
   @@map("broadcast_messages")
 }
 
@@ -425,5 +452,7 @@ model AuditLogEntry {
   securityHash   String
   createdAt      DateTime @default(now())
 
+  @@index([createdAt])
+  @@index([actorId])
   @@map("audit_log_entries")
 }

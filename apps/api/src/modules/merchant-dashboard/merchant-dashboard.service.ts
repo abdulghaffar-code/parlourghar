@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 
 @Injectable()
@@ -7,6 +7,12 @@ export class MerchantDashboardService {
 
   private async getSalon(ownerId: string) {
     return this.prisma.salon.findFirst({ where: { ownerId } });
+  }
+
+  private async getSalonId(ownerId: string): Promise<string> {
+    const salon = await this.getSalon(ownerId);
+    if (!salon) throw new NotFoundException("Salon not found");
+    return salon.id;
   }
 
   async getStats(ownerId: string) {
@@ -117,6 +123,49 @@ export class MerchantDashboardService {
     const salon = await this.getSalon(ownerId);
     if (!salon) return [];
     return this.prisma.service.findMany({ where: { salonId: salon.id }, orderBy: { name: "asc" } });
+  }
+
+  async createService(
+    ownerId: string,
+    data: { name: string; category: string; durationMins: number; price: number; promoPercent?: number },
+  ) {
+    const salonId = await this.getSalonId(ownerId);
+    return this.prisma.service.create({
+      data: {
+        salonId,
+        name: data.name,
+        category: data.category,
+        durationMins: data.durationMins,
+        price: data.price,
+        promoPercent: data.promoPercent,
+      },
+    });
+  }
+
+  async updateService(
+    ownerId: string,
+    serviceId: string,
+    data: { name?: string; category?: string; durationMins?: number; price?: number; promoPercent?: number },
+  ) {
+    const salonId = await this.getSalonId(ownerId);
+    const service = await this.prisma.service.findFirst({ where: { id: serviceId, salonId } });
+    if (!service) throw new NotFoundException("Service not found");
+    return this.prisma.service.update({ where: { id: serviceId }, data });
+  }
+
+  async removeService(ownerId: string, serviceId: string) {
+    const salonId = await this.getSalonId(ownerId);
+    const service = await this.prisma.service.findFirst({ where: { id: serviceId, salonId } });
+    if (!service) throw new NotFoundException("Service not found");
+    await this.prisma.service.delete({ where: { id: serviceId } });
+    return { success: true };
+  }
+
+  async updateServicePrice(ownerId: string, serviceId: string, price: number) {
+    const salonId = await this.getSalonId(ownerId);
+    const service = await this.prisma.service.findFirst({ where: { id: serviceId, salonId } });
+    if (!service) throw new NotFoundException("Service not found");
+    return this.prisma.service.update({ where: { id: serviceId }, data: { price } });
   }
 
   async getReviews(ownerId: string) {

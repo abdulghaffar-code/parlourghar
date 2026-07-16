@@ -15,8 +15,18 @@ export class AdminClientsController {
   constructor(private readonly service: AdminClientsService) {}
 
   @Get()
-  list(@Query("search") search?: string, @Query("standing") standing?: string) {
-    return this.service.list({ search, standing });
+  list(
+    @Query("search") search?: string,
+    @Query("standing") standing?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.service.list({
+      search,
+      standing,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Get("export")

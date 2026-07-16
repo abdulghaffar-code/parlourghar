@@ -55,9 +55,9 @@ export function RegisterForm({ redirectTo, initialRole = "CLIENT" }: RegisterFor
   }
 
   return (
-    <div className="w-full max-w-lg">
-      <div className="overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <RoleTabs value={role} onChange={setRole} />
+    <div className=" p-0 w-full max-w-lg">
+      <div className="overflow-hidden rounded-2xl bg-white p-0 shadow-2xl">
+        <RoleTabs value={role} onChange={setRole} mode="register" />
 
         <div className="bg-brand-purple-600 px-8 py-6">
           <h1 className="text-xl font-bold text-white">
@@ -70,7 +70,7 @@ export function RegisterForm({ redirectTo, initialRole = "CLIENT" }: RegisterFor
           </p>
         </div>
 
-        <div className="px-8 py-8">
+        <div className="px-8 py-5">
           {error && (
             <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
@@ -79,10 +79,10 @@ export function RegisterForm({ redirectTo, initialRole = "CLIENT" }: RegisterFor
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
                 Full Name
               </label>
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <div className="flex items-center gap-2 rounded-xl border px-3 py-2 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
                 <User className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   required

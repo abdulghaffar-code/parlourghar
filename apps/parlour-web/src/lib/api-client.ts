@@ -87,11 +87,11 @@ export const staffApi = {
 
 export const servicesApi = {
   list: () => apiClient.get("/merchant-dashboard/services"),
-  create: (data: unknown) => apiClient.post("/salons/services", data),
-  update: (id: string, data: unknown) => apiClient.patch(`/salons/services/${id}`, data),
-  remove: (id: string) => apiClient.delete(`/salons/services/${id}`),
+  create: (data: unknown) => apiClient.post("/merchant-dashboard/services", data),
+  update: (id: string, data: unknown) => apiClient.patch(`/merchant-dashboard/services/${id}`, data),
+  remove: (id: string) => apiClient.delete(`/merchant-dashboard/services/${id}`),
   quickPriceUpdate: (serviceId: string, price: number) =>
-    apiClient.patch(`/salons/services/${serviceId}/price`, { price }),
+    apiClient.patch(`/merchant-dashboard/services/${serviceId}/price`, { price }),
 };
 
 export const reviewsApi = {

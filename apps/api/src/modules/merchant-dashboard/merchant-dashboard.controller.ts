@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Body, Query, UseGuards, Request } from "@nestjs/common";
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request } from "@nestjs/common";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { MerchantDashboardService } from "./merchant-dashboard.service";
 import { JwtAuthGuard } from "../../common/guards/jwt.guard";
@@ -36,6 +36,33 @@ export class MerchantDashboardController {
   @Get("services")
   getServices(@Request() req: any) {
     return this.service.getServices(req.user.id);
+  }
+
+  @Post("services")
+  createService(
+    @Request() req: any,
+    @Body() body: { name: string; category: string; durationMins: number; price: number; promoPercent?: number },
+  ) {
+    return this.service.createService(req.user.id, body);
+  }
+
+  @Patch("services/:id")
+  updateService(
+    @Request() req: any,
+    @Param("id") id: string,
+    @Body() body: { name?: string; category?: string; durationMins?: number; price?: number; promoPercent?: number },
+  ) {
+    return this.service.updateService(req.user.id, id, body);
+  }
+
+  @Delete("services/:id")
+  removeService(@Request() req: any, @Param("id") id: string) {
+    return this.service.removeService(req.user.id, id);
+  }
+
+  @Patch("services/:id/price")
+  updateServicePrice(@Request() req: any, @Param("id") id: string, @Body() body: { price: number }) {
+    return this.service.updateServicePrice(req.user.id, id, body.price);
   }
 
   @Get("reviews")

@@ -21,21 +21,22 @@ export class AdminDashboardService {
   }
 
   async getWeeklyVelocity() {
-    const days: { day: string; bookings: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
+    const ranges = Array.from({ length: 7 }, (_, idx) => {
+      const i = 6 - idx;
       const date = new Date();
       date.setDate(date.getDate() - i);
       const start = new Date(date.setHours(0, 0, 0, 0));
-      const end = new Date(date.setHours(23, 59, 59, 999));
-      const count = await this.prisma.booking.count({
-        where: { createdAt: { gte: start, lte: end } },
-      });
-      days.push({
-        day: start.toLocaleDateString("en-US", { weekday: "short" }),
-        bookings: count,
-      });
-    }
-    return days;
+      const end = new Date(new Date(start).setHours(23, 59, 59, 999));
+      return { day: start.toLocaleDateString("en-US", { weekday: "short" }), start, end };
+    });
+
+    const counts = await Promise.all(
+      ranges.map(({ start, end }) =>
+        this.prisma.booking.count({ where: { createdAt: { gte: start, lte: end } } })
+      )
+    );
+
+    return ranges.map(({ day }, idx) => ({ day, bookings: counts[idx] }));
   }
 
   async getTopLocations() {

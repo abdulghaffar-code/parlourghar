@@ -6,7 +6,11 @@ import { AuditLogService } from "../../common/services/audit-log.service";
 export class AdminClientsService {
   constructor(private prisma: PrismaService, private auditLog: AuditLogService) {}
 
-  async list(params: { search?: string; standing?: string }) {
+  async list(params: { search?: string; standing?: string; page?: number; limit?: number }) {
+    const page = params.page ?? 1;
+    const limit = params.limit ?? 50;
+    const skip = (page - 1) * limit;
+
     const where: any = { role: "CLIENT" };
     if (params.standing === "ACTIVE") where.isSuspended = false;
     if (params.standing === "SUSPENDED") where.isSuspended = true;
@@ -18,18 +22,27 @@ export class AdminClientsService {
       ];
     }
 
-    const clients = await this.prisma.user.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true, name: true, email: true, phone: true, area: true,
-        isSuspended: true, createdAt: true,
-        _count: { select: { bookings: true } },
-      },
-    });
+    const [clients, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+        select: {
+          id: true, name: true, email: true, phone: true, area: true,
+          isSuspended: true, createdAt: true,
+          _count: { select: { bookings: true } },
+        },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
 
     return {
       clients: clients.map((c) => ({ ...c, bookingCount: c._count.bookings, _count: undefined })),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     };
   }
 

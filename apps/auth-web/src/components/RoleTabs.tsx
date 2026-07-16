@@ -6,9 +6,12 @@ export type CustomerOrSalonRole = "CLIENT" | "SALON_OWNER";
 interface RoleTabsProps {
   value: CustomerOrSalonRole;
   onChange: (role: CustomerOrSalonRole) => void;
+  mode?: "login" | "register";
 }
 
-export function RoleTabs({ value, onChange }: RoleTabsProps) {
+export function RoleTabs({ value, onChange, mode = "login" }: RoleTabsProps) {
+  const verb = mode === "register" ? "Register as" : "Login as";
+
   return (
     <div className="grid grid-cols-2">
       <button
@@ -21,7 +24,7 @@ export function RoleTabs({ value, onChange }: RoleTabsProps) {
             : "bg-gray-50 text-gray-500 hover:bg-gray-100"
         )}
       >
-        Login as Customer
+        {verb} Customer
       </button>
       <button
         type="button"
@@ -33,7 +36,7 @@ export function RoleTabs({ value, onChange }: RoleTabsProps) {
             : "bg-gray-50 text-gray-500 hover:bg-gray-100"
         )}
       >
-        Login as Salon Owner
+        {verb} Salon Owner
       </button>
     </div>
   );

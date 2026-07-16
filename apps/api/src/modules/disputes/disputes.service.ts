@@ -9,6 +9,7 @@ export class DisputesService {
   list() {
     return this.prisma.dispute.findMany({
       orderBy: { createdAt: "desc" },
+      take: 200,
       include: {
         salon: { select: { name: true } },
         client: { select: { name: true } },

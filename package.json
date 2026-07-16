@@ -7,6 +7,12 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
+    "dev:core": "turbo run dev --filter=@parlourghar/api --filter=@parlourghar/client-web",
+    "dev:api": "turbo run dev --filter=@parlourghar/api",
+    "dev:auth": "turbo run dev --filter=@parlourghar/api --filter=@parlourghar/auth-web",
+    "dev:client": "turbo run dev --filter=@parlourghar/api --filter=@parlourghar/client-web",
+    "dev:parlour": "turbo run dev --filter=@parlourghar/api --filter=@parlourghar/parlour-web",
+    "dev:admin": "turbo run dev --filter=@parlourghar/api --filter=@parlourghar/admin-web",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",

@@ -31,8 +31,8 @@ function CnicViewer({ url, label }: { url: string | null; label: string }) {
   );
   return (
     <>
-      <div className="relative group cursor-pointer rounded-xl overflow-hidden border" onClick={() => setZoomed(true)}>
-        <img src={url} alt={label} className="h-32 w-full object-cover" />
+      <div className="relative group h-32 cursor-pointer rounded-xl overflow-hidden border" onClick={() => setZoomed(true)}>
+        <Image src={url} alt={label} fill sizes="(max-width: 768px) 50vw, 200px" className="object-cover" />
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
           <ZoomIn className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
@@ -116,7 +116,9 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
           <h4 className="text-sm font-semibold text-gray-800 mb-3">Interior / Portfolio Preview</h4>
           <div className="grid grid-cols-3 gap-2">
             {salon.portfolioImages.slice(0, 6).map((img, i) => (
-              <img key={i} src={img.imageUrl} alt="" className="h-24 w-full rounded-xl object-cover" />
+              <div key={i} className="relative h-24 w-full overflow-hidden rounded-xl">
+                <Image src={img.imageUrl} alt="" fill sizes="200px" className="object-cover" />
+              </div>
             ))}
           </div>
         </div>

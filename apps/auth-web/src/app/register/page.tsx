@@ -10,7 +10,7 @@ export default async function RegisterPage({
   const initialRole: CustomerOrSalonRole = role === "SALON_OWNER" ? "SALON_OWNER" : "CLIENT";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-6">
       <RegisterForm redirectTo={redirect_to} initialRole={initialRole} />
     </main>
   );

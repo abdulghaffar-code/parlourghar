@@ -14,8 +14,18 @@ export class AdminSalonsController {
   constructor(private readonly service: AdminSalonsService) {}
 
   @Get()
-  list(@Query("search") search?: string, @Query("status") status?: string) {
-    return this.service.list({ search, status });
+  list(
+    @Query("search") search?: string,
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.service.list({
+      search,
+      status,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Patch(":id/suspend")
