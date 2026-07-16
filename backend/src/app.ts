@@ -17,6 +17,13 @@ import { onboardingRouter } from "./modules/onboarding/onboarding.routes";
 import { merchantDashboardRouter } from "./modules/merchant-dashboard/merchant-dashboard.routes";
 import { staffRouter } from "./modules/staff/staff.routes";
 import { payoutsRouter } from "./modules/payouts/payouts.routes";
+import { adminDashboardRouter } from "./modules/admin-dashboard/admin-dashboard.routes";
+import { disputesRouter } from "./modules/disputes/disputes.routes";
+import { broadcastsRouter } from "./modules/broadcasts/broadcasts.routes";
+import { approvalsRouter } from "./modules/approvals/approvals.routes";
+import { adminSalonsRouter } from "./modules/admin-salons/admin-salons.routes";
+import { adminClientsRouter } from "./modules/admin-clients/admin-clients.routes";
+import { adminFinancialsRouter } from "./modules/admin-financials/admin-financials.routes";
 import { notFoundMiddleware } from "./middleware/not-found.middleware";
 import { errorMiddleware } from "./middleware/error.middleware";
 
@@ -49,6 +56,13 @@ app.use("/onboarding", onboardingRouter);
 app.use("/merchant-dashboard", merchantDashboardRouter);
 app.use("/staff", staffRouter);
 app.use("/payouts", payoutsRouter);
+app.use("/admin/dashboard", adminDashboardRouter);
+app.use("/admin/disputes", disputesRouter);
+app.use("/admin/broadcasts", broadcastsRouter);
+app.use("/admin/approvals", approvalsRouter);
+app.use("/admin/salons", adminSalonsRouter);
+app.use("/admin/clients", adminClientsRouter);
+app.use("/admin/financials", adminFinancialsRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
