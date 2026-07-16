@@ -13,6 +13,10 @@ import { favoritesRouter } from "./modules/favorites/favorites.routes";
 import { reviewsRouter } from "./modules/reviews/reviews.routes";
 import { supportRouter } from "./modules/support/support.routes";
 import { uploadsRouter } from "./modules/uploads/uploads.routes";
+import { onboardingRouter } from "./modules/onboarding/onboarding.routes";
+import { merchantDashboardRouter } from "./modules/merchant-dashboard/merchant-dashboard.routes";
+import { staffRouter } from "./modules/staff/staff.routes";
+import { payoutsRouter } from "./modules/payouts/payouts.routes";
 import { notFoundMiddleware } from "./middleware/not-found.middleware";
 import { errorMiddleware } from "./middleware/error.middleware";
 
@@ -41,6 +45,10 @@ app.use("/favorites", favoritesRouter);
 app.use("/reviews", reviewsRouter);
 app.use("/support", supportRouter);
 app.use("/uploads", uploadsRouter);
+app.use("/onboarding", onboardingRouter);
+app.use("/merchant-dashboard", merchantDashboardRouter);
+app.use("/staff", staffRouter);
+app.use("/payouts", payoutsRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

@@ -1,0 +1,54 @@
+import { Router } from "express";
+import { asyncHandler } from "../../common/async-handler";
+import { requireAuth } from "../../middleware/auth.middleware";
+import { requireRoles } from "../../middleware/roles.middleware";
+import * as service from "./merchant-dashboard.service";
+
+export const merchantDashboardRouter = Router();
+merchantDashboardRouter.use(requireAuth, requireRoles("SALON_OWNER"));
+
+merchantDashboardRouter.get("/stats", asyncHandler(async (req, res) => res.json(await service.getStats(req.user!.id))));
+
+merchantDashboardRouter.get(
+  "/today-schedule",
+  asyncHandler(async (req, res) => res.json(await service.getTodaySchedule(req.user!.id)))
+);
+
+merchantDashboardRouter.get(
+  "/clients",
+  asyncHandler(async (req, res) => res.json(await service.getClients(req.user!.id, req.query.search as string | undefined)))
+);
+
+merchantDashboardRouter.get(
+  "/bookings",
+  asyncHandler(async (req, res) => res.json(await service.getBookings(req.user!.id, req.query.status as string | undefined)))
+);
+
+merchantDashboardRouter.get("/services", asyncHandler(async (req, res) => res.json(await service.getServices(req.user!.id))));
+
+merchantDashboardRouter.post(
+  "/services",
+  asyncHandler(async (req, res) => res.json(await service.createService(req.user!.id, req.body)))
+);
+
+merchantDashboardRouter.patch(
+  "/services/:id",
+  asyncHandler(async (req, res) => res.json(await service.updateService(req.user!.id, req.params.id, req.body)))
+);
+
+merchantDashboardRouter.delete(
+  "/services/:id",
+  asyncHandler(async (req, res) => res.json(await service.removeService(req.user!.id, req.params.id)))
+);
+
+merchantDashboardRouter.patch(
+  "/services/:id/price",
+  asyncHandler(async (req, res) => res.json(await service.updateServicePrice(req.user!.id, req.params.id, req.body.price)))
+);
+
+merchantDashboardRouter.get("/reviews", asyncHandler(async (req, res) => res.json(await service.getReviews(req.user!.id))));
+
+merchantDashboardRouter.patch(
+  "/accepting-bookings",
+  asyncHandler(async (req, res) => res.json(await service.toggleAcceptingBookings(req.user!.id, req.body.value)))
+);
