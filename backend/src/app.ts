@@ -6,6 +6,13 @@ import compression from "compression";
 import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import { authRouter } from "./modules/auth/auth.routes";
+import { salonsRouter } from "./modules/salons/salons.routes";
+import { offersRouter } from "./modules/offers/offers.routes";
+import { bookingsRouter } from "./modules/bookings/bookings.routes";
+import { favoritesRouter } from "./modules/favorites/favorites.routes";
+import { reviewsRouter } from "./modules/reviews/reviews.routes";
+import { supportRouter } from "./modules/support/support.routes";
+import { uploadsRouter } from "./modules/uploads/uploads.routes";
 import { notFoundMiddleware } from "./middleware/not-found.middleware";
 import { errorMiddleware } from "./middleware/error.middleware";
 
@@ -27,6 +34,13 @@ app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 const authRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 app.use("/auth", authRateLimit, authRouter);
+app.use("/salons", salonsRouter);
+app.use("/offers", offersRouter);
+app.use("/bookings", bookingsRouter);
+app.use("/favorites", favoritesRouter);
+app.use("/reviews", reviewsRouter);
+app.use("/support", supportRouter);
+app.use("/uploads", uploadsRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
