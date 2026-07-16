@@ -11,10 +11,11 @@
 | Client state | Zustand (auth, booking, onboarding, UI stores) |
 | Server state / data fetching | TanStack Query (React Query) |
 | Forms & validation | React Hook Form + Zod |
-| Backend framework | [NestJS](https://nestjs.com/) (TypeScript), modular REST architecture |
-| Database | PostgreSQL + [Prisma ORM](https://www.prisma.io/) |
-| Authentication | JWT (15m access / 7d refresh), bcrypt password hashing, role-based guards |
-| API docs | Swagger / OpenAPI (`/api/docs`) |
+| Backend framework | Node.js + [Express](https://expressjs.com/) (TypeScript), modular REST architecture |
+| Database | PostgreSQL + [Prisma ORM](https://www.prisma.io/) (singleton client) |
+| Authentication | JWT (15m access / 7d refresh), bcrypt password hashing, role-based middleware |
+| Validation | [Zod](https://zod.dev/) |
+| Hardening | helmet, compression, rate limiting on `/auth/*`, pino structured logging |
 | Monorepo tooling | [Turborepo](https://turbo.build/) + npm workspaces |
 | Icons | lucide-react |
 
@@ -57,8 +58,8 @@ Multi-step salon onboarding wizard (basic info → portfolio → verification �
 ### `admin-web` — Admin Control Room (`:3003`)
 Platform-wide dashboard, salon registry & approvals queue, client management, financials/commissions, dispute resolution, audit logs, and broadcast messaging.
 
-### `api` — Backend (`:3004`)
-NestJS REST API backing all three frontends. Swagger docs at `http://localhost:3004/api/docs`.
+### `backend` — API (`:3004`)
+Express REST API backing all four frontends.
 
 **Modules:** `auth`, `salons`, `bookings`, `favorites`, `reviews`, `offers`, `support`, `onboarding`, `uploads`, `merchant-dashboard`, `staff`, `payouts`, `admin-dashboard`, `admin-salons`, `admin-clients`, `admin-financials`, `approvals`, `disputes`, `broadcasts`.
 
@@ -112,7 +113,7 @@ This starts all 5 workspaces in parallel via Turborepo:
 | client-web | http://localhost:3001 |
 | parlour-web | http://localhost:3002 |
 | admin-web | http://localhost:3003 |
-| api | http://localhost:3004 (docs at `/api/docs`) |
+| api | http://localhost:3004 |
 
 > If `turbo` crashes with an illegal-instruction error on older CPUs (pre-Haswell, no AVX2), the repo pins `turbo@1.x`, which doesn't require it. If you still hit issues, apps can be run individually with `npm run dev` inside each `frontend/*` directory or `backend/`.
 
