@@ -132,6 +132,7 @@ export const dashboardApi = {
 
 export const merchantBookingsApi = {
   list: (params?: Record<string, unknown>) => api.get("/merchant-dashboard/bookings", { params }),
+  updateStatus: (id: string, status: string) => api.patch(`/bookings/${id}/status`, { status }),
 };
 
 export const staffApi = {
@@ -139,7 +140,7 @@ export const staffApi = {
   create: (data: unknown) => api.post("/staff", data),
   update: (id: string, data: unknown) => api.patch(`/staff/${id}`, data),
   remove: (id: string) => api.delete(`/staff/${id}`),
-  getSchedule: () => api.get("/staff/schedule"),
+  getSchedule: (date?: string) => api.get("/staff/schedule", { params: { date } }),
 };
 
 export const servicesApi = {
@@ -153,6 +154,8 @@ export const servicesApi = {
 
 export const merchantReviewsApi = {
   list: () => api.get("/merchant-dashboard/reviews"),
+  submitReply: (reviewId: string, reply: string) =>
+    api.patch(`/reviews/${reviewId}/reply`, { merchantReply: reply }),
 };
 
 export const payoutsApi = {
