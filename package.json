@@ -2,7 +2,8 @@
   "name": "parlourghar",
   "private": true,
   "workspaces": [
-    "apps/*",
+    "frontend/*",
+    "backend",
     "packages/*"
   ],
   "scripts": {
@@ -18,7 +19,7 @@
     "type-check": "turbo run type-check",
     "db:generate": "turbo run db:generate",
     "db:migrate": "turbo run db:migrate",
-    "db:studio": "cd apps/api && npx prisma studio"
+    "db:studio": "cd backend && npx prisma studio"
   },
   "devDependencies": {
     "turbo": "^1.13.4",

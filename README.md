@@ -24,12 +24,12 @@ This is an npm-workspaces monorepo orchestrated by Turborepo:
 
 ```
 parlourghar/
-├── apps/
+├── frontend/
 │   ├── auth-web/        # Shared login / register / admin-login gateway (port 3000)
 │   ├── client-web/      # Customer-facing booking site (port 3001)
 │   ├── parlour-web/     # Salon owner / merchant dashboard + onboarding wizard (port 3002)
-│   ├── admin-web/       # Platform admin "Control Room" (port 3003)
-│   └── api/             # NestJS REST API + Prisma schema (port 3004)
+│   └── admin-web/       # Platform admin "Control Room" (port 3003)
+├── backend/             # Express REST API + Prisma schema (port 3004)
 ├── packages/
 │   ├── shared-types/    # TypeScript interfaces shared across apps
 │   ├── ui/              # (reserved for a shared component library)
@@ -83,17 +83,17 @@ npm install
 Each app has an `.env.example` — copy it to `.env` / `.env.local` and fill in values:
 
 ```bash
-cp apps/api/.env.example apps/api/.env
-cp apps/auth-web/.env.example apps/auth-web/.env.local
-cp apps/client-web/.env.example apps/client-web/.env
-cp apps/parlour-web/.env.example apps/parlour-web/.env.local
-cp apps/admin-web/.env.example apps/admin-web/.env.local
+cp backend/.env.example backend/.env
+cp frontend/auth-web/.env.example frontend/auth-web/.env.local
+cp frontend/client-web/.env.example frontend/client-web/.env
+cp frontend/parlour-web/.env.example frontend/parlour-web/.env.local
+cp frontend/admin-web/.env.example frontend/admin-web/.env.local
 ```
 
 Then set up the database:
 
 ```bash
-cd apps/api
+cd backend
 npx prisma generate
 npx prisma migrate dev
 ```
@@ -114,7 +114,7 @@ This starts all 5 workspaces in parallel via Turborepo:
 | admin-web | http://localhost:3003 |
 | api | http://localhost:3004 (docs at `/api/docs`) |
 
-> If `turbo` crashes with an illegal-instruction error on older CPUs (pre-Haswell, no AVX2), the repo pins `turbo@1.x`, which doesn't require it. If you still hit issues, apps can be run individually with `npm run dev` inside each `apps/*` directory.
+> If `turbo` crashes with an illegal-instruction error on older CPUs (pre-Haswell, no AVX2), the repo pins `turbo@1.x`, which doesn't require it. If you still hit issues, apps can be run individually with `npm run dev` inside each `frontend/*` directory or `backend/`.
 
 ### Other scripts
 
