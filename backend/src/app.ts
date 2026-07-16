@@ -1,0 +1,32 @@
+import path from "path";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import compression from "compression";
+import rateLimit from "express-rate-limit";
+import pinoHttp from "pino-http";
+import { authRouter } from "./modules/auth/auth.routes";
+import { notFoundMiddleware } from "./middleware/not-found.middleware";
+import { errorMiddleware } from "./middleware/error.middleware";
+
+export const app = express();
+
+app.use(helmet());
+
+const corsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",")
+  : ["http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "http://localhost:3003"];
+app.use(cors({ origin: corsOrigins, credentials: true }));
+
+app.use(compression());
+app.use(express.json());
+app.use(pinoHttp());
+
+// Serve uploaded files at /uploads/*
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+
+const authRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+app.use("/auth", authRateLimit, authRouter);
+
+app.use(notFoundMiddleware);
+app.use(errorMiddleware);
