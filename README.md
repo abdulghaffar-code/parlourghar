@@ -26,40 +26,29 @@ This is an npm-workspaces monorepo orchestrated by Turborepo:
 ```
 parlourghar/
 ├── frontend/
-│   ├── auth-web/        # Shared login / register / admin-login gateway (port 3000)
-│   ├── client-web/      # Customer-facing booking site (port 3001)
-│   ├── parlour-web/     # Salon owner / merchant dashboard + onboarding wizard (port 3002)
-│   └── admin-web/       # Platform admin "Control Room" (port 3003)
-├── backend/             # Express REST API + Prisma schema (port 3004)
+│   └── web/              # Single Next.js app: public site + all 3 roles (port 3000)
+├── backend/              # Express REST API + Prisma schema (port 3004)
 ├── packages/
-│   ├── shared-types/    # TypeScript interfaces shared across apps
-│   ├── ui/              # (reserved for a shared component library)
-│   └── config/          # (reserved for shared tooling config)
+│   ├── shared-types/     # TypeScript interfaces shared across apps
+│   ├── ui/               # (reserved for a shared component library)
+│   └── config/           # (reserved for shared tooling config)
 ├── turbo.json
 └── package.json
 ```
 
-## Apps
+## App (`frontend/web`, `:3000`)
 
-### `auth-web` — Shared Authentication Gateway (`:3000`)
-The single login/register experience for the whole platform. Customers and salon owners share a tabbed login/register flow; admins use a separate, unlisted `/admin-login`. After authenticating, it redirects the user to the correct app based on their role:
-- `CLIENT` → client-web
-- `SALON_OWNER` → parlour-web (onboarding if incomplete, dashboard if approved)
-- `ADMIN` / `SUPER_ADMIN` → admin-web
+One Next.js app serves the whole platform, with role-based sections gated by `useRequireRole()` (a client-side Zustand-hydration + role check, same pattern for every guarded route group):
 
-The cross-app session hand-off is controlled by an `AUTH_STRATEGY` env var: `token-exchange` (dev, different ports — a short-lived one-time token is passed via a `/auth/callback` redirect) or `shared-cookie` (prod, subdomains of one root domain — a single httpOnly cookie scoped to `Domain=.yourdomain.com`).
+- **Public + `CLIENT`** — homepage, salon search & filters, salon detail + booking flow, appointments, favorites, offers, support, about. No prefix (e.g. `/find-parlour`, `/appointments`).
+- **`/login`, `/register`, `/forgot-password`** — shared by all roles. Login/register call the backend directly and write into one `useAuthStore`; the post-auth destination is resolved by `lib/role-redirect.ts` based on the returned role (and, for `SALON_OWNER`, onboarding status).
+- **`/parlour/*`** (`SALON_OWNER`) — merchant dashboard shell (bookings, clients, services, staff, reviews, settings) plus a 5-step onboarding wizard (`/parlour/onboarding/*`) with its own guarded shell.
+- **`/admin/*`** (`ADMIN` / `SUPER_ADMIN`) — platform dashboard, salon registry & approvals queue, client management, financials/commissions, dispute resolution, audit logs, broadcast messaging.
 
-### `client-web` — Customer Site (`:3001`)
-Homepage, salon search & filters, salon detail + booking flow, appointments, favorites, offers, support, about.
-
-### `parlour-web` — Merchant / Salon Owner Panel (`:3002`)
-Multi-step salon onboarding wizard (basic info → portfolio → verification → working hours), plus a dashboard for bookings, clients, services, staff scheduling, reviews, and payout settings.
-
-### `admin-web` — Admin Control Room (`:3003`)
-Platform-wide dashboard, salon registry & approvals queue, client management, financials/commissions, dispute resolution, audit logs, and broadcast messaging.
+Being one origin means there's no cross-app token hand-off — a prior 4-app version of this platform (`auth-web`/`client-web`/`parlour-web`/`admin-web` on separate ports) used a short-lived exchange-token redirect through `/auth/callback` to bridge origins; that's gone now that everything shares one session.
 
 ### `backend` — API (`:3004`)
-Express REST API backing all four frontends.
+Express REST API backing the app.
 
 **Modules:** `auth`, `salons`, `bookings`, `favorites`, `reviews`, `offers`, `support`, `onboarding`, `uploads`, `merchant-dashboard`, `staff`, `payouts`, `admin-dashboard`, `admin-salons`, `admin-clients`, `admin-financials`, `approvals`, `disputes`, `broadcasts`.
 
@@ -81,14 +70,11 @@ npm install
 
 ### Environment variables
 
-Each app has an `.env.example` — copy it to `.env` / `.env.local` and fill in values:
+Each app has an `.env.example` — copy it to `.env` and fill in values:
 
 ```bash
 cp backend/.env.example backend/.env
-cp frontend/auth-web/.env.example frontend/auth-web/.env.local
-cp frontend/client-web/.env.example frontend/client-web/.env
-cp frontend/parlour-web/.env.example frontend/parlour-web/.env.local
-cp frontend/admin-web/.env.example frontend/admin-web/.env.local
+cp frontend/web/.env.example frontend/web/.env
 ```
 
 Then set up the database:
@@ -105,17 +91,14 @@ npx prisma migrate dev
 npm run dev
 ```
 
-This starts all 5 workspaces in parallel via Turborepo:
+This starts both workspaces in parallel via Turborepo:
 
 | App | URL |
 |---|---|
-| auth-web | http://localhost:3000 |
-| client-web | http://localhost:3001 |
-| parlour-web | http://localhost:3002 |
-| admin-web | http://localhost:3003 |
+| web | http://localhost:3000 |
 | api | http://localhost:3004 |
 
-> If `turbo` crashes with an illegal-instruction error on older CPUs (pre-Haswell, no AVX2), the repo pins `turbo@1.x`, which doesn't require it. If you still hit issues, apps can be run individually with `npm run dev` inside each `frontend/*` directory or `backend/`.
+> If `turbo` crashes with an illegal-instruction error on older CPUs (pre-Haswell, no AVX2), the repo pins `turbo@1.x`, which doesn't require it. If you still hit issues, run `npm run dev` inside `frontend/web/` and `backend/` separately.
 
 ### Other scripts
 
@@ -136,4 +119,4 @@ npm run db:studio     # Prisma Studio GUI
 
 ## Project Status
 
-Phase 1+ scaffolding complete across all 4 frontend apps and the API, with a shared cross-app authentication gateway (`auth-web`). Some pages still fall back to mock data (`src/lib/mock-data.ts`) when the corresponding API call errors, pending full backend wiring.
+Phase 1+ scaffolding complete: one unified Next.js app covering the public site and all 3 roles, backed by the Express API. Some pages still fall back to mock data (`src/lib/mock-data.ts`) when the corresponding API call errors, pending full backend wiring.
