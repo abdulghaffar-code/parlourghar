@@ -1,0 +1,563 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  CalendarDays, CalendarClock, ClipboardList, CheckCircle2, XCircle,
+  MapPin, Clock, Users, Scissors, History, CalendarX2, Info, Ban,
+} from "lucide-react";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { useMyBookings, useCancelBooking } from "@/hooks/useBookings";
+import { useAuthStore } from "@/store/authStore";
+import { MOCK_BOOKINGS } from "@/lib/mock-data";
+import { fallbackImageFor } from "@/lib/salon-images";
+import { cn, formatPrice } from "@/lib/utils";
+import type { Booking } from "@/types";
+
+type TabKey = "all" | "requests" | "accepted" | "rejected";
+
+const TABS: { key: TabKey; label: string; icon: typeof ClipboardList }[] = [
+  { key: "all", label: "All Bookings", icon: ClipboardList },
+  { key: "requests", label: "My Request", icon: CalendarClock },
+  { key: "accepted", label: "Accepted Req", icon: CheckCircle2 },
+  { key: "rejected", label: "Rejected Booking", icon: Ban },
+];
+
+const isRequest = (b: Booking) => b.status === "PENDING" || b.status === "AWAITING_SLOT";
+const isAccepted = (b: Booking) => b.status === "CONFIRMED";
+const isRejected = (b: Booking) => b.status === "CANCELLED";
+
+function formatDateTime(iso: string) {
+  const d = new Date(iso);
+  return {
+    date: d.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }),
+    time: d.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", hour12: true }),
+  };
+}
+
+/** Pulls "Event: X" out of the notes the booking wizard writes. */
+function eventFromNotes(notes?: string) {
+  const match = notes?.match(/Event:\s*([^·]+)/);
+  return match?.[1]?.trim();
+}
+function reasonFromNotes(notes?: string) {
+  const match = notes?.match(/Reason:\s*(.+)/);
+  return match?.[1]?.trim();
+}
+
+/** Live countdown to a future date. */
+function useCountdown(target?: string) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!target) return null;
+  const diff = new Date(target).getTime() - now;
+  if (diff <= 0) return null;
+
+  return {
+    days: Math.floor(diff / 86400000),
+    hours: Math.floor((diff / 3600000) % 24),
+    mins: Math.floor((diff / 60000) % 60),
+  };
+}
+
+function StatCard({
+  icon: Icon, label, value, color,
+}: {
+  icon: typeof CalendarDays; label: string; value: number; color: string;
+}) {
+  return (
+    <div className="rounded-2xl bg-white px-6 py-5 text-center shadow-sm ring-1 ring-black/5">
+      <Icon className={cn("mx-auto h-6 w-6", color)} />
+      <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</p>
+      <p className="mt-1 text-2xl font-bold text-gray-900">
+        {String(value).padStart(2, "0")}
+      </p>
+    </div>
+  );
+}
+
+function SalonThumb({ booking, grayscale }: { booking: Booking; grayscale?: boolean }) {
+  return (
+    <Image
+      src={fallbackImageFor({ id: booking.salon.id, name: booking.salon.name })}
+      alt={booking.salon.name}
+      fill
+      sizes="(max-width: 768px) 100vw, 288px"
+      className={cn("object-cover", grayscale && "grayscale")}
+    />
+  );
+}
+
+/* ── Card: accepted / completed ───────────────────────────────────────────── */
+function BookingCard({ booking }: { booking: Booking }) {
+  const { date, time } = formatDateTime(booking.slotTime);
+  const completed = booking.status === "COMPLETED";
+  const countdown = useCountdown(completed ? undefined : booking.slotTime);
+  const serviceNames = booking.services.map((s) => s.name).join(", ");
+
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:flex-row">
+      <div className="relative h-44 w-full shrink-0 md:h-auto md:w-72">
+        <SalonThumb booking={booking} />
+        <span
+          className={cn(
+            "absolute left-3 top-3 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white",
+            completed ? "bg-brand-purple-600" : "bg-emerald-500"
+          )}
+        >
+          {completed ? "Completed" : "Accepted"}
+        </span>
+      </div>
+
+      <div className="flex-1 p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-gray-900">{booking.salon.name}</h3>
+            <p className="mt-0.5 flex items-center gap-1 text-sm text-gray-500">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              {booking.salon.address || booking.salon.area}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-lg font-bold text-brand-purple-700">
+              {formatPrice(booking.priceBreakdown.total)}
+            </p>
+            <p className="text-xs text-gray-500">
+              {completed ? `Completed on ${date}` : "Payment at salon"}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t pt-4 sm:grid-cols-2">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-purple-50">
+              {completed ? (
+                <History className="h-4 w-4 text-brand-purple-600" />
+              ) : (
+                <CalendarDays className="h-4 w-4 text-brand-purple-600" />
+              )}
+            </span>
+            <div>
+              <p className="text-xs text-gray-400">{completed ? "Past Visit" : "Date & Time"}</p>
+              <p className="text-sm font-semibold text-gray-800">{date}, {time}</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-purple-50">
+              {completed ? (
+                <Scissors className="h-4 w-4 text-brand-purple-600" />
+              ) : (
+                <Users className="h-4 w-4 text-brand-purple-600" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs text-gray-400">
+                {completed ? "Service" : `Services (${booking.services.length})`}
+              </p>
+              <p className="truncate text-sm font-semibold text-gray-800">
+                {serviceNames || "—"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          {countdown ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple-50 px-3 py-1.5 text-xs font-semibold text-brand-purple-700">
+              <Clock className="h-3.5 w-3.5" />
+              Starts in {String(countdown.days).padStart(2, "0")}d :{" "}
+              {String(countdown.hours).padStart(2, "0")}h :{" "}
+              {String(countdown.mins).padStart(2, "0")}m
+            </span>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-4">
+            {completed ? (
+              <>
+                <Link
+                  href={`/salon/${booking.salon.slug}`}
+                  className="text-sm font-semibold text-gray-700 hover:underline"
+                >
+                  Write Review
+                </Link>
+                <Link
+                  href={`/salon/${booking.salon.slug}`}
+                  className="rounded-xl bg-brand-purple-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800"
+                >
+                  Book Again
+                </Link>
+              </>
+            ) : (
+              <>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    booking.salon.address || booking.salon.name
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-semibold text-brand-purple-700 hover:underline"
+                >
+                  Get Directions
+                </a>
+                <Link
+                  href={`/salon/${booking.salon.slug}`}
+                  className="rounded-xl bg-brand-purple-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800"
+                >
+                  View Details
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Card: pending request ────────────────────────────────────────────────── */
+function RequestCard({ booking }: { booking: Booking }) {
+  const { date, time } = formatDateTime(booking.slotTime);
+  const cancel = useCancelBooking();
+  const event = eventFromNotes(booking.notes);
+
+  return (
+    <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex gap-4">
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+            <SalonThumb booking={booking} />
+          </div>
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              Pending Approval
+            </span>
+            <h3 className="mt-1.5 text-xl font-bold text-gray-900">{booking.salon.name}</h3>
+            <p className="mt-0.5 flex items-center gap-1 text-sm text-gray-500">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              {booking.salon.address || booking.salon.area}
+            </p>
+          </div>
+        </div>
+
+        <div className="shrink-0 rounded-xl bg-[#EEF1FC] px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+            Booking Slot
+          </p>
+          <p className="mt-0.5 flex items-center gap-2 text-sm font-bold text-gray-900">
+            <CalendarDays className="h-4 w-4 text-brand-purple-600" />
+            {date} at {time}
+          </p>
+        </div>
+      </div>
+
+      {/* Person breakdown */}
+      <div className="mt-5 rounded-xl border border-gray-200 p-4">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm font-bold text-gray-900">
+            Person 1{event && <span className="font-normal text-gray-500"> ({event})</span>}
+          </p>
+          <p className="shrink-0 text-sm font-bold text-brand-purple-700">
+            {formatPrice(booking.priceBreakdown.total)}
+          </p>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {booking.services.length > 0 ? (
+            booking.services.map((s) => (
+              <span
+                key={s.id}
+                className="rounded-full bg-brand-purple-100 px-3 py-1 text-[11px] font-semibold text-brand-purple-800"
+              >
+                {s.name}
+              </span>
+            ))
+          ) : (
+            <span className="text-xs text-gray-400">No services listed</span>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-4">
+          <div>
+            <p className="text-xs text-gray-500">Total Estimated Price</p>
+            <p className="text-xl font-extrabold text-brand-purple-700">
+              {formatPrice(booking.priceBreakdown.total)}
+            </p>
+          </div>
+          <p className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+            <Info className="h-3.5 w-3.5 shrink-0" />
+            Parlour usually responds within 30–60 minutes.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <button
+            onClick={() => cancel.mutate(booking.id)}
+            disabled={cancel.isPending}
+            className="rounded-xl border border-red-400 px-5 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+          >
+            {cancel.isPending ? "Cancelling…" : "Cancel Request"}
+          </button>
+          <Link
+            href={`/salon/${booking.salon.slug}`}
+            className="rounded-xl bg-brand-purple-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800"
+          >
+            Edit Request
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Card: rejected ───────────────────────────────────────────────────────── */
+function RejectedCard({ booking }: { booking: Booking }) {
+  const { date, time } = formatDateTime(booking.slotTime);
+  const reason = reasonFromNotes(booking.notes);
+
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+      <div className="flex flex-col gap-4 p-5 md:flex-row">
+        <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl md:w-48">
+          <SalonThumb booking={booking} grayscale />
+        </div>
+
+        <div className="flex-1">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900">{booking.salon.name}</h3>
+              <p className="mt-0.5 flex items-center gap-1 text-sm text-gray-500">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                {booking.salon.address || booking.salon.area}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
+              Request Declined
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-gray-50 px-4 py-3 sm:grid-cols-3">
+            <div>
+              <p className="text-xs text-gray-400">Date</p>
+              <p className="text-sm font-semibold text-gray-800">{date}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">Time</p>
+              <p className="text-sm font-semibold text-gray-800">{time}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">Services</p>
+              <p className="truncate text-sm font-semibold text-gray-800">
+                {booking.services.map((s) => s.name).join(", ") || "—"}
+              </p>
+            </div>
+          </div>
+
+          {reason && (
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              Reason: {reason}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-4 border-t bg-white px-5 py-3">
+        <Link
+          href="/find-parlour"
+          className="text-sm font-semibold text-brand-purple-700 hover:underline"
+        >
+          Explore Other Parlours
+        </Link>
+        <Link
+          href={`/salon/${booking.salon.slug}`}
+          className="rounded-xl bg-brand-purple-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800"
+        >
+          Re-book Different Slot
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function renderCard(booking: Booking) {
+  if (isRequest(booking)) return <RequestCard key={booking.id} booking={booking} />;
+  if (isRejected(booking)) return <RejectedCard key={booking.id} booking={booking} />;
+  return <BookingCard key={booking.id} booking={booking} />;
+}
+
+export default function AppointmentsPage() {
+  const { isAuthenticated } = useAuthStore();
+  const { data: bookings, isLoading, isError } = useMyBookings();
+  const [tab, setTab] = useState<TabKey>("all");
+
+  const list = useMemo<Booking[]>(
+    () => bookings ?? (isError ? MOCK_BOOKINGS : []),
+    [bookings, isError]
+  );
+
+  const stats = useMemo(
+    () => ({
+      total: list.length,
+      requests: list.filter(isRequest).length,
+      accepted: list.filter(isAccepted).length,
+      rejected: list.filter(isRejected).length,
+    }),
+    [list]
+  );
+
+  // Soonest upcoming confirmed booking drives the banner
+  const nextBooking = useMemo(() => {
+    const now = Date.now();
+    return list
+      .filter((b) => isAccepted(b) && new Date(b.slotTime).getTime() > now)
+      .sort((a, b) => new Date(a.slotTime).getTime() - new Date(b.slotTime).getTime())[0];
+  }, [list]);
+
+  const countdown = useCountdown(nextBooking?.slotTime);
+
+  const visible = useMemo(() => {
+    if (tab === "requests") return list.filter(isRequest);
+    if (tab === "accepted") return list.filter(isAccepted);
+    if (tab === "rejected") return list.filter(isRejected);
+    return list;
+  }, [list, tab]);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
+        <CalendarDays className="h-12 w-12 text-brand-purple-300" />
+        <h2 className="text-xl font-bold text-gray-900">Sign in to view your bookings</h2>
+        <Link
+          href="/login?redirect_to=%2Fappointments"
+          className="rounded-xl bg-brand-magenta-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-magenta-600"
+        >
+          Sign In
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8F7FF] py-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h1 className="text-xl font-bold text-gray-900">Manage Your Bookings</h1>
+        <p className="mt-1 text-sm text-gray-600">
+          Track, modify, and view your professional beauty appointments.
+        </p>
+
+        {/* Stats */}
+        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard icon={CalendarDays} label="Total" value={stats.total} color="text-brand-purple-600" />
+          <StatCard icon={CalendarClock} label="My Requests" value={stats.requests} color="text-amber-500" />
+          <StatCard icon={CheckCircle2} label="Accepted" value={stats.accepted} color="text-emerald-500" />
+          <StatCard icon={XCircle} label="Rejected" value={stats.rejected} color="text-red-500" />
+        </div>
+
+        {/* Next appointment */}
+        {nextBooking && (
+          <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-brand-purple-700 to-brand-purple-500 px-6 py-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
+                <CalendarClock className="h-6 w-6 text-white" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-white/70">
+                  Next Appointment
+                </p>
+                <p className="mt-0.5 font-bold text-white">{nextBooking.salon.name}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/90">
+                  <span className="flex items-center gap-1.5">
+                    <CalendarDays className="h-3.5 w-3.5" />
+                    {formatDateTime(nextBooking.slotTime).date}
+                  </span>
+                  <span className="text-white/40">|</span>
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5" />
+                    {formatDateTime(nextBooking.slotTime).time}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {countdown && (
+              <div className="rounded-xl bg-white/15 px-6 py-3 text-center">
+                <p className="text-sm font-medium text-white">Next Booking in:</p>
+                <div className="mt-1 flex items-start gap-3">
+                  {[
+                    { v: countdown.days, l: "Day" },
+                    { v: countdown.hours, l: "Hrs" },
+                    { v: countdown.mins, l: "Mins" },
+                  ].map((u, i) => (
+                    <div key={u.l} className="flex items-start gap-3">
+                      {i > 0 && <span className="text-xl font-bold text-white/50">:</span>}
+                      <div>
+                        <p className="text-2xl font-bold leading-none text-white">
+                          {String(u.v).padStart(2, "0")}
+                        </p>
+                        <p className="mt-1 text-[10px] uppercase tracking-wider text-white/70">
+                          {u.l}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="mt-8 flex gap-2 overflow-x-auto border-b border-gray-200">
+          {TABS.map(({ key, label, icon: Icon }) => {
+            const active = tab === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                className={cn(
+                  "flex shrink-0 items-center gap-2 border-b-2 px-4 pb-3 text-sm font-medium transition-colors",
+                  active
+                    ? "border-brand-purple-600 text-brand-purple-700"
+                    : "border-transparent text-gray-500 hover:text-gray-800"
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Cards */}
+        <div className="mt-6 space-y-5 pb-8">
+          {isLoading ? (
+            <LoadingSpinner className="py-20" label="Loading your bookings…" />
+          ) : visible.length > 0 ? (
+            visible.map(renderCard)
+          ) : (
+            <EmptyState
+              icon={CalendarX2}
+              title="Nothing here yet"
+              description="Bookings you make will show up in this tab."
+              action={
+                <Link
+                  href="/find-parlour"
+                  className="rounded-xl bg-brand-magenta-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-magenta-600"
+                >
+                  Browse Parlours
+                </Link>
+              }
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

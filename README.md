@@ -1,122 +1,241 @@
-# ParlourGhar
+# 💅 ParlourGhar — Beauty Salon Booking Platform
 
-**ParlourGhar** is a Karachi-based beauty parlour & salon booking marketplace — a Fresha/Booksy-style platform connecting customers with beauty salons, with dedicated panels for salon owners and platform administrators.
+> **ParlourGhar** ek Pakistan (Karachi) based beauty parlour booking marketplace hai — Fresha/Booksy jaisa. Clients apne nazdeeki parlours map par dhundh kar online appointment book karte hain, parlour owners apna salon manage karte hain, aur admin poori platform ko control karta hai.
 
-## Tech Stack
+Yeh project **do hisson** par chalta hai:
 
-| Layer | Technology |
-|---|---|
-| Frontend framework | [Next.js 15](https://nextjs.org/) (App Router), React 19, TypeScript |
-| Styling | Tailwind CSS, shadcn/ui, Radix UI primitives |
-| Client state | Zustand (auth, booking, onboarding, UI stores) |
-| Server state / data fetching | TanStack Query (React Query) |
-| Forms & validation | React Hook Form + Zod |
-| Backend framework | Node.js + [Express](https://expressjs.com/) (TypeScript), modular REST architecture |
-| Database | PostgreSQL + [Prisma ORM](https://www.prisma.io/) (singleton client) |
-| Authentication | JWT (15m access / 7d refresh), bcrypt password hashing, role-based middleware |
-| Validation | [Zod](https://zod.dev/) |
-| Hardening | helmet, compression, rate limiting on `/auth/*`, pino structured logging |
-| Monorepo tooling | [Turborepo](https://turbo.build/) + npm workspaces |
-| Icons | lucide-react |
+| Part | Tech | Port |
+|------|------|------|
+| **Frontend** | Next.js 15 (single unified app) | `3000` |
+| **Backend** | Node.js + Express + Prisma REST API | `3004` |
+| **Database** | PostgreSQL | `5432` |
 
-## Monorepo Structure
+> ⚠️ **Note:** Ek hi Next.js app ke andar teenon roles (Client, Parlour Owner, Admin) ke saare pages hain — alag-alag apps nahi. Role ke hisaab se routing/access control hota hai.
 
-This is an npm-workspaces monorepo orchestrated by Turborepo:
+---
+
+## 📁 Project Structure
 
 ```
 parlourghar/
-├── frontend/
-│   └── web/              # Single Next.js app: public site + all 3 roles (port 3000)
-├── backend/              # Express REST API + Prisma schema (port 3004)
-├── packages/
-│   ├── shared-types/     # TypeScript interfaces shared across apps
-│   ├── ui/               # (reserved for a shared component library)
-│   └── config/           # (reserved for shared tooling config)
-├── turbo.json
-└── package.json
+├── backend/                      # Express + Prisma REST API (Port 3004)
+│   ├── src/
+│   │   ├── modules/              # Feature modules (auth, salons, bookings, offers...)
+│   │   ├── middleware/           # auth, roles, error handling
+│   │   ├── common/               # async-handler, app-error
+│   │   ├── lib/                  # Prisma client, JWT helpers
+│   │   ├── app.ts                # Express app + route mounting
+│   │   └── server.ts             # HTTP entry point
+│   ├── prisma/schema.prisma      # PostgreSQL schema
+│   ├── uploads/                  # Uploaded files (/uploads/*)
+│   ├── seed-admin.ts             # Admin user seeder
+│   └── seed-dummy-parlours.ts    # Dummy salon seeder
+│
+└── frontend/                     # Next.js 15 App Router (Port 3000)
+    └── src/
+        ├── app/
+        │   ├── (main)/           # 👤 Client-facing pages
+        │   ├── login/ register/ forgot-password/   # 🔐 Auth
+        │   ├── parlour/          # 🏪 Parlour Owner dashboard
+        │   └── admin/            # 🛡️ Admin panel
+        ├── components/           # UI components (per feature)
+        ├── hooks/                # React Query data hooks
+        ├── store/               # Zustand stores (auth, booking, ui)
+        ├── lib/                  # api-client, utils, mock-data
+        └── types/                # Shared TypeScript types
 ```
 
-## App (`frontend/web`, `:3000`)
+---
 
-One Next.js app serves the whole platform, with role-based sections gated by `useRequireRole()` (a client-side Zustand-hydration + role check, same pattern for every guarded route group):
+## 🗺️ Pages / Routes (sab ek hi app mein)
 
-- **Public + `CLIENT`** — homepage, salon search & filters, salon detail + booking flow, appointments, favorites, offers, support, about. No prefix (e.g. `/find-parlour`, `/appointments`).
-- **`/login`, `/register`, `/forgot-password`** — shared by all roles. Login/register call the backend directly and write into one `useAuthStore`; the post-auth destination is resolved by `lib/role-redirect.ts` based on the returned role (and, for `SALON_OWNER`, onboarding status).
-- **`/parlour/*`** (`SALON_OWNER`) — merchant dashboard shell (bookings, clients, services, staff, reviews, settings) plus a 5-step onboarding wizard (`/parlour/onboarding/*`) with its own guarded shell.
-- **`/admin/*`** (`ADMIN` / `SUPER_ADMIN`) — platform dashboard, salon registry & approvals queue, client management, financials/commissions, dispute resolution, audit logs, broadcast messaging.
+### 👤 Client Side — `(main)/`
+| Route | Kaam |
+|-------|------|
+| `/` | Home — hero, categories, featured parlours |
+| `/find-parlour` | Salon search + filters (area, rating, female-only, parking, generator, price) |
+| `/map` | **Interactive map** — location select, radius circle, nearby parlours, English/اردو label toggle |
+| `/salon/[slug]` | Salon detail — services, reviews, gallery, working hours, booking |
+| `/appointments` | Meri bookings (PENDING/CONFIRMED/COMPLETED/CANCELLED) |
+| `/favorites` | Saved parlours |
+| `/offers` | Discount deals + coupon codes (featured offer banner) |
+| `/about` | About page |
+| `/support` | Support ticket submit |
 
-Being one origin means there's no cross-app token hand-off — a prior 4-app version of this platform (`auth-web`/`client-web`/`parlour-web`/`admin-web` on separate ports) used a short-lived exchange-token redirect through `/auth/callback` to bridge origins; that's gone now that everything shares one session.
+### 🔐 Auth
+`/login` · `/register` · `/forgot-password` — JWT login/register, role ke hisaab se redirect.
 
-### `backend` — API (`:3004`)
-Express REST API backing the app.
+### 🏪 Parlour Owner — `/parlour/`
+| Route | Kaam |
+|-------|------|
+| `/parlour/dashboard` | Stats: earnings, bookings, rating, today's schedule |
+| `/parlour/bookings` | Incoming bookings manage |
+| `/parlour/services` | Services CRUD (add/edit/delete, pricing, promo) |
+| `/parlour/offers` | **Offers/Deals CRUD** — create limited-time promotions |
+| `/parlour/staff` | Staff/stylist roster |
+| `/parlour/clients` | Client history |
+| `/parlour/reviews` | Reviews + merchant reply |
+| `/parlour/settings` | Salon settings, accepting-bookings toggle |
+| `/parlour/onboarding/*` | Onboarding wizard: basic-info → verification → portfolio → working-hours → submitted |
 
-**Modules:** `auth`, `salons`, `bookings`, `favorites`, `reviews`, `offers`, `support`, `onboarding`, `uploads`, `merchant-dashboard`, `staff`, `payouts`, `admin-dashboard`, `admin-salons`, `admin-clients`, `admin-financials`, `approvals`, `disputes`, `broadcasts`.
+### 🛡️ Admin Panel — `/admin/`
+| Route | Kaam |
+|-------|------|
+| `/admin/dashboard` | Platform KPIs + charts |
+| `/admin/parlour-approval` | Naye salon requests approve/reject |
+| `/admin/parlour-registry` | Saare salons (ACTIVE/FLAGGED/SUSPENDED) |
+| `/admin/clients` | Registered clients management |
+| `/admin/financials` | Revenue, commissions, payouts |
+| `/admin/audit-logs` | Action audit trail + broadcast messages |
 
-## Data Model (Prisma / PostgreSQL)
+---
 
-Core entities: `User` (roles: `CLIENT` | `SALON_OWNER` | `ADMIN` | `SUPER_ADMIN`), `Salon` (with onboarding status, commission rate, working hours, portfolio images), `Service`, `Stylist`, `Booking`, `Review`, `Favorite`, `Offer`, `SupportTicket`, `PayoutSettings`, `Dispute`, `BroadcastMessage`, `AuditLogEntry`.
+## 🔌 Backend API (Port 3004)
 
-## Getting Started
+Base URL: `http://localhost:3004`
 
-### Prerequisites
-- Node.js ≥ 20
-- PostgreSQL running locally (or update `DATABASE_URL`)
+### Public (no auth)
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/auth/register` | New user registration |
+| POST | `/auth/login` | Login → JWT (access + refresh) |
+| POST | `/auth/refresh` | Refresh access token |
+| GET | `/auth/me` | Current user |
+| GET | `/salons` | Browse salons (filters + pagination) |
+| GET | `/salons/featured` | Featured salons |
+| GET | `/salons/:slug` | Salon detail |
+| GET | `/offers` | Active offers |
 
-### Install
+### Client (CLIENT role)
+`POST /bookings` · `GET /bookings/my` · `PATCH /bookings/:id/cancel` · `GET/POST/DELETE /favorites` · `POST /reviews` · `POST /support/*`
 
-```bash
-npm install
+### Parlour Owner (SALON_OWNER role) — `/merchant-dashboard/*`
+`GET /stats` · `GET /today-schedule` · `GET /clients` · `GET /bookings` · `GET/POST/PATCH/DELETE /services` · `GET/POST/PATCH/DELETE /offers` · `GET /reviews` · `PATCH /accepting-bookings`
+Plus: `/onboarding/*`, `/staff/*`, `/payouts/*`, `/uploads/*`
+
+### Admin (ADMIN / SUPER_ADMIN role) — `/admin/*`
+`/admin/dashboard` · `/admin/approvals` · `/admin/salons` · `/admin/clients` · `/admin/financials` · `/admin/disputes` · `/admin/broadcasts`
+
+---
+
+## 🗄️ Database Models (PostgreSQL + Prisma)
+
+`User` · `Salon` · `Service` · `Stylist` · `StaffSchedule` · `Booking` · `BookingService` · `Favorite` · `Review` · `Offer` · `SupportTicket` · `PayoutSettings` · `SalonPortfolioImage` · `SalonWorkingHours` · `PlatformAlert` · `Dispute` · `DisputeMessage` · `BroadcastMessage` · `AuditLogEntry`
+
+**Roles:** `CLIENT` · `SALON_OWNER` · `ADMIN` · `SUPER_ADMIN`
+
+---
+
+## 🛠️ Tech Stack
+
+### Frontend
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v3 · Zustand (state) · TanStack Query v5 (server state) · Axios · React Hook Form + Zod · Radix UI · Lucide icons · Recharts (admin charts) · **Leaflet + OpenStreetMap** (map).
+
+### Backend
+Node.js + TypeScript · Express v4 · Prisma ORM v6 · PostgreSQL · JWT (jsonwebtoken) · bcryptjs · Multer (uploads) · Zod (validation) · Helmet · CORS · express-rate-limit · Pino (logging) · tsx (dev hot-reload).
+
+---
+
+## ⚙️ Environment Variables
+
+### Backend — `backend/.env`
+```env
+DATABASE_URL="postgresql://postgres:PASSWORD@localhost:5432/parlourghar?schema=public"
+JWT_ACCESS_SECRET="change-me"
+JWT_REFRESH_SECRET="change-me"
+JWT_EXCHANGE_SECRET="change-me"
+JWT_ACCESS_EXPIRES_IN="15m"
+JWT_REFRESH_EXPIRES_IN="7d"
+API_PORT=3004
+API_URL="http://localhost:3004"
+CORS_ORIGIN="http://localhost:3000"
 ```
 
-### Environment variables
-
-Each app has an `.env.example` — copy it to `.env` and fill in values:
-
-```bash
-cp backend/.env.example backend/.env
-cp frontend/web/.env.example frontend/web/.env
+### Frontend — `frontend/.env`
+```env
+NEXT_PUBLIC_API_URL="http://localhost:3004"
+NEXT_PUBLIC_GOOGLE_MAPS_KEY=""
 ```
 
-Then set up the database:
+> Map OpenStreetMap tiles use karta hai — koi API key zaroori nahi.
 
+---
+
+## 🚀 Local Development Setup
+
+### 1. Database + Backend
 ```bash
 cd backend
-npx prisma generate
-npx prisma migrate dev
+npm install
+
+# PostgreSQL database bana lein (parlourghar)
+npx prisma migrate dev        # migrations
+npm run db:generate           # Prisma client generate
+
+npx tsx seed-admin.ts             # admin user seed
+npx tsx seed-dummy-parlours.ts    # dummy salons (optional)
+
+npm run dev                   # → http://localhost:3004
 ```
 
-### Run everything
-
+### 2. Frontend
 ```bash
-npm run dev
+cd frontend
+npm install
+npm run dev                   # → http://localhost:3000
 ```
 
-This starts both workspaces in parallel via Turborepo:
+> ⚠️ **Port 3000 already in use?** Sirf ek `npm run dev` chalayein. Agar `EADDRINUSE` aaye to purana process band karein:
+> ```powershell
+> Get-NetTCPConnection -LocalPort 3000 -State Listen | Select-Object -ExpandProperty OwningProcess | ForEach-Object { Stop-Process -Id $_ -Force }
+> ```
 
-| App | URL |
-|---|---|
-| web | http://localhost:3000 |
-| api | http://localhost:3004 |
+---
 
-> If `turbo` crashes with an illegal-instruction error on older CPUs (pre-Haswell, no AVX2), the repo pins `turbo@1.x`, which doesn't require it. If you still hit issues, run `npm run dev` inside `frontend/web/` and `backend/` separately.
+## 📦 Scripts
 
-### Other scripts
-
+**Backend** (`cd backend`)
 ```bash
-npm run build         # production build, all apps
-npm run lint          # lint, all apps
-npm run type-check    # tsc --noEmit, all apps
-npm run db:generate   # prisma generate
-npm run db:migrate    # prisma migrate dev
-npm run db:studio     # Prisma Studio GUI
+npm run dev          # dev server (tsx watch)
+npm run build        # compile → dist/
+npm run start        # production build run
+npm run db:generate  # prisma generate
+npm run db:migrate   # prisma migrate dev
+npm run type-check   # tsc --noEmit
 ```
 
-## Brand
+**Frontend** (`cd frontend`)
+```bash
+npm run dev          # next dev (port 3000)
+npm run build        # production build
+npm run start        # production server
+npm run lint         # next lint
+npm run type-check   # tsc --noEmit
+```
 
-- Primary — Deep purple `#7C3AED`
-- Accent — Magenta `#C2185B`
-- Font — Inter
+---
 
-## Project Status
+## 🔒 Security Features
 
-Phase 1+ scaffolding complete: one unified Next.js app covering the public site and all 3 roles, backed by the Express API. Some pages still fall back to mock data (`src/lib/mock-data.ts`) when the corresponding API call errors, pending full backend wiring.
+- **JWT Auth** — access token (15 min) + refresh token (7 days), auto-refresh on 401
+- **Password Hashing** — bcryptjs
+- **Rate Limiting** — auth endpoints par limit
+- **Helmet** — secure HTTP headers
+- **CORS** — whitelist origins only
+- **Zod Validation** — API request bodies validated
+- **Role-based Guards** — har protected route par `requireAuth` + `requireRoles(...)`
+- **Audit Logs** — admin actions ka tamper-proof trail
+
+---
+
+## ✨ Notable Features
+
+- 🗺️ **Interactive Map** (Leaflet) — area select ya "Use My Location", search radius circle, nearest-first parlour list, aur **English ⇄ اردو** map label toggle.
+- 🏪 **Parlour Self-Service** — owners apni services aur **offers/deals** khud create/edit/delete kar sakte hain.
+- 🖼️ **Smart Image Fallbacks** — jin salons ne cover photo upload nahi ki, unke liye consistent stock image dikhti hai.
+- 📊 **Admin Dashboard** — Recharts se KPIs aur analytics.
+- 🔄 **Mock Data Fallback** — backend down ho to `lib/mock-data.ts` se UI phir bhi render hoti hai (development ke liye).
+
+---
+
+*Last Updated: July 2026 — Architecture: single Next.js frontend (3000) + Express/Prisma backend (3004).*

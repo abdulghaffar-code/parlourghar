@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { asyncHandler } from "../../common/async-handler";
+import { BadRequestError } from "../../common/app-error";
 import * as salonsService from "./salons.service";
+import { nearbySalonsSchema } from "./salons.schemas";
 
 export const salonsRouter = Router();
 
@@ -29,6 +31,19 @@ salonsRouter.get(
   "/featured",
   asyncHandler(async (_req, res) => {
     res.json(await salonsService.findFeatured());
+  })
+);
+
+// IMPORTANT: register /nearby BEFORE /:slug so it isn't captured as a slug.
+salonsRouter.get(
+  "/nearby",
+  asyncHandler(async (req, res) => {
+    const parsed = nearbySalonsSchema.safeParse(req.query);
+    if (!parsed.success) {
+      throw new BadRequestError({ message: parsed.error.flatten() });
+    }
+    const { lat, lng, radiusKm } = parsed.data;
+    res.json(await salonsService.findNearby(lat, lng, radiusKm));
   })
 );
 

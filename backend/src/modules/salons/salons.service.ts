@@ -39,6 +39,63 @@ export async function findAll(filters: SalonFilters = {}) {
   return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 
+export interface NearbySalonRow {
+  id: string;
+  slug: string;
+  name: string;
+  area: string;
+  address: string;
+  lat: number;
+  lng: number;
+  rating: number;
+  totalReviews: number;
+  coverImage: string;
+  images: string[];
+  amenities: string[];
+  tags: string[];
+  isFemaleOnly: boolean;
+  hasParking: boolean;
+  hasBackupGenerator: boolean;
+  isVerified: boolean;
+  isOpenNow: boolean;
+  isAcceptingBookings: boolean;
+  operatingHours: string;
+  startingPrice: number;
+  distance_km: number;
+}
+
+/**
+ * Radius search using the Haversine great-circle formula directly on the
+ * lat/lng columns — works on plain PostgreSQL (no PostGIS needed). Returns
+ * salons within `radiusKm` of (lat, lng), nearest first, each with distance_km.
+ * LEAST(1, …) guards acos() against tiny floating-point overshoots (NaN).
+ */
+export async function findNearby(lat: number, lng: number, radiusKm: number) {
+  const rows = await prisma.$queryRaw<NearbySalonRow[]>`
+    SELECT * FROM (
+      SELECT
+        "id", "slug", "name", "area", "address", "lat", "lng", "rating",
+        "totalReviews", "coverImage", "images", "amenities", "tags",
+        "isFemaleOnly", "hasParking", "hasBackupGenerator", "isVerified",
+        "isOpenNow", "isAcceptingBookings", "operatingHours", "startingPrice",
+        ROUND(
+          (6371 * acos(LEAST(1,
+            cos(radians(${lat})) * cos(radians("lat")) *
+              cos(radians("lng") - radians(${lng})) +
+            sin(radians(${lat})) * sin(radians("lat"))
+          )))::numeric,
+          2
+        )::float8 AS distance_km
+      FROM "salons"
+      WHERE ("lat" <> 0 OR "lng" <> 0)
+    ) AS s
+    WHERE s.distance_km <= ${radiusKm}
+    ORDER BY s.distance_km ASC
+  `;
+
+  return rows.map((r) => ({ ...r, distance_km: Number(r.distance_km) }));
+}
+
 export async function findFeatured() {
   return prisma.salon.findMany({
     where: { isVerified: true },

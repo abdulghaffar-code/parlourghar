@@ -1,0 +1,47 @@
+"use client";
+import { CheckCircle2, Info, AlertTriangle, XCircle, Bell, X } from "lucide-react";
+import { useToastStore, type ToastVariant } from "@/store/toastStore";
+import { cn } from "@/lib/utils";
+
+const VARIANT_STYLES: Record<ToastVariant, { border: string; icon: React.ReactNode }> = {
+  default: { border: "border-l-brand-purple-500", icon: <Bell className="h-5 w-5 text-brand-purple-500" /> },
+  success: { border: "border-l-emerald-500", icon: <CheckCircle2 className="h-5 w-5 text-emerald-500" /> },
+  info: { border: "border-l-blue-500", icon: <Info className="h-5 w-5 text-blue-500" /> },
+  warning: { border: "border-l-amber-500", icon: <AlertTriangle className="h-5 w-5 text-amber-500" /> },
+  error: { border: "border-l-red-500", icon: <XCircle className="h-5 w-5 text-red-500" /> },
+};
+
+export function Toaster() {
+  const { toasts, dismiss } = useToastStore();
+
+  return (
+    <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
+      {toasts.map((t) => {
+        const style = VARIANT_STYLES[t.variant] ?? VARIANT_STYLES.default;
+        return (
+          <div
+            key={t.id}
+            className={cn(
+              "pointer-events-auto flex items-start gap-3 rounded-xl border border-l-4 bg-white px-4 py-3 shadow-lg animate-in slide-in-from-right",
+              style.border
+            )}
+            role="status"
+          >
+            <div className="mt-0.5 shrink-0">{style.icon}</div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-gray-900">{t.title}</p>
+              {t.description && <p className="mt-0.5 text-xs text-gray-500">{t.description}</p>}
+            </div>
+            <button
+              onClick={() => dismiss(t.id)}
+              className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100"
+              aria-label="Dismiss"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

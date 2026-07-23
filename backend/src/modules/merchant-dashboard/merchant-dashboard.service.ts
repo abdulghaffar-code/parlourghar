@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma";
 import { NotFoundError } from "../../common/app-error";
+import { emitSalonStatus } from "../../realtime/io";
 
 async function getSalon(ownerId: string) {
   return prisma.salon.findFirst({ where: { ownerId } });
@@ -140,6 +141,77 @@ export async function updateServicePrice(ownerId: string, serviceId: string, pri
   return prisma.service.update({ where: { id: serviceId }, data: { price } });
 }
 
+export async function getOffers(ownerId: string) {
+  const salonId = await getSalonId(ownerId);
+  return prisma.offer.findMany({ where: { salonId }, orderBy: { createdAt: "desc" } });
+}
+
+export async function createOffer(
+  ownerId: string,
+  data: {
+    title: string;
+    description: string;
+    couponCode: string;
+    discountPercent: number;
+    originalPrice: number;
+    discountedPrice: number;
+    durationMins: number;
+    expiresAt: string;
+    imageUrl: string;
+    badge?: string;
+  }
+) {
+  const salonId = await getSalonId(ownerId);
+  return prisma.offer.create({
+    data: {
+      salonId,
+      title: data.title,
+      description: data.description,
+      couponCode: data.couponCode,
+      discountPercent: data.discountPercent,
+      originalPrice: data.originalPrice,
+      discountedPrice: data.discountedPrice,
+      durationMins: data.durationMins,
+      expiresAt: new Date(data.expiresAt),
+      imageUrl: data.imageUrl,
+      badge: data.badge,
+    },
+  });
+}
+
+export async function updateOffer(
+  ownerId: string,
+  offerId: string,
+  data: {
+    title?: string;
+    description?: string;
+    couponCode?: string;
+    discountPercent?: number;
+    originalPrice?: number;
+    discountedPrice?: number;
+    durationMins?: number;
+    expiresAt?: string;
+    imageUrl?: string;
+    badge?: string;
+  }
+) {
+  const salonId = await getSalonId(ownerId);
+  const offer = await prisma.offer.findFirst({ where: { id: offerId, salonId } });
+  if (!offer) throw new NotFoundError("Offer not found");
+  return prisma.offer.update({
+    where: { id: offerId },
+    data: { ...data, expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined },
+  });
+}
+
+export async function removeOffer(ownerId: string, offerId: string) {
+  const salonId = await getSalonId(ownerId);
+  const offer = await prisma.offer.findFirst({ where: { id: offerId, salonId } });
+  if (!offer) throw new NotFoundError("Offer not found");
+  await prisma.offer.delete({ where: { id: offerId } });
+  return { success: true };
+}
+
 export async function getReviews(ownerId: string) {
   const salon = await getSalon(ownerId);
   if (!salon) return [];
@@ -154,9 +226,14 @@ export async function getReviews(ownerId: string) {
 export async function toggleAcceptingBookings(ownerId: string, value: boolean) {
   const salon = await getSalon(ownerId);
   if (!salon) return null;
-  return prisma.salon.update({
+  const updated = await prisma.salon.update({
     where: { id: salon.id },
     data: { isAcceptingBookings: value },
     select: { id: true, isAcceptingBookings: true },
   });
+
+  // Broadcast to the live map so open/busy badges update without refresh
+  emitSalonStatus({ salonId: updated.id, isAcceptingBookings: updated.isAcceptingBookings });
+
+  return updated;
 }

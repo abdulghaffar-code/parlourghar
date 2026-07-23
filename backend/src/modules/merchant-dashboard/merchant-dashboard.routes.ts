@@ -46,6 +46,23 @@ merchantDashboardRouter.patch(
   asyncHandler(async (req, res) => res.json(await service.updateServicePrice(req.user!.id, req.params.id, req.body.price)))
 );
 
+merchantDashboardRouter.get("/offers", asyncHandler(async (req, res) => res.json(await service.getOffers(req.user!.id))));
+
+merchantDashboardRouter.post(
+  "/offers",
+  asyncHandler(async (req, res) => res.json(await service.createOffer(req.user!.id, req.body)))
+);
+
+merchantDashboardRouter.patch(
+  "/offers/:id",
+  asyncHandler(async (req, res) => res.json(await service.updateOffer(req.user!.id, req.params.id, req.body)))
+);
+
+merchantDashboardRouter.delete(
+  "/offers/:id",
+  asyncHandler(async (req, res) => res.json(await service.removeOffer(req.user!.id, req.params.id)))
+);
+
 merchantDashboardRouter.get("/reviews", asyncHandler(async (req, res) => res.json(await service.getReviews(req.user!.id))));
 
 merchantDashboardRouter.patch(

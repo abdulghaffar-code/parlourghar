@@ -31,6 +31,13 @@ authRouter.post(
 );
 
 authRouter.post(
+  "/logout",
+  asyncHandler(async (req, res) => {
+    res.json(await authService.logout(req.body?.refreshToken));
+  })
+);
+
+authRouter.post(
   "/exchange",
   asyncHandler(async (req, res) => {
     res.json(await authService.exchange(req.body?.token));

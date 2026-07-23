@@ -1,0 +1,123 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/store/authStore";
+import { useToastStore } from "@/store/toastStore";
+import { useNotificationStore } from "@/store/notificationStore";
+import { getSocket, disconnectSocket } from "@/lib/socket";
+
+interface BookingEventPayload {
+  id: string;
+  bookingRef?: string;
+  status?: string;
+  salon?: { name?: string } | null;
+  client?: { name?: string } | null;
+  services?: { service?: { name?: string } }[];
+}
+
+interface SalonStatusPayload {
+  salonId: string;
+  isAcceptingBookings: boolean;
+}
+
+/**
+ * Connects a single authenticated Socket.io connection for the logged-in user
+ * and keeps TanStack Query caches fresh as real-time events arrive.
+ * Safe to mount app-wide — it no-ops when unauthenticated and server-side rooms
+ * ensure each user only receives events meant for them.
+ */
+export function useSocket() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const qc = useQueryClient();
+  const [connected, setConnected] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || !accessToken) {
+      disconnectSocket();
+      setConnected(false);
+      return;
+    }
+
+    const socket = getSocket(accessToken);
+
+    const onConnect = () => setConnected(true);
+    const onDisconnect = () => setConnected(false);
+
+    // New booking → refresh owner's booking views + notify
+    const onBookingNew = (booking: BookingEventPayload) => {
+      qc.invalidateQueries({ queryKey: ["merchant-bookings"] });
+      qc.invalidateQueries({ queryKey: ["today-schedule"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
+
+      const clientName = booking.client?.name ?? "A client";
+      const serviceName = booking.services?.[0]?.service?.name;
+      useToastStore.getState().push({
+        variant: "success",
+        title: "New booking received 🎉",
+        description: serviceName ? `${clientName} — ${serviceName}` : clientName,
+      });
+      useNotificationStore.getState().add({
+        title: "New booking received",
+        description: booking.bookingRef ? `${clientName} · ${booking.bookingRef}` : clientName,
+        category: "booking",
+        kind: "success",
+      });
+    };
+
+    // Owner changed a booking's status → refresh client's "my bookings" + notify
+    const onBookingStatus = (booking: BookingEventPayload) => {
+      qc.invalidateQueries({ queryKey: ["bookings", "my"] });
+
+      const salonName = booking.salon?.name ?? "Your salon";
+      const status = (booking.status ?? "updated").toLowerCase();
+      useToastStore.getState().push({
+        variant: status === "cancelled" ? "warning" : "info",
+        title: `Booking ${status}`,
+        description: booking.bookingRef ? `${salonName} · ${booking.bookingRef}` : salonName,
+      });
+      useNotificationStore.getState().add({
+        title: `Booking ${status}`,
+        description: salonName,
+        category: "booking",
+        kind: status === "cancelled" ? "info" : "success",
+      });
+    };
+
+    // Booking cancelled by client → refresh owner's booking views
+    const onBookingCancelled = () => {
+      qc.invalidateQueries({ queryKey: ["merchant-bookings"] });
+      qc.invalidateQueries({ queryKey: ["today-schedule"] });
+    };
+
+    // Salon toggled accepting-bookings → patch live map cache (no refetch needed)
+    const onSalonStatus = (payload: SalonStatusPayload) => {
+      qc.setQueriesData<Record<string, unknown>[]>({ queryKey: ["salons", "nearby"] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((s) =>
+          s.id === payload.salonId ? { ...s, isAcceptingBookings: payload.isAcceptingBookings } : s
+        );
+      });
+    };
+
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+    socket.on("booking:new", onBookingNew);
+    socket.on("booking:status", onBookingStatus);
+    socket.on("booking:cancelled", onBookingCancelled);
+    socket.on("salon:status", onSalonStatus);
+
+    if (socket.connected) setConnected(true);
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+      socket.off("booking:new", onBookingNew);
+      socket.off("booking:status", onBookingStatus);
+      socket.off("booking:cancelled", onBookingCancelled);
+      socket.off("salon:status", onSalonStatus);
+    };
+  }, [accessToken, isAuthenticated, qc]);
+
+  return { connected };
+}

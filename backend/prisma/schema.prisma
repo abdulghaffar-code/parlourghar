@@ -110,6 +110,9 @@ model Salon {
   address             String           @default("")
   lat                 Float            @default(0)
   lng                 Float            @default(0)
+  // PostGIS geography point kept in sync with lat/lng via a DB trigger
+  // (see migration add_postgis_nearby). Queried via $queryRaw / ST_DWithin.
+  location            Unsupported("geography(Point, 4326)")?
   rating              Float            @default(0)
   totalReviews        Int              @default(0)
   coverImage          String           @default("")
