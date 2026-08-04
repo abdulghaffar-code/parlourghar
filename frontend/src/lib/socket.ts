@@ -5,22 +5,17 @@ const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
 let socket: Socket | null = null;
 
 /**
- * Lazily create a single shared Socket.io connection authenticated with the
- * given JWT access token. Auto-reconnects. If the token changes, the old
- * socket is torn down and a fresh one is created.
+ * Lazily create a single shared Socket.io connection. Auth now rides on the
+ * httpOnly pg_access_token cookie (same one the REST API uses), which the
+ * browser sends automatically on the handshake — JavaScript never touches a
+ * token. Auto-reconnects; the server keeps the authenticated socket alive
+ * across silent token refreshes.
  */
-export function getSocket(token: string): Socket {
-  if (socket && socket.auth && (socket.auth as { token?: string }).token === token) {
-    return socket;
-  }
-
-  if (socket) {
-    socket.disconnect();
-    socket = null;
-  }
+export function getSocket(): Socket {
+  if (socket) return socket;
 
   socket = io(SOCKET_URL, {
-    auth: { token },
+    withCredentials: true,
     transports: ["websocket"],
     reconnection: true,
     reconnectionAttempts: Infinity,

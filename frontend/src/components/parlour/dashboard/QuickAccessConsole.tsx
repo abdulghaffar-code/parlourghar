@@ -1,11 +1,11 @@
 "use client";
-import { PlusCircle, Users, TrendingUp, ChevronRight } from "lucide-react";
+import { PlusCircle, Users, BadgePercent, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 const ACTIONS = [
   { icon: PlusCircle, label: "Quick Add Service",             href: "/parlour/services?new=1",        color: "text-brand-magenta-500" },
   { icon: Users,      label: "Assign Stylist to Bench",       href: "/parlour/staff",                 color: "text-brand-purple-600" },
-  { icon: TrendingUp, label: "Update Peak Hour Pricing Multiplier", href: "/parlour/services?pricing=1", color: "text-amber-600" },
+  { icon: BadgePercent, label: "Create New Offer",             href: "/parlour/offers",                color: "text-amber-600" },
 ];
 
 export function QuickAccessConsole() {
@@ -13,7 +13,7 @@ export function QuickAccessConsole() {
 
   return (
     <div className="rounded-2xl border bg-white p-6">
-      <h2 className="mb-4 font-bold text-gray-900">Quick Access Operational Console</h2>
+      <h2 className="mb-4 font-semibold text-gray-900">Quick Access Operational Console</h2>
       <div className="space-y-2">
         {ACTIONS.map(({ icon: Icon, label, href, color }) => (
           <button
@@ -23,7 +23,7 @@ export function QuickAccessConsole() {
           >
             <div className="flex items-center gap-3">
               <Icon className={`h-4 w-4 ${color}`} />
-              <span className="text-sm font-semibold text-gray-700">{label}</span>
+              <span className="text-sm font-medium text-gray-700">{label}</span>
             </div>
             <ChevronRight className="h-4 w-4 text-gray-400 group-hover:text-brand-magenta-500 transition-colors" />
           </button>

@@ -1,12 +1,41 @@
 "use client";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { useAuthStore } from "@/store/authStore";
+import { authApi } from "@/lib/api-client";
 import { Toaster } from "@/components/shared/Toaster";
 import { RealtimeBridge } from "@/components/shared/RealtimeBridge";
-import { GlamLoader } from "@/components/shared/GlamLoader";
-import { RouteTransitionListener } from "@/components/shared/RouteTransitionListener";
+import { SessionCacheGuard } from "@/components/shared/SessionCacheGuard";
 import { notifyApiError } from "@/lib/api-error";
+
+const Devtools = dynamic(
+  () => import("@tanstack/react-query-devtools").then((m) => m.ReactQueryDevtools),
+  { ssr: false }
+);
+
+/**
+ * Syncs the cached profile with the server whenever a session is present, so
+ * status changes made elsewhere (e.g. an admin approving a salon) show up on
+ * the next page load instead of the stale cached onboardingStatus. Renders
+ * nothing — purely a side-effect.
+ */
+function UserSync() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userId = useAuthStore((s) => s.user?.id);
+
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return;
+    authApi
+      .me()
+      .then(({ data }) => {
+        if (data) useAuthStore.getState().updateUser(data);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, userId]);
+
+  return null;
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -37,14 +66,25 @@ export function Providers({ children }: { children: React.ReactNode }) {
       })
   );
 
+  // Defer Zustand persist rehydration until after React hydration completes.
+  // This prevents the server HTML (which has default/inital state) from
+  // mismatching the client HTML (which would otherwise eagerly read persisted
+  // session state from sessionStorage synchronously during the first render).
+  useEffect(() => {
+    useAuthStore.persist.rehydrate();
+  }, []);
+
+
   return (
     <QueryClientProvider client={queryClient}>
       {children}
       <RealtimeBridge />
-      <RouteTransitionListener />
-      <GlamLoader />
+      <UserSync />
+      <SessionCacheGuard />
       <Toaster />
-      <ReactQueryDevtools initialIsOpen={false} />
+      {process.env.NODE_ENV === "development" && (
+        <Devtools initialIsOpen={false} />
+      )}
     </QueryClientProvider>
   );
 }

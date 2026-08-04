@@ -8,6 +8,18 @@ export async function getProgress(ownerId: string) {
       id: true, onboardingStep: true, onboardingStatus: true,
       name: true, area: true, address: true, ownerName: true,
       whatsapp: true, contactEmail: true,
+      // Step 2 + 3 draft fields, so the wizard can be re-hydrated from the DB
+      // (e.g. when the owner opens it from a different browser/device).
+      coverBannerUrl: true, logoUrl: true, videoTourUrl: true,
+      amenities: true, hasBackupGenerator: true, generatorType: true,
+      portfolioImages: {
+        select: { imageUrl: true, category: true },
+        orderBy: { order: "asc" },
+      },
+      workingHours: {
+        select: { dayOfWeek: true, openTime: true, closeTime: true, isOffDay: true },
+        orderBy: { dayOfWeek: "asc" },
+      },
     },
   });
 }
@@ -32,21 +44,6 @@ export async function saveStep1(ownerId: string, data: any) {
 
 export async function saveStep2(ownerId: string, data: any) {
   const salon = await prisma.salon.findUnique({ where: { ownerId } });
-  if (!salon) throw new NotFoundError("Salon not found. Complete step 1 first.");
-  return prisma.salon.update({
-    where: { id: salon.id },
-    data: {
-      cnicNumber: data.cnicNumber,
-      cnicFrontUrl: data.cnicFrontUrl,
-      cnicBackUrl: data.cnicBackUrl,
-      ntnCertUrl: data.ntnCertUrl,
-      onboardingStep: 3,
-    },
-  });
-}
-
-export async function saveStep3(ownerId: string, data: any) {
-  const salon = await prisma.salon.findUnique({ where: { ownerId } });
   if (!salon) throw new NotFoundError("Salon not found.");
 
   if (data.portfolioImages?.length) {
@@ -64,12 +61,12 @@ export async function saveStep3(ownerId: string, data: any) {
       coverBannerUrl: data.coverBannerUrl,
       logoUrl: data.logoUrl,
       videoTourUrl: data.videoTourUrl,
-      onboardingStep: 4,
+      onboardingStep: 3,
     },
   });
 }
 
-export async function saveStep4(ownerId: string, data: any) {
+export async function saveStep3(ownerId: string, data: any) {
   const salon = await prisma.salon.findUnique({ where: { ownerId } });
   if (!salon) throw new NotFoundError("Salon not found.");
 
@@ -93,7 +90,7 @@ export async function saveStep4(ownerId: string, data: any) {
       hasBackupGenerator: data.hasBackupGenerator ?? false,
       generatorType: data.generatorType,
       onboardingStatus: "PENDING_REVIEW",
-      onboardingStep: 4,
+      onboardingStep: 3,
     },
   });
 }

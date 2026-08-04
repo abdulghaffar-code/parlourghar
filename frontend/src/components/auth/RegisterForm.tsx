@@ -2,15 +2,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { User, Mail, Phone, MapPin, Lock, LocateFixed, Eye, EyeOff, Store, ArrowRight } from "lucide-react";
+import { User, Mail, Phone, Lock, Eye, EyeOff, Store, ArrowRight, Sparkles, MailCheck } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
-
-const KARACHI_AREAS = [
-  "Clifton", "Defence (DHA)", "Gulshan-e-Iqbal", "North Nazimabad", "Bahadurabad",
-  "PECHS", "Gulistan-e-Jauhar", "Malir", "Korangi", "Saddar",
-];
+import { LocationPicker, type LocationValue } from "@/components/shared/LocationPicker";
 
 interface RegisterFormProps {
   redirectTo?: string;
@@ -23,41 +19,21 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [area, setArea] = useState("");
+  const [location, setLocation] = useState<LocationValue>({ label: "" });
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Location input mode: pick from list / custom text / auto-detect
-  const [locMode, setLocMode] = useState<"select" | "custom">("select");
-  const [locating, setLocating] = useState(false);
-
-  function detectCurrentLocation() {
-    if (!navigator.geolocation) {
-      setError("Location isn't supported on this browser.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setArea(`Current Location (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`);
-        setLocMode("select");
-        setLocating(false);
-      },
-      () => {
-        setLocating(false);
-        setError("Couldn't access your location. Please allow location access.");
-      }
-    );
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
+    if (!location.label) {
+      setError("Please select or enter your location.");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -65,8 +41,25 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
     setLoading(true);
     try {
-      const { data } = await authApi.register({ name, email, phone, area, password, role: "CLIENT" });
-      setAuth(data.user, data.tokens.accessToken, data.tokens.refreshToken);
+      const { data } = await authApi.register({
+        name,
+        email,
+        phone,
+        area: location.label,
+        password,
+        role: "CLIENT",
+      });
+
+      // Email verification is required before the account can log in — send the
+      // user to the OTP page. The real 6-digit code is emailed to their inbox.
+      if (data.requiresVerification) {
+        const next = redirectTo || "/";
+        router.push(`/verify-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
+        return;
+      }
+
+      // Legacy path (shouldn't happen for CLIENT, kept for safety).
+      setAuth(data.user);
       router.push(resolveDestination(data.user, redirectTo));
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Registration failed. Please check your details and try again.");
@@ -76,11 +69,14 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
   }
 
   return (
-    <div className=" p-0 w-full max-w-lg">
+    <div className="p-0 w-full max-w-lg">
       <div className="overflow-hidden rounded-2xl bg-white p-0 shadow-2xl">
-        <div className="bg-brand-purple-600 px-8 py-6">
-          <h1 className="text-xl font-bold text-white">Create Your Account</h1>
-          <p className="mt-1 text-sm text-white/75">
+        <div className="bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="h-5 w-5 text-white/70" />
+            <h1 className="text-xl font-bold text-white">Create Your Account</h1>
+          </div>
+          <p className="text-sm text-white/75">
             To maintain secure bookings and accurate distance maps, please register as a Client.
           </p>
         </div>
@@ -97,7 +93,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Full Name
               </label>
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <div className="flex items-center gap-2 rounded-xl border px-3 py-2 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                 <User className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   required
@@ -113,7 +109,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
                 Email Address
               </label>
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                 <Mail className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   type="email"
@@ -124,13 +120,17 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                   className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                 />
               </div>
+              <p className="mt-1.5 flex items-center gap-1 text-[11px] text-gray-400">
+                <MailCheck className="h-3 w-3" />
+                A real verification code will be emailed to this address after signup.
+              </p>
             </div>
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
                 Verified Mobile Number
               </label>
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                 <Phone className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   value={phone}
@@ -142,67 +142,14 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="block text-sm font-medium text-gray-700">
-                  Active Karachi Area Hub{" "}
-                  <span className="font-normal text-gray-400">(optional)</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={detectCurrentLocation}
-                  disabled={locating}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-purple-600 hover:underline disabled:opacity-60"
-                >
-                  <LocateFixed className="h-3.5 w-3.5" />
-                  {locating ? "Detecting…" : "Use current location"}
-                </button>
-              </div>
-
-              {locMode === "custom" ? (
-                <div className="flex items-center gap-2">
-                  <div className="flex flex-1 items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
-                    <MapPin className="h-4 w-4 shrink-0 text-gray-400" />
-                    <input
-                      value={area}
-                      onChange={(e) => setArea(e.target.value)}
-                      placeholder="Type your address or area"
-                      autoFocus
-                      className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setLocMode("select")}
-                    className="shrink-0 rounded-xl border px-3 py-2.5 text-xs font-semibold text-gray-500 hover:bg-gray-50"
-                  >
-                    List
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
-                  <MapPin className="h-4 w-4 shrink-0 text-gray-400" />
-                  <select
-                    value={KARACHI_AREAS.includes(area) ? area : ""}
-                    onChange={(e) => {
-                      if (e.target.value === "__custom__") {
-                        setArea("");
-                        setLocMode("custom");
-                      } else {
-                        setArea(e.target.value);
-                      }
-                    }}
-                    className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                  >
-                    <option value="">
-                      {area && !KARACHI_AREAS.includes(area) ? area : "Select your area"}
-                    </option>
-                    <option value="__custom__">✏️ Enter a custom location…</option>
-                    {KARACHI_AREAS.map((a) => (
-                      <option key={a} value={a}>{a}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                Active Karachi Area Hub
+              </label>
+              <LocationPicker
+                value={location}
+                onChange={setLocation}
+                placeholder="Select your area or add a custom location"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -210,7 +157,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
                 Password
               </label>
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                 <Lock className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   type={showPassword ? "text" : "password"}
@@ -236,7 +183,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
                 Confirm Password
               </label>
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                 <Lock className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   type={showPassword ? "text" : "password"}
@@ -261,9 +208,9 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-xl bg-brand-magenta-500 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-magenta-600 disabled:opacity-60"
+              className="mt-2 w-full rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:opacity-60 shadow-md shadow-[#B76E79]/20"
             >
-              {loading ? "Creating account…" : "Register & Show Nearby Parlours"}
+              {loading ? "Creating account…" : "Register & Verify Email"}
             </button>
           </form>
 
@@ -271,7 +218,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
             Already have an account?{" "}
             <Link
               href={`/login${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ""}`}
-              className="font-semibold text-brand-purple-600 hover:underline"
+              className="font-semibold text-[#B76E79] hover:underline"
             >
               Sign In
             </Link>
@@ -279,7 +226,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
           <Link
             href="/parlour/onboarding/basic-info"
-            className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-brand-purple-200 py-2.5 text-sm font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
+            className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#B76E79]/30 py-2.5 text-sm font-semibold text-[#B76E79] hover:bg-[#B76E79]/5"
           >
             <Store className="h-4 w-4" />
             Register your parlour instead

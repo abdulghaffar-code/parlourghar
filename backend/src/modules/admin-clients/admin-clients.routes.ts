@@ -32,6 +32,8 @@ adminClientsRouter.get(
   })
 );
 
+adminClientsRouter.get("/:id", asyncHandler(async (req, res) => res.json(await service.getDetail(req.params.id))));
+
 adminClientsRouter.patch("/:id/suspend", asyncHandler(async (req, res) => res.json(await service.suspend(req.params.id, req.user!.id))));
 adminClientsRouter.patch(
   "/:id/reactivate",

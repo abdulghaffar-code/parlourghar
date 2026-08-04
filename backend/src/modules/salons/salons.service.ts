@@ -18,7 +18,9 @@ export async function findAll(filters: SalonFilters = {}) {
   const { page = 1, limit = 10, ...rest } = filters;
   const skip = (page - 1) * limit;
 
-  const where: Record<string, unknown> = {};
+  const where: Record<string, unknown> = {
+    onboardingStatus: "APPROVED",
+  };
   if (rest.area) where.area = { contains: rest.area, mode: "insensitive" };
   if (rest.openNow) where.isOpenNow = true;
   if (rest.hasBackupGenerator) where.hasBackupGenerator = true;
@@ -37,6 +39,28 @@ export async function findAll(filters: SalonFilters = {}) {
   ]);
 
   return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+}
+
+/**
+ * Every approved salon, no pagination — used to plot the default parlour
+ * markers on the map even before the user runs a radius search.
+ */
+export async function findAllApproved() {
+  return prisma.salon.findMany({
+    where: { onboardingStatus: "APPROVED" },
+    select: {
+      id: true,
+      name: true,
+      lat: true,
+      lng: true,
+      isOpenNow: true,
+      rating: true,
+      coverImage: true,
+      address: true,
+      slug: true,
+    },
+    orderBy: { rating: "desc" },
+  });
 }
 
 export interface NearbySalonRow {
@@ -88,6 +112,7 @@ export async function findNearby(lat: number, lng: number, radiusKm: number) {
         )::float8 AS distance_km
       FROM "salons"
       WHERE ("lat" <> 0 OR "lng" <> 0)
+        AND "onboardingStatus" = 'APPROVED'
     ) AS s
     WHERE s.distance_km <= ${radiusKm}
     ORDER BY s.distance_km ASC
@@ -98,16 +123,24 @@ export async function findNearby(lat: number, lng: number, radiusKm: number) {
 
 export async function findFeatured() {
   return prisma.salon.findMany({
-    where: { isVerified: true },
+    where: { onboardingStatus: "APPROVED", isVerified: true },
     orderBy: { rating: "desc" },
     take: 3,
   });
 }
 
 export async function findBySlug(slug: string) {
-  const salon = await prisma.salon.findUnique({ where: { slug } });
+  const salon = await prisma.salon.findFirst({
+    where: { slug, onboardingStatus: "APPROVED" },
+    include: {
+      portfolioImages: { select: { imageUrl: true }, orderBy: { order: "asc" as const } },
+    },
+  });
   if (!salon) throw new NotFoundError(`Salon '${slug}' not found`);
-  return salon;
+  // Flatten the portfolio relation into a galleryImages array the client UI
+  // can render directly (falls back to generic images when empty).
+  const { portfolioImages, ...rest } = salon;
+  return { ...rest, galleryImages: portfolioImages.map((p) => p.imageUrl) };
 }
 
 export async function getServices(salonId: string) {
@@ -115,9 +148,21 @@ export async function getServices(salonId: string) {
 }
 
 export async function getReviews(salonId: string) {
-  return prisma.review.findMany({
+  const reviews = await prisma.review.findMany({
     where: { salonId },
     include: { client: { select: { name: true, avatarUrl: true } } },
     orderBy: { createdAt: "desc" },
   });
+  // Flatten the client onto the review so the frontend Review type works as-is.
+  return reviews.map((r) => ({
+    id: r.id,
+    clientId: r.clientId,
+    salonId: r.salonId,
+    rating: r.rating,
+    comment: r.comment,
+    merchantReply: r.merchantReply,
+    createdAt: r.createdAt,
+    clientName: r.client.name,
+    clientAvatar: r.client.avatarUrl ?? undefined,
+  }));
 }

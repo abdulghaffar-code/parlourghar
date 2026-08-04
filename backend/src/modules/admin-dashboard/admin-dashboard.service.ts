@@ -1,13 +1,14 @@
 import { prisma } from "../../lib/prisma";
 
 export async function getStats() {
-  const [activeParlours, onboardingQueue, activeUsers, revenueAgg] = await Promise.all([
+  const [activeParlours, onboardingQueue, activeUsers, totalBookings, monthBookings] = await Promise.all([
     prisma.salon.count({ where: { onboardingStatus: "APPROVED", status: "ACTIVE" } }),
     prisma.salon.count({ where: { onboardingStatus: "PENDING_REVIEW" } }),
     prisma.user.count({ where: { role: "CLIENT", isSuspended: false } }),
-    prisma.booking.aggregate({ _sum: { total: true }, where: { status: "COMPLETED" } }),
+    prisma.booking.count(),
+    prisma.booking.count({ where: { createdAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } } }),
   ]);
-  return { activeParlours, onboardingQueue, activeUsers, grossVolume: revenueAgg._sum.total ?? 0 };
+  return { activeParlours, onboardingQueue, activeUsers, totalBookings, monthBookings };
 }
 
 export async function getWeeklyVelocity() {

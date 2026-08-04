@@ -15,8 +15,7 @@ export function ActivityLogTable({ entries }: { entries: LogEntry[] }) {
     APPROVAL: "text-emerald-600 bg-emerald-50",
     SUSPENSION: "text-red-600 bg-red-50",
     DISPUTE: "text-amber-600 bg-amber-50",
-    BROADCAST: "text-blue-600 bg-blue-50",
-    COMMISSION: "text-purple-600 bg-purple-50",
+    BROADCAST: "text-pink-600 bg-pink-50",
     AUTH: "text-gray-600 bg-gray-100",
   };
 
@@ -24,8 +23,8 @@ export function ActivityLogTable({ entries }: { entries: LogEntry[] }) {
     <div className="rounded-2xl border bg-white">
       <div className="flex items-center justify-between px-6 py-4 border-b">
         <h3 className="text-sm font-semibold text-gray-700">Recent Platform Events</h3>
-        <Link href="/admin/audit-logs" className="text-xs text-brand-purple-600 hover:underline font-medium">
-          View Full Audit →
+        <Link href="/admin/notifications" className="text-xs text-brand-purple-600 hover:underline font-medium">
+          View All Activity →
         </Link>
       </div>
       <div className="overflow-x-auto">

@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Store } from "lucide-react";
+import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Store, Sparkles } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
@@ -27,10 +27,22 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
     setLoading(true);
     try {
       const { data } = await authApi.login(email, password);
-      setAuth(data.user, data.tokens.accessToken, data.tokens.refreshToken);
+      setAuth(data.user);
       router.push(resolveDestination(data.user, redirectTo));
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Invalid email or password. Please try again.");
+    } catch (err: unknown) {
+      const response = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
+
+      // Unverified account → send the user to the OTP verification page.
+      if (response?.code === "EMAIL_NOT_VERIFIED") {
+        const next = redirectTo || "/";
+        router.push(`/verify-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
+        return;
+      }
+
+      setError(
+        response?.message ??
+          "Invalid email or password. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -42,7 +54,10 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
         {/* Left — form */}
         <div className="overflow-hidden rounded-2xl bg-white shadow-xl">
           <div className="px-8 py-10">
-            <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
+            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-[#B76E79]" />
+              Welcome Back
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Access your personalized beauty experience
             </p>
@@ -58,7 +73,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">
                   Email Address
                 </label>
-                <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+                <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                   <Mail className="h-4 w-4 shrink-0 text-gray-400" />
                   <input
                     type="email"
@@ -76,12 +91,12 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
                   <label className="text-sm font-medium text-gray-700">Password</label>
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-medium text-brand-purple-600 hover:underline"
+                    className="text-xs font-medium text-[#B76E79] hover:underline"
                   >
                     Forgot Password?
                   </Link>
                 </div>
-                <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
+                <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                   <Lock className="h-4 w-4 shrink-0 text-gray-400" />
                   <input
                     type={showPassword ? "text" : "password"}
@@ -105,7 +120,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-magenta-500 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-magenta-600 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:opacity-60 shadow-md shadow-[#B76E79]/20"
               >
                 {loading ? "Signing in…" : "Sign In to Portal / Aayein"}
                 <ArrowRight className="h-4 w-4" />
@@ -116,7 +131,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
               Don&apos;t have an account?{" "}
               <Link
                 href={`/register${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ""}`}
-                className="font-semibold text-brand-magenta-500 hover:underline"
+                className="font-semibold text-[#B76E79] hover:underline"
               >
                 Register Now
               </Link>
@@ -124,7 +139,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
 
             <Link
               href="/parlour/onboarding/basic-info"
-              className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-brand-purple-200 py-2.5 text-sm font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
+              className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#B76E79]/30 py-2.5 text-sm font-semibold text-[#B76E79] hover:bg-[#B76E79]/5"
             >
               <Store className="h-4 w-4" />
               Register your parlour
@@ -153,8 +168,8 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             </div>
           </div>
 
-          <div className="rounded-2xl border bg-brand-purple-50 p-5">
-            <div className="flex items-center gap-2 text-brand-purple-600">
+          <div className="rounded-2xl border bg-[#FDF2F4] p-5">
+            <div className="flex items-center gap-2 text-[#B76E79]">
               <ShieldCheck className="h-5 w-5" />
               <p className="font-semibold">Trusted &amp; Secure</p>
             </div>

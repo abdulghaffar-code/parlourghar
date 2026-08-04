@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Menu, X, User } from "lucide-react";
+import Image from "next/image";
+import { Bell, Menu, X, User, Sparkles, MapPin } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useLogout } from "@/hooks/useAuth";
@@ -13,35 +15,66 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/find-parlour", label: "Parlours" },
   { href: "/map", label: "Map View" },
+  { href: "/reviews", label: "Reviews" },
   { href: "/favorites", label: "Favorites" },
   { href: "/about", label: "How to Use" },
-  { href: "/support", label: "Support" },
+  { href: "/support", label: "Contact Us" },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, updateUser } = useAuthStore();
   const unread = useNotificationStore((s) => s.unread);
   const logout = useLogout();
   const hydrated = useHydration();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Before client hydration, treat as logged-out to avoid SSR mismatch
   const loggedIn = hydrated && isAuthenticated;
 
-  const isHeroPage =
-    pathname === "/" ||
-    pathname === "/find-parlour" ||
-    pathname === "/map";
+  // Admins always go to their portal. A salon owner can only reach the real
+  // dashboard once their salon is APPROVED; everyone else gets the pending
+  // "under review" page instead of being bounced back into the registration
+  // wizard every time.
+  const dashboardHref =
+    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
+      ? "/admin/dashboard"
+      : user?.onboardingStatus === "APPROVED"
+        ? "/parlour/dashboard"
+        : "/parlour/onboarding/submitted";
+
+  // Re-fetch the profile before navigating so an approval made on the admin
+  // side shows up immediately — otherwise the stale cached onboardingStatus
+  // would keep sending us to the "under review" page.
+  const handleGoToDashboard = async (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    if (user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") {
+      router.push("/admin/dashboard");
+      return;
+    }
+    try {
+      const { data } = await authApi.me();
+      if (!data) {
+        router.push(`/login?redirect_to=${encodeURIComponent(pathname)}`);
+        return;
+      }
+      updateUser(data);
+      router.push(data.onboardingStatus === "APPROVED" ? "/parlour/dashboard" : "/parlour/onboarding/submitted");
+    } catch {
+      // Network hiccup — fall back to the cached-status routing.
+      router.push(dashboardHref);
+    }
+  };
+
+  const isMapPage = pathname === "/map";
 
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full border-b transition-colors",
-        isHeroPage
-          ? "border-brand-purple-700 bg-brand-purple-600"
-          : "border-border bg-white shadow-sm"
+        "sticky top-0 z-40 w-full transition-all duration-300",
+        isMapPage
+          ? "border-b border-white/20 bg-white/70 backdrop-blur-lg shadow-sm"
+          : "bg-white/80 backdrop-blur-md border-b border-[#F4E1D2]/30 shadow-sm shadow-[#B76E79]/5"
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -49,10 +82,12 @@ export function Navbar() {
         <Link
           href="/"
           className={cn(
-            "text-2xl font-extrabold capitalize tracking-tight",
-            isHeroPage ? "text-white" : "text-brand-magenta-500"
+            "text-2xl font-extrabold capitalize tracking-tight flex items-center gap-2 text-[#B76E79]"
           )}
         >
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white text-sm">
+            PG
+          </span>
           ParlourGhar
         </Link>
 
@@ -63,17 +98,16 @@ export function Navbar() {
               key={link.href}
               href={link.href}
               className={cn(
-                "text-sm font-medium capitalize transition-colors",
-                isHeroPage
-                  ? "text-white/90 hover:text-white"
-                  : "text-gray-600 hover:text-brand-purple-600",
-                pathname === link.href &&
-                  (isHeroPage
-                    ? "text-white underline underline-offset-4"
-                    : "text-brand-magenta-500 underline underline-offset-4")
+                "text-sm font-medium capitalize transition-colors relative group text-gray-600 hover:text-[#B76E79]",
+                pathname === link.href && "font-semibold"
               )}
             >
               {link.label}
+              {pathname === link.href && (
+                <span
+                  className="absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-[#B76E79]"
+                />
+              )}
             </Link>
           ))}
         </nav>
@@ -81,61 +115,69 @@ export function Navbar() {
         {/* Right actions */}
         <div className="flex items-center gap-3">
           {loggedIn ? (
-            <>
-              <Link
-                href="/notifications"
-                aria-label="Notifications"
-                className={cn(
-                  "relative hidden rounded-full p-2 transition-colors lg:flex",
-                  isHeroPage
-                    ? "text-white/80 hover:bg-white/10 hover:text-white"
-                    : "text-gray-500 hover:bg-gray-100"
-                )}
-              >
-                <Bell className="h-5 w-5" />
-                {hydrated && unread > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-magenta-500 px-1 text-[10px] font-bold text-white">
-                    {unread > 9 ? "9+" : unread}
-                  </span>
-                )}
-              </Link>
+            user?.role === "CLIENT" ? (
+              <>
+                <Link
+                  href="/notifications"
+                  aria-label="Notifications"
+                  className={cn(
+                    "relative hidden rounded-full p-2 transition-colors lg:flex",
+                    "text-gray-500 hover:bg-[#B76E79]/5 hover:text-[#B76E79]"
+                  )}
+                >
+                  <Bell className="h-5 w-5" />
+                  {hydrated && unread > 0 && (
+                    <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B76E79] px-1 text-[10px] font-bold text-white">
+                      {unread > 9 ? "9+" : unread}
+                    </span>
+                  )}
+                </Link>
 
-              <Link
-                href="/appointments"
-                className={cn(
-                  "hidden items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors lg:flex",
-                  isHeroPage
-                    ? "border-white/40 text-white hover:bg-white/10"
-                    : "border-brand-magenta-500 text-brand-magenta-500 hover:bg-brand-magenta-50"
-                )}
-              >
-                My Bookings
-              </Link>
+                <Link
+                  href="/appointments"
+                  className={cn(
+                    "hidden items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors lg:flex",
+                    "border-[#B76E79] text-[#B76E79] hover:bg-[#B76E79]/5"
+                  )}
+                >
+                  My Bookings
+                </Link>
 
+                <Link
+                  href="/profile"
+                  aria-label="My profile"
+                  className="relative hidden h-9 w-9 overflow-hidden rounded-full ring-2 ring-white/20 hover:ring-[#B76E79] transition-all lg:block"
+                >
+                  {user?.avatarUrl ? (
+                    <Image
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      fill
+                      sizes="36px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#B76E79]/10 text-[#B76E79]">
+                      <User className="h-4 w-4" />
+                    </div>
+                  )}
+                </Link>
+              </>
+            ) : (
               <Link
-                href="/profile"
-                aria-label="My profile"
-                className="hidden h-9 w-9 overflow-hidden rounded-full ring-2 ring-white/30 hover:ring-white/60 lg:block"
+                href={dashboardHref}
+                onClick={handleGoToDashboard}
+                className="hidden rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] px-5 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 hover:from-[#A05A65] hover:to-[#B76E79] lg:inline-flex"
               >
-                {user?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-brand-purple-200 text-brand-purple-700">
-                    <User className="h-4 w-4" />
-                  </div>
-                )}
+                Go to Dashboard
               </Link>
-            </>
+            )
           ) : (
             <button
               onClick={() => router.push(`/login?redirect_to=${encodeURIComponent(pathname)}`)}
-              className="hidden rounded-full bg-brand-magenta-500 px-5 py-1.5 text-sm font-semibold text-white shadow-md hover:bg-brand-magenta-600 lg:inline-flex"
+              className="hidden rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] px-5 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 hover:from-[#A05A65] hover:to-[#B76E79] lg:inline-flex"
             >
+              <Sparkles className="h-3.5 w-3.5 mr-1.5" />
               Login / Register
             </button>
           )}
@@ -144,7 +186,7 @@ export function Navbar() {
           <button
             className={cn(
               "rounded-md p-2 lg:hidden",
-              isHeroPage ? "text-white" : "text-gray-700"
+              "text-gray-700"
             )}
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle menu"
@@ -156,12 +198,12 @@ export function Navbar() {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="border-t border-white/20 bg-brand-purple-700 px-4 pb-4 pt-2 lg:hidden">
+        <div className="border-t border-white/10 bg-[#2C2C2C] px-4 pb-4 pt-2 lg:hidden">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="block py-2 text-sm font-medium capitalize text-white/90 hover:text-white"
+              className="block py-2 text-sm font-medium capitalize text-white/80 hover:text-white"
               onClick={() => setMenuOpen(false)}
             >
               {link.label}
@@ -169,17 +211,38 @@ export function Navbar() {
           ))}
           <div className="mt-3 flex flex-col gap-2">
             {loggedIn ? (
-              <button
-                onClick={() => { setMenuOpen(false); logout(); }}
-                className="rounded-full bg-brand-magenta-500 py-2 text-sm font-semibold text-white"
-              >
-                Sign Out
-              </button>
+              user?.role === "CLIENT" ? (
+                <button
+                  onClick={() => { setMenuOpen(false); logout(); }}
+                  className="rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] py-2 text-sm font-semibold text-white"
+                >
+                  Sign Out
+                </button>
+              ) : (
+                <>
+                  <Link
+                    href={dashboardHref}
+                    className="rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] py-2 text-center text-sm font-semibold text-white"
+                    onClick={(e) => {
+                      setMenuOpen(false);
+                      handleGoToDashboard(e);
+                    }}
+                  >
+                    Go to Dashboard
+                  </Link>
+                  <button
+                    onClick={() => { setMenuOpen(false); logout(); }}
+                    className="rounded-full bg-transparent border border-white/20 py-2 text-sm font-semibold text-white"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              )
             ) : (
               <>
                 <Link
                   href={`/login?redirect_to=${encodeURIComponent(pathname)}`}
-                  className="rounded-full bg-brand-magenta-500 py-2 text-center text-sm font-semibold text-white"
+                  className="rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] py-2 text-center text-sm font-semibold text-white"
                   onClick={() => setMenuOpen(false)}
                 >
                   Login / Register

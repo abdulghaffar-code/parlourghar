@@ -48,7 +48,7 @@ const PARTNER_STEPS = [
   {
     icon: FileCheck,
     title: "2. Complete Onboarding",
-    text: "Add your salon details, upload your CNIC & documents, portfolio photos, working hours, and service menu with prices.",
+    text: "Add your salon details, portfolio photos, working hours, and service menu with prices.",
   },
   {
     icon: ShieldCheck,
@@ -64,7 +64,7 @@ const PARTNER_STEPS = [
 
 export default function HowToUsePage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#FAF7F2]">
       {/* ── Hero ── */}
       <div className="bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 py-20 text-center">
         <span className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">

@@ -20,5 +20,20 @@ export function fallbackImageFor(salon: Pick<Salon, "id" | "name">, offset = 0) 
 }
 
 export function salonCoverImage(salon: Salon) {
-  return salon.coverImage || salon.images?.[0] || fallbackImageFor(salon);
+  // Uploaded banner first (onboarding/media page), then legacy cover image,
+  // then first gallery photo, then a themed fallback so a salon without any
+  // uploads never renders a broken image.
+  return (
+    salon.coverBannerUrl ||
+    salon.coverImage ||
+    salon.galleryImages?.[0] ||
+    salon.images?.[0] ||
+    fallbackImageFor(salon)
+  );
+}
+
+/** Uploaded gallery photos (portfolio), falling back to legacy images if empty. */
+export function salonGalleryImages(salon: Salon): string[] {
+  const gallery = salon.galleryImages?.length ? salon.galleryImages : salon.images ?? [];
+  return gallery.filter(Boolean);
 }

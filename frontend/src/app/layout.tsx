@@ -12,7 +12,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "ParlourGhar — Premium Beauty & Salon Bookings in Karachi",
+    default: "ParlourGhar",
     template: "%s | ParlourGhar",
   },
   description:
@@ -32,7 +32,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
-      <head />
       <body suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>

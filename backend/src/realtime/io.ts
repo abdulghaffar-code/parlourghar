@@ -2,6 +2,7 @@ import type { Server as HttpServer } from "http";
 import { Server as SocketServer, Socket } from "socket.io";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma";
+import { ACCESS_COOKIE, parseCookies } from "../lib/cookies";
 
 /**
  * Real-time layer (Socket.io).
@@ -37,10 +38,11 @@ export function initRealtime(httpServer: HttpServer): SocketServer {
     cors: { origin: corsOrigins, credentials: true },
   });
 
-  // JWT auth — same access token as the REST API, read from handshake.auth.token
+  // JWT auth — same access token as the REST API, now carried in the httpOnly
+  // pg_access_token cookie (the browser sends it automatically on the handshake).
   io.use(async (socket: AuthedSocket, next) => {
     try {
-      const token = socket.handshake.auth?.token as string | undefined;
+      const token = parseCookies(socket.handshake.headers.cookie)[ACCESS_COOKIE];
       if (!token) return next(new Error("unauthorized"));
 
       const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET ?? "fallback_secret") as {

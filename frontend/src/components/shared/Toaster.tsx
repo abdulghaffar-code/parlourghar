@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const VARIANT_STYLES: Record<ToastVariant, { border: string; icon: React.ReactNode }> = {
   default: { border: "border-l-brand-purple-500", icon: <Bell className="h-5 w-5 text-brand-purple-500" /> },
   success: { border: "border-l-emerald-500", icon: <CheckCircle2 className="h-5 w-5 text-emerald-500" /> },
-  info: { border: "border-l-blue-500", icon: <Info className="h-5 w-5 text-blue-500" /> },
+  info: { border: "border-l-pink-500", icon: <Info className="h-5 w-5 text-pink-500" /> },
   warning: { border: "border-l-amber-500", icon: <AlertTriangle className="h-5 w-5 text-amber-500" /> },
   error: { border: "border-l-red-500", icon: <XCircle className="h-5 w-5 text-red-500" /> },
 };

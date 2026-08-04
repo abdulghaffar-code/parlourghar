@@ -22,6 +22,7 @@ adminSalonsRouter.get(
   })
 );
 
+adminSalonsRouter.get("/:id", asyncHandler(async (req, res) => res.json(await service.getDetail(req.params.id))));
 adminSalonsRouter.patch("/:id/suspend", asyncHandler(async (req, res) => res.json(await service.suspend(req.params.id, req.user!.id))));
 adminSalonsRouter.patch(
   "/:id/flag",
@@ -30,8 +31,4 @@ adminSalonsRouter.patch(
 adminSalonsRouter.patch(
   "/:id/release-flag",
   asyncHandler(async (req, res) => res.json(await service.releaseFlag(req.params.id, req.user!.id)))
-);
-adminSalonsRouter.patch(
-  "/:id/commission",
-  asyncHandler(async (req, res) => res.json(await service.updateCommission(req.params.id, req.user!.id, req.body.rate)))
 );

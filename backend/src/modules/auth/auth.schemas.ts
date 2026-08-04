@@ -15,3 +15,24 @@ export const loginSchema = z.object({
   password: z.string().min(6),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const verifyOtpSchema = z.object({
+  email: z.string().email(),
+  otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
+});
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+export const resendOtpSchema = z.object({
+  email: z.string().email(),
+});
+export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
+
+export const updateProfileSchema = z.object({
+  name: z.string().min(2).optional(),
+  phone: z.string().optional(),
+  area: z.string().optional(),
+  avatarUrl: z.string().url().optional().nullable(),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().min(8).optional(),
+});
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

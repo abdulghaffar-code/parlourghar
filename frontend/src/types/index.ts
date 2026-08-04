@@ -49,6 +49,10 @@ export interface Salon {
   distanceKm?: number;
   isExpandedRadius?: boolean;
   tags: string[];
+  /** Uploaded brand assets / gallery (from onboarding step 2 or the media page). */
+  coverBannerUrl?: string;
+  logoUrl?: string;
+  galleryImages?: string[];
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────

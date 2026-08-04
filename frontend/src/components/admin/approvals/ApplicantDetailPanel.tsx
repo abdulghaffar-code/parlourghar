@@ -1,165 +1,243 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useApproveApplicant, useRejectApplicant } from "@/hooks/useApprovalQueue";
-import { CheckCircle, XCircle, ZoomIn } from "lucide-react";
-import Image from "next/image";
+import { formatDate, getInitials } from "@/lib/utils";
+import {
+  Building2, CalendarDays, CheckCircle2, Clock, Mail, MapPin, Phone,
+  ShieldCheck, Store, User, XCircle, Zap,
+} from "lucide-react";
 
 interface SalonDetail {
   id: string;
+  slug: string;
   name: string;
   area: string;
   address: string;
-  ownerName: string;
-  contactEmail: string;
-  whatsapp: string;
-  cnicNumber: string;
-  cnicFrontUrl: string | null;
-  cnicBackUrl: string | null;
-  ntnCertUrl: string | null;
+  ownerName: string | null;
+  contactEmail: string | null;
+  whatsapp: string | null;
   coverBannerUrl: string | null;
+  logoUrl: string | null;
+  amenities: string[];
+  hasBackupGenerator: boolean;
+  generatorType: string | null;
   onboardingStatus: string;
+  createdAt: string;
   services: Array<{ name: string; price: number; category: string }>;
   portfolioImages: Array<{ imageUrl: string; category: string }>;
+  workingHours: Array<{ dayOfWeek: number; openTime: string; closeTime: string; isOffDay: boolean }>;
 }
 
-function CnicViewer({ url, label }: { url: string | null; label: string }) {
-  const [zoomed, setZoomed] = useState(false);
-  if (!url) return (
-    <div className="flex h-32 items-center justify-center rounded-xl border border-dashed bg-gray-50 text-xs text-gray-400">{label} — Not uploaded</div>
-  );
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function Field({ icon: Icon, label, value }: { icon: any; label: string; value: React.ReactNode }) {
   return (
-    <>
-      <div className="relative group h-32 cursor-pointer rounded-xl overflow-hidden border" onClick={() => setZoomed(true)}>
-        <Image src={url} alt={label} fill sizes="(max-width: 768px) 50vw, 200px" className="object-cover" />
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-          <ZoomIn className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
-        <p className="absolute bottom-0 w-full bg-black/50 py-1 text-center text-[10px] text-white">{label}</p>
-      </div>
-      {zoomed && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setZoomed(false)}>
-          <img src={url} alt={label} className="max-h-[85vh] max-w-[85vw] rounded-xl object-contain" />
-        </div>
-      )}
-    </>
+    <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5">
+      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+        <Icon className="h-3 w-3" /> {label}
+      </p>
+      <p className="mt-1 break-words text-sm font-semibold text-gray-800">{value || "—"}</p>
+    </div>
+  );
+}
+
+function SectionCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+      <h4 className="text-sm font-bold text-gray-900">{title}</h4>
+      {subtitle && <p className="mt-0.5 text-xs text-gray-400">{subtitle}</p>}
+      <div className="mt-4">{children}</div>
+    </div>
   );
 }
 
 export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
-  const [rejectNote, setRejectNote] = useState("");
-  const [showRejectForm, setShowRejectForm] = useState(false);
   const approve = useApproveApplicant();
   const reject = useRejectApplicant();
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState("");
 
   const isResolved = salon.onboardingStatus !== "PENDING_REVIEW";
-
-  function handleApprove() {
-    approve.mutate(salon.id);
-  }
+  const isApproved = salon.onboardingStatus === "APPROVED";
 
   function handleReject() {
-    if (!rejectNote.trim()) return;
-    reject.mutate({ id: salon.id, note: rejectNote }, { onSuccess: () => setShowRejectForm(false) });
+    if (!note.trim()) return;
+    reject.mutate({ id: salon.id, note }, { onSuccess: () => setRejecting(false) });
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="rounded-2xl border bg-white p-5">
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <h3 className="text-base font-bold text-gray-900">{salon.name}</h3>
-            <p className="text-sm text-gray-500">{salon.area} — {salon.address}</p>
+    <div className="space-y-5">
+      {/* ── Hero ── */}
+      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="relative h-36 w-full bg-gradient-to-r from-brand-purple-700 via-brand-purple-600 to-brand-magenta-500">
+          {salon.coverBannerUrl && (
+            <Image src={salon.coverBannerUrl} alt="" fill sizes="(max-width: 1024px) 100vw, 900px" className="object-cover" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+          <div className="absolute right-4 top-4">
+            <StatusBadge status={salon.onboardingStatus as any} />
           </div>
-          <StatusBadge status={salon.onboardingStatus as any} />
         </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
-          <div><span className="text-gray-400">Owner</span><p className="font-medium text-gray-700">{salon.ownerName}</p></div>
-          <div><span className="text-gray-400">CNIC</span><p className="font-mono font-medium text-gray-700">{salon.cnicNumber}</p></div>
-          <div><span className="text-gray-400">Email</span><p className="font-medium text-gray-700">{salon.contactEmail}</p></div>
-          <div><span className="text-gray-400">WhatsApp</span><p className="font-medium text-gray-700">{salon.whatsapp}</p></div>
+        <div className="px-5 pb-5">
+          <div className="-mt-10 flex items-end gap-4">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl font-extrabold text-brand-purple-700 shadow-md ring-4 ring-white">
+              {getInitials(salon.name)}
+            </div>
+            <div className="min-w-0 pb-1">
+              <h2 className="truncate text-xl font-extrabold text-gray-900">{salon.name}</h2>
+              <p className="flex items-center gap-1 text-xs text-gray-400">
+                <MapPin className="h-3 w-3" /> {salon.area} · {salon.address || "No address"}
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
+            <CalendarDays className="h-3.5 w-3.5" /> Applied {formatDate(salon.createdAt)} · ID {salon.id.slice(-8).toUpperCase()}
+          </p>
         </div>
       </div>
 
-      {/* CNIC scans */}
-      <div className="rounded-2xl border bg-white p-5">
-        <h4 className="text-sm font-semibold text-gray-800 mb-3">Identity Documents</h4>
-        <div className="grid grid-cols-2 gap-3">
-          <CnicViewer url={salon.cnicFrontUrl} label="CNIC Front" />
-          <CnicViewer url={salon.cnicBackUrl} label="CNIC Back" />
+      {/* ── Business identity & contact ── */}
+      <SectionCard title="Business & Contact Details" subtitle="Information provided during registration">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field icon={Store} label="Salon Name" value={salon.name} />
+          <Field icon={User} label="Owner Name" value={salon.ownerName} />
+          <Field icon={Mail} label="Contact Email" value={salon.contactEmail} />
+          <Field icon={Phone} label="WhatsApp" value={salon.whatsapp} />
+          <Field icon={MapPin} label="Area" value={salon.area} />
+          <Field icon={Building2} label="Street Address" value={salon.address} />
+          <Field icon={Zap} label="Backup Generator" value={salon.hasBackupGenerator ? `${salon.generatorType ?? "Yes"}` : "No"} />
+          <Field icon={ShieldCheck} label="Amenities" value={salon.amenities?.length ? salon.amenities.join(", ") : "—"} />
         </div>
-      </div>
+      </SectionCard>
 
-      {/* Services inventory */}
-      {salon.services.length > 0 && (
-        <div className="rounded-2xl border bg-white p-5">
-          <h4 className="text-sm font-semibold text-gray-800 mb-3">Service Inventory Preview</h4>
-          <div className="divide-y">
-            {salon.services.slice(0, 5).map((svc, i) => (
-              <div key={i} className="flex items-center justify-between py-2 text-xs">
-                <div>
-                  <p className="font-medium text-gray-800">{svc.name}</p>
-                  <p className="text-gray-400">{svc.category}</p>
+      {/* ── Working hours ── */}
+      <SectionCard title="Working Hours" subtitle="Weekly opening schedule">
+        {salon.workingHours?.length ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {salon.workingHours.map((h) => (
+              <div
+                key={h.dayOfWeek}
+                className="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50/50 px-4 py-2.5 text-sm"
+              >
+                <span className="font-medium text-gray-700">{DAY_NAMES[h.dayOfWeek]}</span>
+                {h.isOffDay ? (
+                  <span className="rounded-full bg-gray-200 px-2.5 py-0.5 text-[11px] font-semibold text-gray-500">Closed</span>
+                ) : (
+                  <span className="flex items-center gap-1 text-xs font-semibold text-brand-purple-700">
+                    <Clock className="h-3 w-3" /> {h.openTime} – {h.closeTime}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-gray-400">No working hours provided.</p>
+        )}
+      </SectionCard>
+
+      {/* ── Services ── */}
+      <SectionCard title="Service Menu" subtitle={`${salon.services?.length ?? 0} services on file`}>
+        {salon.services?.length ? (
+          <div className="divide-y divide-gray-50">
+            {salon.services.map((svc, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-gray-800">{svc.name}</p>
+                  <p className="text-xs text-gray-400">{svc.category}</p>
                 </div>
-                <span className="font-semibold text-brand-purple-700">PKR {svc.price.toLocaleString()}</span>
+                <span className="shrink-0 text-sm font-bold text-brand-purple-700">
+                  PKR {svc.price.toLocaleString()}
+                </span>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        ) : (
+          <p className="text-sm text-gray-400">No services added yet.</p>
+        )}
+      </SectionCard>
 
-      {/* Portfolio */}
-      {salon.portfolioImages.length > 0 && (
-        <div className="rounded-2xl border bg-white p-5">
-          <h4 className="text-sm font-semibold text-gray-800 mb-3">Interior / Portfolio Preview</h4>
+      {/* ── Portfolio ── */}
+      {salon.portfolioImages?.length > 0 && (
+        <SectionCard title="Portfolio / Interior Preview" subtitle={`${salon.portfolioImages.length} photo${salon.portfolioImages.length === 1 ? "" : "s"}`}>
           <div className="grid grid-cols-3 gap-2">
-            {salon.portfolioImages.slice(0, 6).map((img, i) => (
-              <div key={i} className="relative h-24 w-full overflow-hidden rounded-xl">
-                <Image src={img.imageUrl} alt="" fill sizes="200px" className="object-cover" />
+            {salon.portfolioImages.slice(0, 9).map((img, i) => (
+              <div key={i} className="relative aspect-square w-full overflow-hidden rounded-xl">
+                <Image src={img.imageUrl} alt="" fill sizes="200px" className="object-cover transition-transform duration-300 hover:scale-105" />
               </div>
             ))}
           </div>
-        </div>
+        </SectionCard>
       )}
 
-      {/* Actions */}
-      {!isResolved && (
-        <div className="space-y-3">
-          {showRejectForm ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3">
-              <p className="text-sm font-semibold text-red-700">Provide rejection reason &amp; re-upload instructions:</p>
+      {/* ── Resolution / Actions ── */}
+      {isResolved ? (
+        <div className={`flex items-center gap-3 rounded-2xl border p-5 ${isApproved ? "border-emerald-100 bg-emerald-50/70" : "border-red-100 bg-red-50/70"}`}>
+          {isApproved ? (
+            <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+          ) : (
+            <XCircle className="h-6 w-6 shrink-0 text-red-500" />
+          )}
+          <div>
+            <p className={`text-sm font-bold ${isApproved ? "text-emerald-700" : "text-red-700"}`}>
+              {isApproved ? "Parlour approved & whitelisted" : "Application rejected"}
+            </p>
+            <p className="text-xs text-gray-500">
+              {isApproved
+                ? "The owner was notified by email and can now log in to their dashboard."
+                : "This parlour can resubmit their application after fixing the flagged issues."}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+          {rejecting ? (
+            <div className="space-y-3">
+              <p className="text-sm font-bold text-red-700">Reject application</p>
+              <p className="text-xs text-gray-500">
+                Provide a reason — it will be shown to the parlour owner so they can fix and resubmit.
+              </p>
               <textarea
                 rows={3}
-                value={rejectNote}
-                onChange={(e) => setRejectNote(e.target.value)}
-                placeholder="e.g. CNIC images are blurry — please re-upload clearer scans."
-                className="w-full resize-none rounded-xl border px-3 py-2 text-sm focus:border-red-400 focus:outline-none"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                autoFocus
+                placeholder="e.g. The salon address could not be verified. Please re-check and resubmit."
+                className="w-full resize-none rounded-xl border border-red-200 bg-red-50/40 px-3 py-2 text-sm focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100"
               />
               <div className="flex gap-3">
-                <Button variant="outline" size="sm" onClick={() => setShowRejectForm(false)} className="flex-1">Cancel</Button>
-                <Button variant="destructive" size="sm" onClick={handleReject} disabled={reject.isPending} className="flex-1">
-                  {reject.isPending ? "Rejecting…" : "Confirm Reject & Request Re-upload"}
+                <Button variant="outline" className="flex-1" onClick={() => { setRejecting(false); setNote(""); }} disabled={reject.isPending}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  className="flex-1"
+                  onClick={handleReject}
+                  disabled={reject.isPending || !note.trim()}
+                >
+                  {reject.isPending ? "Rejecting…" : "Confirm Reject"}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="flex gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Button
                 variant="outline"
-                className="flex-1 gap-2 text-red-600 border-red-200 hover:bg-red-50"
-                onClick={() => setShowRejectForm(true)}
+                className="flex-1 gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                onClick={() => setRejecting(true)}
+                disabled={approve.isPending}
               >
                 <XCircle className="h-4 w-4" /> Reject &amp; Request Re-upload
               </Button>
               <Button
                 variant="success"
                 className="flex-1 gap-2"
-                onClick={handleApprove}
+                onClick={() => approve.mutate(salon.id)}
                 disabled={approve.isPending}
               >
-                <CheckCircle className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4" />
                 {approve.isPending ? "Approving…" : "Approve & Whitelist Salon"}
               </Button>
             </div>

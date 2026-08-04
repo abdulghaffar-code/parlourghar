@@ -34,7 +34,14 @@ salonsRouter.get(
   })
 );
 
-// IMPORTANT: register /nearby BEFORE /:slug so it isn't captured as a slug.
+// IMPORTANT: register /all and /nearby BEFORE /:slug so they aren't captured as a slug.
+salonsRouter.get(
+  "/all",
+  asyncHandler(async (_req, res) => {
+    res.json(await salonsService.findAllApproved());
+  })
+);
+
 salonsRouter.get(
   "/nearby",
   asyncHandler(async (req, res) => {

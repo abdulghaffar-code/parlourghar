@@ -8,6 +8,14 @@ export function useMerchants(params?: Record<string, unknown>) {
   });
 }
 
+export function useMerchantDetail(id: string | null) {
+  return useQuery({
+    queryKey: ["admin-merchant-detail", id],
+    queryFn: () => merchantsApi.detail(id!).then((r) => r.data),
+    enabled: !!id,
+  });
+}
+
 export function useSuspendMerchant() {
   const qc = useQueryClient();
   return useMutation({
@@ -29,15 +37,6 @@ export function useReleaseFlagMerchant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => merchantsApi.releaseFlag(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-merchants"] }),
-  });
-}
-
-export function useUpdateCommission() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, rate }: { id: string; rate: number }) =>
-      merchantsApi.updateCommission(id, rate),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-merchants"] }),
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Search, Download, UserPlus, Ban, CheckCircle } from "lucide-react";
+import { Search, Download, Ban, CheckCircle, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -9,10 +9,12 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { formatDate } from "@/lib/utils";
 import { useAdminClients, useSuspendClient, useReactivateClient } from "@/hooks/useClients";
 import { adminClientsApi } from "@/lib/api-client";
+import { ClientDetailDrawer } from "@/components/admin/clients/ClientDetailDrawer";
 
 export default function ClientsPage() {
   const [search, setSearch] = useState("");
   const [standing, setStanding] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data, isLoading } = useAdminClients({ search: search || undefined, standing: standing || undefined });
   const suspend = useSuspendClient();
   const reactivate = useReactivateClient();
@@ -38,14 +40,9 @@ export default function ClientsPage() {
           <h1 className="text-xl font-bold text-gray-900">Client Directory</h1>
           <p className="text-sm text-gray-500">Customer &amp; Client Account Management</p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={handleExport} className="gap-2">
-            <Download className="h-4 w-4" /> Export CSV
-          </Button>
-          <Button variant="magenta" size="sm" className="gap-2">
-            <UserPlus className="h-4 w-4" /> Manual Registration
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={handleExport} className="gap-2">
+          <Download className="h-4 w-4" /> Export CSV
+        </Button>
       </div>
 
       <div className="flex items-center gap-3">
@@ -82,7 +79,11 @@ export default function ClientsPage() {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {clients.map((c: any) => (
-                <tr key={c.id} className="hover:bg-gray-50/50">
+                <tr
+                  key={c.id}
+                  onClick={() => setSelectedId(c.id)}
+                  className="hover:bg-gray-50/50 cursor-pointer transition-colors"
+                >
                   <td className="py-3 pl-6 pr-3">
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-purple-100 text-brand-purple-700 text-xs font-bold">
@@ -101,8 +102,16 @@ export default function ClientsPage() {
                   <td className="py-3 px-3">
                     <StatusBadge status={c.isSuspended ? "SUSPENDED" : "ACTIVE"} />
                   </td>
-                  <td className="py-3 pl-3 pr-6">
+                  <td className="py-3 pl-3 pr-6" onClick={(e) => e.stopPropagation()}>
                     <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedId(c.id)}
+                        className="gap-1.5"
+                      >
+                        <Eye className="h-3 w-3" /> View
+                      </Button>
                       {c.isSuspended ? (
                         <button
                           onClick={() => reactivate.mutate(c.id)}
@@ -127,6 +136,10 @@ export default function ClientsPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {selectedId && (
+        <ClientDetailDrawer clientId={selectedId} onClose={() => setSelectedId(null)} />
       )}
     </div>
   );

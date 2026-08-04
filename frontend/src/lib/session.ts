@@ -1,0 +1,21 @@
+import { useOnboardingStore } from "@/store/onboardingStore";
+import { useBookingStore } from "@/store/bookingStore";
+import { useNotificationStore } from "@/store/notificationStore";
+
+/**
+ * Wipes every piece of client-side state that is scoped to "whoever is
+ * currently signed in" — onboarding drafts (business info + uploaded
+ * portfolio images), the booking cart, and in-app notifications.
+ *
+ * Without this, these Zustand stores (some persisted to localStorage) are
+ * scoped to the *browser*, not the *account*: signing out of one account and
+ * into another in the same browser would otherwise show the previous
+ * account's in-progress salon registration, uploaded photos, or cart to the
+ * new user. Call this on every session boundary — login, register, logout,
+ * and forced re-auth after a session/token expiry.
+ */
+export function resetUserScopedState() {
+  useOnboardingStore.getState().reset();
+  useBookingStore.getState().clear();
+  useNotificationStore.getState().clear();
+}

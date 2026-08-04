@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Search, Download, X } from "lucide-react";
+import { Search, Download } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { dashboardApi } from "@/lib/api-client";
 import { getInitials, cn } from "@/lib/utils";
@@ -8,28 +8,47 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ClientRecord } from "@/types/parlour";
 
-const MOCK_CLIENTS: ClientRecord[] = [
-  { id: "1", name: "Ahmed Ali",   email: "ahmed.ali@example.pk", phone: "+92 300 1234567", area: "Clifton, Karachi",         bookingCount: 24, standing: "ACTIVE" },
-  { id: "2", name: "Sara Khan",   email: "skhan.88@gmail.com",   phone: "+92 321 9876543", area: "DHA Phase 6, Karachi",     bookingCount: 12, standing: "ACTIVE" },
-  { id: "3", name: "Raza Malik",  email: "raza.malik@outlook.com",phone: "+92 333 4455667",area: "Gulshan-e-Iqbal, Karachi", bookingCount: 2,  standing: "SUSPENDED" },
-  { id: "4", name: "Zainab Zehra",email: "z.zehra@university.edu.pk",phone: "+92 312 3334445",area: "Nazimabad No. 4",      bookingCount: 8,  standing: "ACTIVE" },
-  { id: "5", name: "Fahad Jameel",email: "fahad.j@logistics.com", phone: "+92 345 5566778", area: "DHA City, Karachi",      bookingCount: 41, standing: "ACTIVE" },
-];
+function exportClientsCsv(clients: ClientRecord[]) {
+  const header = ["Name", "Email", "Phone", "Area", "Bookings", "Standing", "Last Booking"];
+  const rows = clients.map((c) => [
+    c.name,
+    c.email,
+    c.phone ?? "",
+    c.area ?? "",
+    String(c.bookingCount),
+    c.standing,
+    c.lastBookingAt ? new Date(c.lastBookingAt).toLocaleDateString() : "",
+  ]);
+  const csv = [header, ...rows]
+    .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `parlourghar-clients-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export default function ClientsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "SUSPENDED">("ALL");
-  const [quickPriceOpen, setQuickPriceOpen] = useState(false);
 
   const { data: clients } = useQuery<ClientRecord[]>({
     queryKey: ["clients"],
     queryFn: () => dashboardApi.getClients().then((r) => r.data),
-    placeholderData: MOCK_CLIENTS,
   });
 
-  const list = (clients ?? MOCK_CLIENTS)
+  const list = (clients ?? [])
     .filter((c) => statusFilter === "ALL" || c.standing === statusFilter)
     .filter((c) => !search || c.name.toLowerCase().includes(search.toLowerCase()) || c.email.includes(search));
+
+  const totalManaged = (clients ?? []).length;
+  const activeEntries = (clients ?? []).filter(c => c.standing === "ACTIVE").length;
+  const flaggedSuspended = (clients ?? []).filter(c => c.standing !== "ACTIVE").length;
 
   return (
     <div className="relative">
@@ -39,7 +58,7 @@ export default function ClientsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Customer Directory</h1>
           <p className="text-sm text-gray-500">Manage and audit centralized client records and financial standing.</p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="outline" size="sm" className="gap-2" onClick={() => exportClientsCsv(list)}>
           <Download className="h-4 w-4" /> Export Client CSV Log
         </Button>
       </div>
@@ -68,7 +87,7 @@ export default function ClientsPage() {
         <table className="w-full">
           <thead>
             <tr className="border-b bg-gray-50">
-              {["CLIENT DETAILS", "MOBILE NUMBER", "LOCATION REGION", "BOOKINGS", "STANDING", "ACTIONS"].map((h) => (
+              {["CLIENT DETAILS", "MOBILE NUMBER", "LOCATION REGION", "BOOKINGS", "STANDING"].map((h) => (
                 <th key={h} className="px-5 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-gray-500">{h}</th>
               ))}
             </tr>
@@ -99,14 +118,6 @@ export default function ClientsPage() {
                     {c.standing === "ACTIVE" ? "● Active" : "⊘ Suspended"}
                   </Badge>
                 </td>
-                <td className="px-5 py-4">
-                  <div className="flex gap-2">
-                    <button className="text-sm font-medium text-brand-purple-600 hover:underline">Ledger</button>
-                    {c.standing === "SUSPENDED" && (
-                      <button className="text-sm font-medium text-green-600 hover:underline">Reactivate</button>
-                    )}
-                  </div>
-                </td>
               </tr>
             ))}
           </tbody>
@@ -119,9 +130,9 @@ export default function ClientsPage() {
       {/* Stat cards */}
       <div className="mt-5 grid grid-cols-3 gap-4">
         {[
-          { label: "TOTAL MANAGED", value: "1,240", sub: "+12%", color: "text-green-600" },
-          { label: "ACTIVE ENTRIES", value: "1,102", sub: "", color: "" },
-          { label: "FLAGGED / SUSPENDED", value: "138", sub: "", color: "text-red-500" },
+          { label: "TOTAL MANAGED", value: totalManaged.toString(), sub: "", color: "text-green-600" },
+          { label: "ACTIVE ENTRIES", value: activeEntries.toString(), sub: "", color: "" },
+          { label: "FLAGGED / SUSPENDED", value: flaggedSuspended.toString(), sub: "", color: "text-red-500" },
         ].map(({ label, value, sub, color }) => (
           <div key={label} className="rounded-2xl border bg-white p-5">
             <p className="text-[10px] uppercase font-semibold tracking-wider text-gray-400">{label}</p>
@@ -131,41 +142,6 @@ export default function ClientsPage() {
         ))}
       </div>
 
-      {/* Quick Price Update widget */}
-      {quickPriceOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-80 rounded-2xl bg-brand-purple-700 p-5 text-white shadow-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <span>⚡</span>
-              <span className="font-bold">Quick Price Update</span>
-            </div>
-            <button onClick={() => setQuickPriceOpen(false)}><X className="h-4 w-4" /></button>
-          </div>
-          <div className="space-y-3">
-            <div>
-              <p className="text-xs text-white/70 mb-1">Selected Service</p>
-              <select className="w-full rounded-xl border-0 bg-white/20 px-3 py-2 text-sm text-white">
-                <option>Rajasthani Bridal Mehendi</option>
-              </select>
-            </div>
-            <div>
-              <p className="text-xs text-white/70 mb-1">New Pricing Value in PKR</p>
-              <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-2">
-                <span className="text-sm font-medium text-gray-500">PKR</span>
-                <input type="number" defaultValue={0} className="flex-1 text-sm text-gray-900 focus:outline-none" />
-              </div>
-            </div>
-            <button className="w-full rounded-xl bg-white py-2.5 text-sm font-bold text-brand-purple-700">Apply Changes</button>
-          </div>
-        </div>
-      )}
-
-      <button
-        onClick={() => setQuickPriceOpen(!quickPriceOpen)}
-        className="fixed bottom-6 left-[230px] z-40 rounded-full bg-brand-magenta-500 px-5 py-3 text-sm font-bold text-white shadow-lg hover:bg-brand-magenta-600"
-      >
-        + Add New Service
-      </button>
     </div>
   );
 }

@@ -5,25 +5,41 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Star, Heart, Tag, Gift, ChevronRight } from "lucide-react";
 import { ServiceTabs } from "@/components/salon/ServiceTabs";
+import { ReviewList } from "@/components/salon/ReviewList";
 import { BookingWizard } from "@/components/booking/BookingWizard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { useSalonBySlug } from "@/hooks/useSalons";
+import { useSalonBySlug, useSalonServices, useSalonReviews } from "@/hooks/useSalons";
 import { useOffers } from "@/hooks/useOffers";
 import { useFavorites, useAddFavorite, useRemoveFavorite } from "@/hooks/useFavorites";
 import { useBookingStore } from "@/store/bookingStore";
 import { useAuthStore } from "@/store/authStore";
-import { MOCK_SALONS, MOCK_SERVICES } from "@/lib/mock-data";
+import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { useGuestGuard } from "@/hooks/useGuestGuard";
+import { MOCK_SALONS } from "@/lib/mock-data";
 import { cn, formatPrice } from "@/lib/utils";
-import { salonCoverImage, fallbackImageFor } from "@/lib/salon-images";
+import { salonCoverImage, salonGalleryImages, fallbackImageFor } from "@/lib/salon-images";
+import type { Service } from "@/types";
 
 export default function SalonDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const { data: apiSalon, isLoading } = useSalonBySlug(slug);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   const salon = apiSalon ?? MOCK_SALONS.find((s) => s.slug === slug) ?? MOCK_SALONS[3];
-  const services = MOCK_SERVICES[slug] ?? MOCK_SERVICES["zaras-signature-salon"] ?? [];
+
+  // Real service menu for the salon, from GET /salons/:id/services.
+  // Gate on the real API salon id so no request fires while falling back to mock.
+  const {
+    data: apiServices,
+    isLoading: isServicesLoading,
+  } = useSalonServices(apiSalon?.id ?? "");
+  const services: Service[] = apiServices ?? [];
+
+  // Real client reviews for this salon
+  const { data: salonReviews } = useSalonReviews(apiSalon?.id ?? "");
+  const reviews = salonReviews ?? [];
 
   // Offers that belong to this salon
   const { data: allOffers } = useOffers();
@@ -45,27 +61,28 @@ export default function SalonDetailPage() {
   }, [salon.id, setSalon]);
 
   function toggleFavorite() {
-    if (!isAuthenticated) {
-      router.push(`/login?redirect_to=${encodeURIComponent(`/salon/${slug}`)}`);
-      return;
-    }
-    if (favorite) removeFavorite.mutate(favorite.id);
-    else addFavorite.mutate({ salonId: salon.id });
+    requireAuth(() => {
+      if (favorite) removeFavorite.mutate(favorite.id);
+      else addFavorite.mutate({ salonId: salon.id });
+    });
   }
 
   function handleBook() {
-    setWizardOpen(true);
+    requireAuth(() => setWizardOpen(true));
   }
 
   if (isLoading) {
     return <LoadingSpinner className="py-32" label="Loading salon…" />;
   }
 
-  const galleryTwo = salon.images?.[1] || fallbackImageFor(salon, 1);
-  const galleryThree = salon.images?.[2] || fallbackImageFor(salon, 2);
+  // Uploaded portfolio photos first (from onboarding / the media page), then
+  // legacy images, then themed defaults so the gallery never looks empty.
+  const galleryList = salonGalleryImages(salon);
+  const galleryTwo = galleryList[0] || fallbackImageFor(salon, 1);
+  const galleryThree = galleryList[1] || fallbackImageFor(salon, 2);
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] pb-16">
+    <div className="min-h-screen bg-[#FAF7F2] pb-16">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* ── Breadcrumb ── */}
         <nav className="flex items-center gap-1 text-xs text-gray-500">
@@ -80,22 +97,29 @@ export default function SalonDetailPage() {
 
         {/* ── Title row ── */}
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-              {salon.name}
-            </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple-50 px-3 py-1.5 text-sm font-semibold text-gray-800">
-                <Star className="h-4 w-4 fill-brand-purple-600 text-brand-purple-600" />
-                {salon.rating}
-                <span className="font-normal text-gray-500">
-                  ({salon.totalReviews.toLocaleString()} Reviews)
+          <div className="flex items-start gap-4">
+            {salon.logoUrl && (
+              <div className="relative hidden h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 sm:block">
+                <Image src={salon.logoUrl} alt={`${salon.name} logo`} fill sizes="64px" className="object-cover" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
+                {salon.name}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple-50 px-3 py-1.5 text-sm font-semibold text-gray-800">
+                  <Star className="h-4 w-4 fill-brand-purple-600 text-brand-purple-600" />
+                  {salon.rating}
+                  <span className="font-normal text-gray-500">
+                    ({salon.totalReviews.toLocaleString()} Reviews)
+                  </span>
                 </span>
-              </span>
-              <span className="flex items-center gap-1 text-sm text-gray-600">
-                <MapPin className="h-4 w-4 shrink-0" />
-                {salon.address || `${salon.area}, Karachi`}
-              </span>
+                <span className="flex items-center gap-1 text-sm text-gray-600">
+                  <MapPin className="h-4 w-4 shrink-0" />
+                  {salon.address || `${salon.area}, Karachi`}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -263,10 +287,15 @@ export default function SalonDetailPage() {
               </p>
             )}
 
+            {/* Real client reviews — parlour-specific ratings */}
+            <div className="mt-10">
+              <ReviewList reviews={reviews} averageRating={salon.rating} />
+            </div>
+
             {/* Booking CTA */}
-            <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#EEF1FC] px-6 py-5 sm:flex-row sm:items-center">
+            <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-6 py-5 sm:flex-row sm:items-center">
               <div>
-                <p className="font-semibold text-brand-purple-700">
+                <p className="font-semibold text-[#B76E79]">
                   Ready to transform your look?
                 </p>
                 <p className="mt-0.5 text-sm text-gray-600">
@@ -278,7 +307,7 @@ export default function SalonDetailPage() {
               <button
                 onClick={handleBook}
                 disabled={items.length === 0}
-                className="shrink-0 rounded-xl bg-brand-purple-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Book Your Slot
               </button>
@@ -287,12 +316,20 @@ export default function SalonDetailPage() {
         </div>
       </div>
 
+      {/* Login prompt for unauthenticated users */}
+      <LoginPromptModal
+        open={showLoginModal}
+        onClose={closeLoginModal}
+        redirectTo={`/salon/${slug}`}
+      />
+
       {/* 3-step booking flow — carries over any services already added */}
       <BookingWizard
         open={wizardOpen}
         onClose={() => setWizardOpen(false)}
         salon={salon}
         services={services}
+        servicesLoading={isServicesLoading}
         initialServiceIds={items.map((i) => i.service.id)}
       />
     </div>

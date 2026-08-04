@@ -1,4 +1,5 @@
 import { RatingStars } from "@/components/shared/RatingStars";
+import Image from "next/image";
 import { formatDate } from "@/lib/utils";
 import type { Review } from "@/types";
 
@@ -25,12 +26,15 @@ export function ReviewList({ reviews, averageRating }: ReviewListProps) {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   {review.clientAvatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={review.clientAvatar}
-                      alt={review.clientName}
-                      className="h-8 w-8 rounded-full object-cover"
-                    />
+                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
+                      <Image
+                        src={review.clientAvatar}
+                        alt={review.clientName}
+                        fill
+                        sizes="32px"
+                        className="object-cover"
+                      />
+                    </div>
                   ) : (
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-purple-100 text-xs font-bold text-brand-purple-700">
                       {review.clientName.charAt(0)}

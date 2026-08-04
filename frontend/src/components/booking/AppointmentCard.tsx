@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { CalendarDays, Navigation, ChevronRight } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
 import { formatDate, formatTime, formatPrice } from "@/lib/utils";
@@ -42,12 +43,15 @@ export function AppointmentCard({ booking }: { booking: Booking }) {
           <div className="mt-4 flex items-center gap-4 rounded-xl bg-gray-50 p-4">
             <div className="shrink-0">
               {booking.stylist.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={booking.stylist.avatarUrl}
-                  alt={booking.stylist.name}
-                  className="h-12 w-12 rounded-full object-cover ring-2 ring-brand-purple-200"
-                />
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-brand-purple-200">
+                  <Image
+                    src={booking.stylist.avatarUrl}
+                    alt={booking.stylist.name}
+                    fill
+                    sizes="48px"
+                    className="object-cover"
+                  />
+                </div>
               ) : (
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-purple-100 text-brand-purple-700 font-bold">
                   {booking.stylist.name.charAt(0)}

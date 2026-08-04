@@ -1,19 +1,16 @@
 "use client";
-import { useState } from "react";
-import { Shield, Bell, CreditCard, AlertTriangle, Eye, EyeOff } from "lucide-react";
-import { usePayoutSettings, useUpdatePayoutSettings, usePlatformAlerts, useMarkAlertsRead, useEmergencyShutdown } from "@/hooks/usePayouts";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, AlertTriangle, Clock, Phone, Save } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { dashboardApi } from "@/lib/api-client";
+import { usePlatformAlerts, useMarkAlertsRead, useEmergencyShutdown } from "@/hooks/usePayouts";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn, timeAgo } from "@/lib/utils";
+import { useToastStore } from "@/store/toastStore";
 import type { PlatformAlert } from "@/types/parlour";
-
-const MOCK_ALERTS: PlatformAlert[] = [
-  { id: "1", salonId: "s1", type: "BOOKING", message: "Alizeh Shah has reserved Bridal Rajasthani Mehendi for October 24 at 02:00 PM.", isRead: false, createdAt: new Date(Date.now() - 5*60*1000).toISOString() },
-  { id: "2", salonId: "s1", type: "PLATFORM", message: "Karachi Sindh Services Tax (SST) rate configuration updated to 13% auto-compliance.", isRead: false, createdAt: new Date(Date.now() - 2*60*60*1000).toISOString() },
-  { id: "3", salonId: "s1", type: "CANCELLATION", message: "Client Sidra Ali cancelled appointment PG-4521 due to personal scheduling conflict.", isRead: false, createdAt: new Date(Date.now() - 4*60*60*1000).toISOString() },
-];
 
 const ALERT_COLORS: Record<string, string> = {
   BOOKING:      "bg-brand-purple-500",
@@ -21,80 +18,188 @@ const ALERT_COLORS: Record<string, string> = {
   CANCELLATION: "bg-red-500",
 };
 
-export default function SettingsPage() {
-  const [showAccNum, setShowAccNum] = useState(false);
-  const [pwForm, setPwForm] = useState({ newPassword: "", confirmPassword: "" });
-  const [bankForm, setBankForm] = useState({ bankName: "Habib Bank Limited", accountNumber: "PK24 HABB 0001 2345" });
+// 0 = Sunday … 6 = Saturday (same convention as onboarding step 3)
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-  const { data: settings } = usePayoutSettings();
+const TIMES = Array.from({ length: 25 }, (_, i) => {
+  const h = Math.floor(i / 2) + 8;
+  const m = i % 2 === 0 ? "00" : "30";
+  if (h > 22) return null;
+  const period = h < 12 ? "AM" : "PM";
+  const h12 = h > 12 ? h - 12 : h === 0 ? 12 : h;
+  return { value: `${String(h).padStart(2, "0")}:${m}`, label: `${h12}:${m} ${period}` };
+}).filter(Boolean) as { value: string; label: string }[];
+
+interface HoursRow {
+  dayOfWeek: number;
+  openTime: string;
+  closeTime: string;
+  isOffDay: boolean;
+}
+
+const DEFAULT_HOURS: HoursRow[] = DAYS.map((_, dayOfWeek) => ({
+  dayOfWeek,
+  openTime: "10:00",
+  closeTime: "20:00",
+  isOffDay: dayOfWeek === 0,
+}));
+
+export default function SettingsPage() {
+  const qc = useQueryClient();
+  const pushToast = useToastStore((s) => s.push);
+  const [shutdownOn, setShutdownOn] = useState(false);
+
+  const [contactNumber, setContactNumber] = useState("");
+  const [hours, setHours] = useState<HoursRow[]>(DEFAULT_HOURS);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load current business contact + weekly schedule from the dashboard API.
+  const { data: settings } = useQuery({
+    queryKey: ["merchant-settings"],
+    queryFn: () => dashboardApi.getSettings().then((r) => r.data),
+  });
+
+  useEffect(() => {
+    if (!settings || loaded) return;
+    setContactNumber(settings.contactNumber ?? "");
+    if (Array.isArray(settings.workingHours) && settings.workingHours.length) {
+      setHours(
+        DAYS.map((_, dayOfWeek) => {
+          const row = settings.workingHours.find((h: HoursRow) => h.dayOfWeek === dayOfWeek);
+          return {
+            dayOfWeek,
+            openTime: row?.openTime ?? DEFAULT_HOURS[dayOfWeek].openTime,
+            closeTime: row?.closeTime ?? DEFAULT_HOURS[dayOfWeek].closeTime,
+            isOffDay: row?.isOffDay ?? dayOfWeek === 0,
+          };
+        })
+      );
+    }
+    setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings]);
+
   const { data: alerts } = usePlatformAlerts();
-  const updateSettings = useUpdatePayoutSettings();
+  const updateSettings = useMutation({
+    mutationFn: () =>
+      dashboardApi.updateSettings({
+        contactNumber,
+        workingHours: hours,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["merchant-settings"] });
+      pushToast({ variant: "success", title: "Settings saved", description: "Your contact & working hours have been updated." });
+    },
+    onError: () => {
+      pushToast({ variant: "error", title: "Save failed", description: "Couldn't save your settings. Please try again." });
+    },
+  });
+
   const markRead = useMarkAlertsRead();
   const emergencyShutdown = useEmergencyShutdown();
 
-  const alertList: PlatformAlert[] = (alerts as PlatformAlert[] | undefined) ?? MOCK_ALERTS;
-  const codEnabled = (settings as { codEnabled?: boolean } | undefined)?.codEnabled ?? true;
+  const alertList: PlatformAlert[] = (alerts as PlatformAlert[] | undefined) ?? [];
+
+  function updateHours(idx: number, field: keyof Omit<HoursRow, "dayOfWeek">, value: string | boolean) {
+    setHours((prev) => prev.map((h, i) => (i === idx ? { ...h, [field]: value } : h)));
+  }
+
+  const openDays = useMemo(() => hours.filter((h) => !h.isOffDay).length, [hours]);
 
   return (
     <div>
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-purple-700">Portal Settings</h1>
-          <p className="text-sm text-gray-500">Configure your business operations and manage system alerts.</p>
+          <p className="text-sm text-gray-500">Configure your working schedule and business contact details.</p>
         </div>
-        <Button variant="magenta" onClick={() => updateSettings.mutate({ codEnabled, ...bankForm })} disabled={updateSettings.isPending}>
-          💾 Save All Changes
+        <Button
+          variant="magenta"
+          onClick={() => updateSettings.mutate()}
+          disabled={updateSettings.isPending}
+          className="gap-2"
+        >
+          <Save className="h-4 w-4" />
+          {updateSettings.isPending ? "Saving…" : "Save All Changes"}
         </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Left — settings forms */}
         <div className="lg:col-span-3 space-y-5">
-          {/* Payout Preferences */}
+          {/* Working Hours — per day */}
           <div className="rounded-2xl border bg-white p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <CreditCard className="h-5 w-5 text-brand-purple-600" />
-              <h2 className="font-bold text-gray-900">Instant Payout Preferences</h2>
+            <div className="flex items-center gap-2 mb-1">
+              <Clock className="h-5 w-5 text-brand-purple-600" />
+              <h2 className="font-bold text-gray-900">Working Hours</h2>
             </div>
+            <p className="text-sm text-gray-500 mb-4">
+              Set your opening and closing time for each day of the week — {openDays} day{openDays === 1 ? "" : "s"} open.
+            </p>
 
-            <div className="flex items-center justify-between rounded-xl border p-4 mb-4">
-              <div>
-                <p className="font-semibold text-gray-900 text-sm">Cash on Delivery (COD) Model</p>
-                <p className="text-xs text-gray-500">Allow clients to pay at the salon after service.</p>
-              </div>
-              <Switch
-                checked={codEnabled}
-                onCheckedChange={(v) => updateSettings.mutate({ codEnabled: v })}
-              />
-            </div>
+            <div className="space-y-2.5">
+              {DAYS.map((day, idx) => (
+                <div
+                  key={day}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
+                    hours[idx].isOffDay ? "border-gray-100 bg-gray-50/60" : "border-gray-200 bg-white"
+                  )}
+                >
+                  <span className={cn("w-24 shrink-0 text-sm font-medium", idx === 0 ? "text-brand-magenta-600" : "text-gray-700")}>
+                    {day}
+                  </span>
 
-            <div>
-              <p className="text-sm font-semibold text-gray-700 mb-3">Bank Transfer Payout Info</p>
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-[10px] uppercase tracking-wider text-gray-400">Bank Name</Label>
-                  <Input value={bankForm.bankName} onChange={(e) => setBankForm({ ...bankForm, bankName: e.target.value })} />
-                </div>
-                <div>
-                  <Label className="text-[10px] uppercase tracking-wider text-gray-400">Account Number</Label>
-                  <div className="relative">
-                    <Input
-                      type={showAccNum ? "text" : "password"}
-                      value={bankForm.accountNumber}
-                      onChange={(e) => setBankForm({ ...bankForm, accountNumber: e.target.value })}
-                      className="pr-10"
+                  {hours[idx].isOffDay ? (
+                    <span className="flex-1 text-sm italic text-gray-400">Closed</span>
+                  ) : (
+                    <div className="flex flex-1 items-center gap-2">
+                      <select
+                        value={hours[idx].openTime}
+                        onChange={(e) => updateHours(idx, "openTime", e.target.value)}
+                        className="flex-1 rounded-lg border px-3 py-2 text-sm focus:border-brand-purple-400 focus:outline-none"
+                      >
+                        {TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                      </select>
+                      <span className="text-xs text-gray-400">to</span>
+                      <select
+                        value={hours[idx].closeTime}
+                        onChange={(e) => updateHours(idx, "closeTime", e.target.value)}
+                        className="flex-1 rounded-lg border px-3 py-2 text-sm focus:border-brand-purple-400 focus:outline-none"
+                      >
+                        {TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="text-xs text-gray-500">Off Day</span>
+                    <Switch
+                      checked={hours[idx].isOffDay}
+                      onCheckedChange={(v) => updateHours(idx, "isOffDay", v)}
+                      className="data-[state=checked]:bg-gray-400"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowAccNum(!showAccNum)}
-                      className="absolute right-3 top-2.5 text-gray-400"
-                    >
-                      {showAccNum ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
                   </div>
                 </div>
-                <button className="text-sm font-semibold text-brand-purple-600 hover:underline">✏ Update Banking Details</button>
-              </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Contact Information */}
+          <div className="rounded-2xl border bg-white p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Phone className="h-5 w-5 text-brand-purple-600" />
+              <h2 className="font-bold text-gray-900">Business Contact</h2>
+            </div>
+            <div>
+              <Label className="text-[10px] uppercase tracking-wider text-gray-400">Primary Contact Number</Label>
+              <Input
+                value={contactNumber}
+                onChange={(e) => setContactNumber(e.target.value)}
+                className="mt-1"
+                placeholder="+92 3xx-xxxxxxx"
+              />
+              <p className="mt-1 text-xs text-gray-400">This number will be shown to clients on your listing.</p>
             </div>
           </div>
 
@@ -113,33 +218,18 @@ export default function SettingsPage() {
                 <p className="font-bold text-red-800 text-sm">Instantly block booking intake online</p>
               </div>
               <Switch
-                checked={false}
-                onCheckedChange={(v) => emergencyShutdown.mutate(v)}
+                checked={shutdownOn}
+                disabled={emergencyShutdown.isPending}
+                onCheckedChange={(v) => {
+                  setShutdownOn(v);
+                  emergencyShutdown.mutate(v, { onError: () => setShutdownOn(!v) });
+                }}
                 className="data-[state=checked]:bg-red-600"
               />
             </div>
             <p className="mt-2 text-xs italic text-red-500">
               Activating this will hide your parlour from the marketplace immediately.
             </p>
-          </div>
-
-          {/* Security & Access */}
-          <div className="rounded-2xl border bg-white p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Shield className="h-5 w-5 text-brand-purple-600" />
-              <h2 className="font-bold text-gray-900">Security &amp; Access</h2>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>New Password</Label>
-                <Input type="password" value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} placeholder="••••••••" />
-              </div>
-              <div>
-                <Label>Confirm Password</Label>
-                <Input type="password" value={pwForm.confirmPassword} onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })} placeholder="••••••••" />
-              </div>
-            </div>
-            <Button variant="outline" className="mt-4 w-full">Update Security Passwords</Button>
           </div>
         </div>
 
@@ -188,10 +278,6 @@ export default function SettingsPage() {
               <div className="h-8 w-8 rounded-full border-2 border-gray-200 flex items-center justify-center text-sm">↺</div>
               <p className="text-xs">Scroll for older alerts</p>
             </div>
-
-            <button className="mt-3 w-full text-center text-xs font-semibold text-brand-purple-600 hover:underline">
-              View Full Audit Log ↗
-            </button>
           </div>
         </div>
       </div>

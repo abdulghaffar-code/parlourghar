@@ -246,7 +246,7 @@ function RequestCard({ booking }: { booking: Booking }) {
           </div>
         </div>
 
-        <div className="shrink-0 rounded-xl bg-[#EEF1FC] px-4 py-3">
+        <div className="shrink-0 rounded-xl bg-[#FDF2F4] px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
             Booking Slot
           </p>
@@ -445,7 +445,7 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] py-8">
+    <div className="min-h-screen bg-[#FAF7F2] py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h1 className="text-xl font-bold text-gray-900">Manage Your Bookings</h1>
         <p className="mt-1 text-sm text-gray-600">

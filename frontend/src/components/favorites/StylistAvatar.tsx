@@ -1,4 +1,5 @@
 import { Heart } from "lucide-react";
+import Image from "next/image";
 import type { Stylist } from "@/types";
 
 interface StylistAvatarProps {
@@ -12,12 +13,15 @@ export function StylistAvatar({ stylist, salonName, onRemove }: StylistAvatarPro
     <div className="flex flex-col items-center gap-2 text-center">
       <div className="relative">
         {stylist.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={stylist.avatarUrl}
-            alt={stylist.name}
-            className="h-16 w-16 rounded-2xl object-cover"
-          />
+          <div className="relative h-16 w-16 overflow-hidden rounded-2xl">
+            <Image
+              src={stylist.avatarUrl}
+              alt={stylist.name}
+              fill
+              sizes="64px"
+              className="object-cover"
+            />
+          </div>
         ) : (
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-purple-100 text-xl font-bold text-brand-purple-700">
             {stylist.name.charAt(0)}

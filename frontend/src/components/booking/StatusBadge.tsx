@@ -19,7 +19,7 @@ const STATUS_CONFIG: Record<
   },
   COMPLETED: {
     label: "Completed",
-    className: "bg-blue-100 text-blue-700",
+    className: "bg-pink-100 text-pink-700",
   },
   CANCELLED: {
     label: "Cancelled",

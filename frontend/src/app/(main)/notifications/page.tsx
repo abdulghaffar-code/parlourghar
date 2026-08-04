@@ -14,58 +14,6 @@ interface DisplayNotification extends AppNotification {
   actions?: NotifAction[];
 }
 
-/** Demo notifications shown when the live store is empty (matches the design). */
-const DEMO: DisplayNotification[] = [
-  {
-    id: "d1",
-    title: "Booking Request Accepted! 🎉",
-    description: "Glamour Salon has accepted your booking for tomorrow at 2:00 PM.",
-    category: "booking",
-    kind: "success",
-    read: false,
-    createdAt: Date.now() - 10 * 60000,
-    timeLabel: "10 mins ago",
-    actions: [
-      { label: "View Details", href: "/appointments", variant: "solid" },
-      { label: "Get Directions", href: "/map", variant: "outline", icon: MapPin },
-    ],
-  },
-  {
-    id: "d2",
-    title: "Appointment Reminder: 1 Hour Remaining! ⏰",
-    description: "Your appointment at Beauty Hub is in 1 hour. Arrive 10 mins early.",
-    category: "reminder",
-    kind: "reminder",
-    read: false,
-    createdAt: Date.now() - 5000,
-    timeLabel: "Just now",
-    actions: [
-      { label: "Open Map", href: "/map", variant: "link", icon: Map },
-    ],
-  },
-  {
-    id: "d3",
-    title: "Request Under Review",
-    description: "Request for Elite Spa sent successfully.",
-    category: "booking",
-    kind: "pending",
-    read: true,
-    createdAt: Date.now() - 25 * 60000,
-    timeLabel: "25 mins ago",
-  },
-  {
-    id: "d4",
-    title: "Exclusive 20% Off at Style Studio",
-    description: "20% off all Hair Treatments this weekend.",
-    category: "offer",
-    kind: "offer",
-    read: true,
-    createdAt: Date.now() - 2 * 3600000,
-    timeLabel: "2 hours ago",
-    actions: [{ label: "Book Now", href: "/find-parlour", variant: "solid" }],
-  },
-];
-
 const TABS: { key: "all" | NotificationCategory; label: string }[] = [
   { key: "all", label: "All" },
   { key: "booking", label: "Booking Updates" },
@@ -171,11 +119,9 @@ export default function NotificationsPage() {
   const { items, markAllRead } = useNotificationStore();
   const [tab, setTab] = useState<"all" | NotificationCategory>("all");
 
-  // Live socket notifications first, demo content as a fallback so the page is never empty
-  const all: DisplayNotification[] = useMemo(
-    () => (items.length > 0 ? items : DEMO),
-    [items]
-  );
+  // Real-time notifications only — pushed live by the socket bridge
+  // (useSocket → booking:new / booking:status events). No demo content.
+  const all: DisplayNotification[] = useMemo(() => items, [items]);
 
   const unreadCount = all.filter((n) => !n.read).length;
 
@@ -185,7 +131,7 @@ export default function NotificationsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] py-8">
+    <div className="min-h-screen bg-[#FAF7F2] py-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex items-center justify-between gap-4">

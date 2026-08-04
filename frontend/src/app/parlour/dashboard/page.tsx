@@ -1,59 +1,37 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { DollarSign, Calendar, Users, Star } from "lucide-react";
-import { dashboardApi } from "@/lib/api-client";
+import Link from "next/link";
+import { DollarSign, Calendar, Users, Star, ArrowRight } from "lucide-react";
+import { dashboardApi, staffApi } from "@/lib/api-client";
 import { StatCard } from "@/components/parlour/dashboard/StatCard";
 import { ScheduleTimeline } from "@/components/parlour/dashboard/ScheduleTimeline";
 import { QuickAccessConsole } from "@/components/parlour/dashboard/QuickAccessConsole";
 import { StaffOnDutyCard } from "@/components/parlour/dashboard/StaffOnDutyCard";
 import { Switch } from "@/components/ui/switch";
-import { PageLoader } from "@/components/shared/LoadingSpinner";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate, formatTime } from "@/lib/utils";
 import type { DashboardStats, Booking, Staff } from "@/types/parlour";
 
-// ── Mock data fallback ─────────────────────────────────────────────────────────
-const MOCK_STATS: DashboardStats = {
-  monthlyEarnings: 145200, earningsChange: 12,
-  sittingsCompleted: 48, upcomingToday: 6,
-  nextSlotTime: "02:00 PM", overallRating: 4.9, totalReviews: 240,
-};
-
-const MOCK_BOOKINGS: Booking[] = [
-  { id: "1", bookingRef: "PG-8924", clientId: "c1", clientName: "Nida Khan", salonId: "s1",
-    stylistName: "Stylist Sana", slotTime: new Date().toISOString().replace(/T.*/, "T12:00:00"),
-    status: "CONFIRMED", subtotal: 2800, serviceFee: 150, discount: 0, total: 2950,
-    serviceNames: ["Premium Keratin Therapy"], createdAt: new Date().toISOString() },
-  { id: "2", bookingRef: "PG-8925", clientId: "c2", clientName: "Ayesha Zaid", salonId: "s1",
-    stylistName: "Senior Zara", slotTime: new Date().toISOString().replace(/T.*/, "T13:30:00"),
-    status: "AWAITING_SLOT", subtotal: 5000, serviceFee: 150, discount: 0, total: 5150,
-    serviceNames: ["Bridal Makeup Trial"], createdAt: new Date().toISOString() },
-  { id: "3", bookingRef: "PG-8926", clientId: "c3", clientName: "Maham Ali", salonId: "s1",
-    stylistName: "Stylist Hiba", slotTime: new Date().toISOString().replace(/T.*/, "T14:00:00"),
-    status: "PENDING", subtotal: 3500, serviceFee: 150, discount: 0, total: 3650,
-    serviceNames: ["Deep Cleansing Hydra Facial"], createdAt: new Date().toISOString() },
-];
-
-const MOCK_STAFF: Staff[] = [
-  { id: "1", salonId: "s1", name: "Sana", title: "Lead Stylist", status: "OCCUPIED" },
-  { id: "2", salonId: "s1", name: "Hiba", title: "Esthetician", status: "AVAILABLE" },
-  { id: "3", salonId: "s1", name: "Zara", title: "Senior Artist", status: "OCCUPIED" },
-  { id: "4", salonId: "s1", name: "Ali", title: "Nail Tech", status: "AVAILABLE" },
-];
+function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-2xl bg-gray-200/70", className)} />;
+}
 
 export default function DashboardPage() {
   const qc = useQueryClient();
 
-  const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
+  const { data: stats } = useQuery<DashboardStats>({
     queryKey: ["dashboard-stats"],
     queryFn: () => dashboardApi.getStats().then((r) => r.data),
-    placeholderData: MOCK_STATS,
   });
 
   const { data: schedule } = useQuery<Booking[]>({
     queryKey: ["today-schedule"],
     queryFn: () => dashboardApi.getTodaySchedule().then((r) => r.data),
-    placeholderData: MOCK_BOOKINGS,
     refetchInterval: 30_000,
+  });
+
+  const { data: staff } = useQuery<Staff[]>({
+    queryKey: ["staff"],
+    queryFn: () => staffApi.list().then((r) => r.data),
   });
 
   const toggleAccepting = useMutation({
@@ -61,26 +39,32 @@ export default function DashboardPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboard-stats"] }),
   });
 
-  if (statsLoading && !stats) return <PageLoader />;
-
-  const s = stats ?? MOCK_STATS;
+  const s = stats;
+  const scheduleList = schedule ?? [];
+  const staffList = staff ?? [];
+  const changeText = (s?.earningsChange ?? 0) > 0 ? "up" : (s?.earningsChange ?? 0) < 0 ? "down" : "no change";
+  const changeAbs = Math.abs(s?.earningsChange ?? 0);
 
   return (
     <div className="space-y-6">
       {/* Welcome banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple-700 to-brand-purple-600 px-8 py-6 text-white">
-        <div className="flex items-center justify-between">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple-700 to-brand-purple-600 px-6 py-6 text-white sm:px-8">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold">Welcome Back, Zara Signature Salon!</h1>
+            <h1 className="text-xl font-semibold sm:text-2xl">
+              {s?.ownerName ? `Welcome, ${s.ownerName}` : s?.salonName ? `Welcome, ${s.salonName}` : "Welcome!"}
+            </h1>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-white/70">
               <Calendar className="h-3.5 w-3.5" />
               {formatDate(new Date())}
             </p>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-2.5">
-            <span className="text-sm font-semibold">Accepting Live Bookings</span>
+          <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-2.5 backdrop-blur-sm">
+            <span className="text-sm font-medium">Accepting Live Bookings</span>
             <Switch
-              checked={true}
+              checked={s?.isAcceptingBookings ?? false}
+              disabled={!s || toggleAccepting.isPending}
               onCheckedChange={(v) => toggleAccepting.mutate(v)}
               className="data-[state=checked]:bg-green-500"
             />
@@ -89,40 +73,60 @@ export default function DashboardPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatCard
-          icon={DollarSign} iconBg="bg-pink-100 text-pink-600"
-          label="Monthly Earnings" value={s.monthlyEarnings} isCurrency
-          subtitle={`${s.earningsChange}% up compared to last month`}
-          badge={{ text: `+${s.earningsChange}%`, positive: true }}
-        />
-        <StatCard
-          icon={Calendar} iconBg="bg-brand-purple-100 text-brand-purple-600"
-          label="Sittings Completed" value={`${s.sittingsCompleted} Bookings`}
-          subtitle="Fully updated"
-          badge={{ text: "Stable" }}
-        />
-        <StatCard
-          icon={Users} iconBg="bg-orange-100 text-orange-600"
-          label="Upcoming Bookings Today" value={`${s.upcomingToday} Active Clients`}
-          subtitle={`Next slot at ${s.nextSlotTime ?? "—"}`}
-        />
-        <StatCard
-          icon={Star} iconBg="bg-yellow-100 text-yellow-600"
-          label="Overall Rating" value={`★ ${s.overallRating}`}
-          subtitle={`From ${s.totalReviews} user verified ratings`}
-        />
-      </div>
+      {!s ? (
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <StatCard
+            icon={DollarSign} iconBg="bg-pink-100 text-pink-600"
+            label="Monthly Earnings" value={s.monthlyEarnings} isCurrency
+            subtitle={changeText === "no change" ? "No change vs last month" : `${changeAbs}% ${changeText} vs last month`}
+            badge={{ text: changeText === "no change" ? "Stable" : `${changeAbs}%`, positive: changeText === "up" }}
+          />
+          <StatCard
+            icon={Calendar} iconBg="bg-brand-purple-100 text-brand-purple-600"
+            label="Sittings Completed" value={`${s.sittingsCompleted} Bookings`}
+            subtitle="Completed this month"
+            badge={{ text: "Stable" }}
+          />
+          <StatCard
+            icon={Users} iconBg="bg-orange-100 text-orange-600"
+            label="Upcoming Today" value={`${s.upcomingToday} Clients`}
+            subtitle={`Next slot at ${s.nextSlotTime ? formatTime(s.nextSlotTime) : "—"}`}
+          />
+          <StatCard
+            icon={Star} iconBg="bg-yellow-100 text-yellow-600"
+            label="Overall Rating" value={`★ ${s.overallRating.toFixed(1)}`}
+            subtitle={`From ${s.totalReviews} verified ratings`}
+          />
+        </div>
+      )}
 
       {/* Today's schedule */}
       <div className="rounded-2xl border bg-white p-6">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-bold text-gray-900">Today&apos;s Appointment Schedule Flow</h2>
-          <button className="text-sm font-semibold text-brand-magenta-500 hover:underline">
-            View Full Calendar →
-          </button>
+          <h2 className="font-semibold text-gray-900">Today&apos;s Appointment Schedule</h2>
+          <Link
+            href="/parlour/bookings"
+            className="flex items-center gap-1 text-sm font-semibold text-brand-magenta-500 hover:text-brand-magenta-600"
+          >
+            View All Bookings <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
-        <ScheduleTimeline bookings={schedule ?? MOCK_BOOKINGS} />
+        {schedule === undefined ? (
+          <div className="space-y-3">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        ) : (
+          <ScheduleTimeline bookings={scheduleList} />
+        )}
       </div>
 
       {/* Bottom row */}
@@ -131,10 +135,19 @@ export default function DashboardPage() {
 
         {/* Active staff on duty */}
         <div className="rounded-2xl border bg-white p-6">
-          <h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-gray-500">Active Staff on Duty</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {MOCK_STAFF.map((staff) => <StaffOnDutyCard key={staff.id} staff={staff} />)}
-          </div>
+          <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-500">Active Staff on Duty</h2>
+          {staff === undefined ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+            </div>
+          ) : staffList.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3">
+              {staffList.map((st) => <StaffOnDutyCard key={st.id} staff={st} />)}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500 col-span-2">No active staff members found.</p>
+          )}
         </div>
       </div>
     </div>

@@ -2,16 +2,22 @@
 
 import { Suspense, useState, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   MapPin, SlidersHorizontal, Star, Clock, Navigation,
-  ChevronDown, Info, Layers, Crosshair, ExternalLink,
+  ChevronDown, Info, Layers, Crosshair, ExternalLink, Search, Loader2,
 } from "lucide-react";
-import { MOCK_SALONS, MOCK_SERVICES, KARACHI_AREAS } from "@/lib/mock-data";
+import { KARACHI_AREAS } from "@/lib/mock-data";
 import { BookingWizard } from "@/components/booking/BookingWizard";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonsApi } from "@/lib/api-client";
-import type { Salon } from "@/types";
+import { useSalonServices } from "@/hooks/useSalons";
+import { reverseGeocode, forwardGeocode } from "@/lib/geocode";
+import type { Salon, Service } from "@/types";
 import { cn } from "@/lib/utils";
 
 // A salon plus the computed distance + live accepting-bookings flag from /salons/nearby
@@ -56,18 +62,6 @@ const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.M
   ),
 });
 
-function haversineKm(a: [number, number], b: [number, number]) {
-  const R = 6371;
-  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
-  const dLon = ((b[1] - a[1]) * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((a[0] * Math.PI) / 180) *
-      Math.cos((b[0] * Math.PI) / 180) *
-      Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.asin(Math.sqrt(h));
-}
-
 function SalonListItem({
   salon,
   isSelected,
@@ -80,6 +74,7 @@ function SalonListItem({
   onBook: (salon: NearbySalon) => void;
 }) {
   const router = useRouter();
+  const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
   const open = isSalonOpen(salon);
   return (
     <div
@@ -92,12 +87,15 @@ function SalonListItem({
       )}
     >
       <div className="flex gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={salon.coverImage}
-          alt={salon.name}
-          className="h-14 w-14 shrink-0 rounded-lg object-cover"
-        />
+        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg">
+          <Image
+            src={salon.coverImage}
+            alt={salon.name}
+            fill
+            sizes="56px"
+            className="object-cover"
+          />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1">
             <p className="truncate text-sm font-semibold text-gray-900">{salon.name}</p>
@@ -128,18 +126,25 @@ function SalonListItem({
         <div className="mt-2 flex gap-2">
           <button
             className="flex-1 rounded-lg bg-brand-magenta-500 py-1.5 text-xs font-semibold text-white hover:bg-brand-magenta-600"
-            onClick={(e) => { e.stopPropagation(); onBook(salon); }}
+            onClick={(e) => { e.stopPropagation(); requireAuth(() => onBook(salon)); }}
           >
             Book Appointment
           </button>
           <button
             className="rounded-lg border border-brand-purple-300 px-3 py-1.5 text-xs font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
-            onClick={(e) => { e.stopPropagation(); router.push(`/salon/${salon.slug}`); }}
+            onClick={(e) => { e.stopPropagation(); requireAuth(() => router.push(`/salon/${salon.slug}`)); }}
           >
             View Details
           </button>
         </div>
       )}
+
+      {/* Login prompt for unauthenticated users */}
+      <LoginPromptModal
+        open={showLoginModal}
+        onClose={closeLoginModal}
+        redirectTo="/map"
+      />
     </div>
   );
 }
@@ -156,60 +161,144 @@ function MapPageContent() {
   const [mapLanguage, setMapLanguage] = useState<"en" | "local">("local");
   const [bookingSalon, setBookingSalon] = useState<Salon | null>(null);
 
-  const bookingServices = bookingSalon
-    ? MOCK_SERVICES[bookingSalon.slug] ?? MOCK_SERVICES["zaras-signature-salon"] ?? []
-    : [];
+  // Custom-location input: forward-geocode a typed address/area → set center.
+  const [customQuery, setCustomQuery] = useState("");
+  const [geocoding, setGeocoding] = useState(false);
+  const [geoHint, setGeoHint] = useState("");
 
+  // Real service menu for the parlour being booked, from GET /salons/:id/services
+  const {
+    data: salonServices,
+    isLoading: isServicesLoading,
+  } = useSalonServices(bookingSalon?.id ?? "");
+  const bookingServices: Service[] = salonServices ?? [];
+
+  // userCoords is the single source of truth once set (GPS, custom search, or
+  // map click); otherwise fall back to the selected predefined area.
   const center: [number, number] =
-    useMyLocation && userCoords
-      ? userCoords
-      : AREA_COORDS[selectedArea] ?? DEFAULT_CENTER;
+    userCoords ?? AREA_COORDS[selectedArea] ?? DEFAULT_CENTER;
 
   // Fetch parlours within the selected radius from the PostGIS-backed endpoint.
   // Query key must start with ["salons","nearby"] so the socket layer can patch
   // it live on salon:status events.
-  const { data: nearbyData } = useQuery({
+  const {
+    data: nearbyData,
+    isLoading: isNearbyLoading,
+    isError: isNearbyError,
+  } = useQuery({
     queryKey: ["salons", "nearby", center[0], center[1], radiusKm],
     queryFn: () =>
       salonsApi
         .nearby(center[0], center[1], radiusKm)
         .then((r) => r.data as (Salon & { distance_km: number; isAcceptingBookings?: boolean })[]),
     retry: 1,
+    // Keep the previous parlours on screen while a refetch is in flight,
+    // so markers never flicker away during the periodic refresh.
+    placeholderData: keepPreviousData,
+    // Keep results fresh so the map always reflects live parlour availability
+    refetchInterval: 60_000,
   });
 
-  // Use live nearby results when available; otherwise fall back to a client-side
-  // mock filter so the map still works before the PostGIS migration/seed is run.
+  // Real parlours within the radius, straight from the /salons/nearby endpoint
+  // — sorted nearest first. The live “accepting bookings” state is patched
+  // in real-time by the socket layer (useSocket → salon:status event).
   const displaySalons = useMemo<NearbySalon[]>(() => {
-    if (nearbyData && nearbyData.length > 0) {
-      return nearbyData
-        .map((s) => ({ ...s, _distKm: s.distance_km }))
-        .sort((a, b) => (a._distKm ?? 0) - (b._distKm ?? 0));
-    }
-    return MOCK_SALONS
-      .map((s) => ({ ...s, _distKm: haversineKm(center, [s.lat, s.lng]) }))
-      .filter((s) => s._distKm <= radiusKm)
-      .sort((a, b) => a._distKm - b._distKm);
-  }, [nearbyData, center, radiusKm]);
+    return (nearbyData ?? [])
+      .map((s) => ({ ...s, _distKm: s.distance_km }))
+      .sort((a, b) => (a._distKm ?? 0) - (b._distKm ?? 0));
+  }, [nearbyData]);
 
-  // Salons passed to the map, with open/busy reflecting live accepting-bookings state
-  const mapSalons = useMemo(
-    () => displaySalons.map((s) => ({ ...s, isOpenNow: isSalonOpen(s) })),
-    [displaySalons]
-  );
+  // Default markers: EVERY approved parlour appears on the map even before a
+  // search, with the nearby radius results layered on top. Markers within the
+  // radius keep their live open/busy styling; those outside are shown dimmed.
+  const { data: allSalons } = useQuery<Salon[]>({
+    queryKey: ["salons", "all"],
+    queryFn: () => salonsApi.all().then((r) => r.data),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Salons passed to the map: all approved parlours, with open/busy reflecting
+  // live accepting-bookings state; non-nearby ones render as “closed”/dimmed.
+  const mapSalons = useMemo(() => {
+    const merged = (allSalons ?? []).map((s) => {
+      const nearby = displaySalons.find((n) => n.id === s.id);
+      return {
+        ...s,
+        isOpenNow: nearby ? isSalonOpen(nearby) : false,
+        isAcceptingBookings: nearby?.isAcceptingBookings ?? false,
+      };
+    });
+    // Always include nearby results even if /all hasn't loaded yet.
+    const ids = new Set(merged.map((s) => s.id));
+    displaySalons
+      .filter((s) => !ids.has(s.id))
+      .forEach((s) =>
+        merged.push({
+          ...s,
+          isOpenNow: isSalonOpen(s),
+          isAcceptingBookings: s.isAcceptingBookings ?? false,
+        })
+      );
+    return merged;
+  }, [allSalons, displaySalons]);
 
   function handleGetMyLocation() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setUserCoords([pos.coords.latitude, pos.coords.longitude]);
+        const coords: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+        setUserCoords(coords);
         setUseMyLocation(true);
+        // Reverse-geocode the GPS point so the location reads as a real address.
+        reverseGeocode(coords[0], coords[1]).then((geo) => {
+          if (geo) {
+            setCustomQuery(geo.shortLabel);
+            setGeoHint(geo.shortLabel);
+          }
+        });
       },
       () => alert("Location access denied.")
     );
   }
 
+  // Manual custom-location entry: forward-geocode the typed address and centre
+  // the map + search radius on it. Also used by the map click handler.
+  async function handleCustomLocation(query?: string) {
+    const q = (query ?? customQuery).trim();
+    if (!q) return;
+    setGeocoding(true);
+    setGeoHint("");
+    try {
+      const geo = await forwardGeocode(q);
+      if (!geo) {
+        setGeoHint("Couldn't find that place. Try a more specific address.");
+        return;
+      }
+      setCustomQuery(geo.shortLabel || geo.label);
+      setGeoHint(geo.shortLabel || geo.label);
+      setSelectedArea("");
+      setUseMyLocation(false);
+      setUserCoords([geo.lat, geo.lng]);
+    } finally {
+      setGeocoding(false);
+    }
+  }
+
+  // Clicking the map drops a custom location pin + reverse-geocodes it.
+  function handleMapClick(latlng: { lat: number; lng: number }) {
+    setSelectedArea("");
+    setUseMyLocation(false);
+    setUserCoords([latlng.lat, latlng.lng]);
+    reverseGeocode(latlng.lat, latlng.lng).then((geo) => {
+      if (geo) {
+        setCustomQuery(geo.shortLabel);
+        setGeoHint(geo.shortLabel);
+      }
+    });
+  }
+
   return (
-    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-gray-50">
+    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#FAF7F2]">
       {/* ── Sidebar ── */}
       <aside className="flex w-72 shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white shadow-sm">
         {/* Header */}
@@ -221,7 +310,12 @@ function MapPageContent() {
             <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-magenta-500" />
             <select
               value={selectedArea}
-              onChange={(e) => { setSelectedArea(e.target.value); setUseMyLocation(false); }}
+              onChange={(e) => {
+                setSelectedArea(e.target.value);
+                setUseMyLocation(false);
+                setUserCoords(null);
+                setCustomQuery("");
+              }}
               className="w-full appearance-none rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-8 text-sm font-semibold text-gray-800 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
             >
               {KARACHI_AREAS.map((a) => (
@@ -239,6 +333,33 @@ function MapPageContent() {
             <Crosshair className="h-3.5 w-3.5" />
             {useMyLocation ? "Using Your Location" : "Use My Location"}
           </button>
+
+          {/* Custom location input (manual address entry) */}
+          <div className="relative mt-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              value={customQuery}
+              onChange={(e) => setCustomQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleCustomLocation();
+                }
+              }}
+              placeholder="Search a custom location…"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-16 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+            />
+            <button
+              onClick={() => handleCustomLocation()}
+              disabled={geocoding}
+              className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md bg-brand-magenta-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-brand-magenta-600 disabled:opacity-60"
+            >
+              {geocoding ? <Loader2 className="h-3 w-3 animate-spin" /> : "Go"}
+            </button>
+          </div>
+          {geoHint && (
+            <p className="mt-1.5 truncate text-[11px] text-brand-purple-700">📍 {geoHint}</p>
+          )}
 
           {/* Map label language */}
           <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
@@ -313,7 +434,13 @@ function MapPageContent() {
           </div>
 
           <div className="space-y-2">
-            {displaySalons.length === 0 ? (
+            {isNearbyLoading ? (
+              <LoadingSpinner className="py-12" label="Finding parlours near you…" />
+            ) : isNearbyError ? (
+              <div className="py-12 text-center text-sm text-gray-400">
+                Couldn’t load parlours. Check your connection and try again.
+              </div>
+            ) : displaySalons.length === 0 ? (
               <div className="py-12 text-center text-sm text-gray-400">
                 No salons found. Try expanding the radius.
               </div>
@@ -352,6 +479,7 @@ function MapPageContent() {
           onSalonClick={(s) =>
             setSelectedSalonId((prev) => (prev === s.id ? null : s.id))
           }
+          onMapClick={handleMapClick}
           language={mapLanguage}
         />
 
@@ -361,13 +489,22 @@ function MapPageContent() {
             Current View
           </p>
           <div className="flex items-center gap-2">
-            <p className="text-sm font-bold text-gray-900">
-              {useMyLocation ? "My Location" : selectedArea}
+            <p className="max-w-[180px] truncate text-sm font-bold text-gray-900">
+              {useMyLocation
+                ? "My Location"
+                : customQuery && !selectedArea
+                  ? customQuery
+                  : selectedArea}
             </p>
             <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
               STABLE
             </span>
           </div>
+        </div>
+
+        {/* Custom-location hint badge */}
+        <div className="absolute bottom-20 left-4 rounded-xl border border-brand-purple-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-brand-purple-700 shadow backdrop-blur-sm">
+          Tip: click anywhere on the map to set a custom location
         </div>
 
         {/* Expand search button */}
@@ -397,6 +534,7 @@ function MapPageContent() {
           onClose={() => setBookingSalon(null)}
           salon={bookingSalon}
           services={bookingServices}
+          servicesLoading={isServicesLoading}
         />
       )}
     </div>

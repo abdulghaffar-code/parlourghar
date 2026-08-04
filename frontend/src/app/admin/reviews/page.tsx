@@ -1,0 +1,182 @@
+"use client";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { adminReviewsApi } from "@/lib/api-client";
+import { PageSpinner } from "@/components/shared/LoadingSpinner";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { RatingStars } from "@/components/shared/RatingStars";
+import { formatDateTime, cn } from "@/lib/utils";
+import { Star, Store, ChevronDown, MessageSquareQuote, Search } from "lucide-react";
+
+interface ReviewItem {
+  id: string;
+  rating: number;
+  comment: string;
+  merchantReply: string | null;
+  createdAt: string;
+  client: { id: string; name: string; email: string; avatarUrl: string | null };
+}
+
+interface SalonReviews {
+  salonId: string;
+  salonName: string;
+  salonSlug: string;
+  area: string;
+  status: string;
+  totalReviews: number;
+  averageRating: number;
+  reviews: ReviewItem[];
+}
+
+function ReviewCard({ review }: { review: ReviewItem }) {
+  return (
+    <div className="rounded-xl border border-gray-100 bg-[#FAF7F2] p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-purple-100 text-xs font-bold text-brand-purple-700">
+            {review.client.name?.charAt(0) ?? "C"}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-gray-800">{review.client.name}</p>
+            <p className="text-xs text-gray-400">{review.client.email}</p>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <RatingStars rating={review.rating} />
+          <span className="text-[10px] text-gray-400">{formatDateTime(review.createdAt)}</span>
+        </div>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-gray-700">“{review.comment}”</p>
+      {review.merchantReply && (
+        <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-2.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-600">Parlour reply</p>
+          <p className="mt-0.5 text-sm text-emerald-800">{review.merchantReply}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AdminReviewsPage() {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-reviews"],
+    queryFn: () => adminReviewsApi.list().then((r) => r.data),
+  });
+
+  if (isLoading) return <PageSpinner />;
+
+  const all: SalonReviews[] = data ?? [];
+  const q = query.trim().toLowerCase();
+  const salons = q
+    ? all.filter((s) => s.salonName.toLowerCase().includes(q) || s.area.toLowerCase().includes(q))
+    : all;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Reviews Management</h1>
+        <p className="text-sm text-gray-500">
+          Client reviews by parlour — rating and feedback for every booking experience
+        </p>
+      </div>
+
+      {/* Summary strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+          <Star className="h-5 w-5 text-amber-500" />
+          <p className="mt-2 text-2xl font-extrabold text-gray-900">{all.length}</p>
+          <p className="text-xs font-medium text-gray-400">Parlours with reviews</p>
+        </div>
+        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+          <MessageSquareQuote className="h-5 w-5 text-brand-purple-600" />
+          <p className="mt-2 text-2xl font-extrabold text-gray-900">
+            {all.reduce((a, s) => a + s.totalReviews, 0)}
+          </p>
+          <p className="text-xs font-medium text-gray-400">Total reviews submitted</p>
+        </div>
+        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+          <Store className="h-5 w-5 text-emerald-600" />
+          <p className="mt-2 text-2xl font-extrabold text-gray-900">
+            {all.length
+              ? (all.reduce((a, s) => a + s.averageRating * s.totalReviews, 0) / all.reduce((a, s) => a + s.totalReviews, 0)).toFixed(1)
+              : "—"}
+          </p>
+          <p className="text-xs font-medium text-gray-400">Platform average rating</p>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-sm">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search parlour or area…"
+          className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-4 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+        />
+      </div>
+
+      {salons.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-white">
+          <EmptyState
+            icon={Star}
+            title="No client reviews yet"
+            description="Parlours that receive client reviews will appear here with their rating breakdown."
+          />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {salons.map((s) => {
+            const isOpen = expanded === s.salonId;
+            return (
+              <div key={s.salonId} className="overflow-hidden rounded-2xl border bg-white">
+                <button
+                  onClick={() => setExpanded(isOpen ? null : s.salonId)}
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-gray-50/60"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white">
+                      <Store className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-gray-900">{s.salonName}</p>
+                      <p className="text-xs text-gray-400">{s.area}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="hidden text-right sm:block">
+                      <p className="flex items-center justify-end gap-1 text-sm font-bold text-amber-500">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        {s.averageRating.toFixed(1)}
+                      </p>
+                      <p className="text-[11px] text-gray-400">{s.totalReviews} review{s.totalReviews === 1 ? "" : "s"}</p>
+                    </div>
+                    <StatusBadge status={s.status as any} />
+                    <ChevronDown className={cn("h-4 w-4 text-gray-400 transition-transform", isOpen && "rotate-180")} />
+                  </div>
+                </button>
+
+                {isOpen && (
+                  <div className="border-t border-gray-100 bg-white px-5 py-4">
+                    {s.reviews.length === 0 ? (
+                      <p className="text-sm text-gray-400">No reviews for this parlour.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                        {s.reviews.map((r) => (
+                          <ReviewCard key={r.id} review={r} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

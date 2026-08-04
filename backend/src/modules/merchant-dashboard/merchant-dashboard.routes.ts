@@ -69,3 +69,17 @@ merchantDashboardRouter.patch(
   "/accepting-bookings",
   asyncHandler(async (req, res) => res.json(await service.toggleAcceptingBookings(req.user!.id, req.body.value)))
 );
+
+merchantDashboardRouter.get("/media", asyncHandler(async (req, res) => res.json(await service.getMedia(req.user!.id))));
+
+merchantDashboardRouter.put(
+  "/media",
+  asyncHandler(async (req, res) => res.json(await service.updateMedia(req.user!.id, req.body)))
+);
+
+merchantDashboardRouter.get("/settings", asyncHandler(async (req, res) => res.json(await service.getSettings(req.user!.id))));
+
+merchantDashboardRouter.put(
+  "/settings",
+  asyncHandler(async (req, res) => res.json(await service.updateSettings(req.user!.id, req.body)))
+);

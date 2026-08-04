@@ -1,4 +1,16 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "seed-admin.ts", "seed-dummy-parlours.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.spec.ts",
+    "seed-admin.ts",
+    "seed-dummy-parlours.ts",
+    "setup-debug-salon.ts",
+    "verify-debug-user.ts",
+    "clear-dummy-data.ts",
+    "test-approval-email.ts",
+    "test-onboarding-dbsync.ts",
+    "test-httponly-cookies.ts"
+  ]
 }

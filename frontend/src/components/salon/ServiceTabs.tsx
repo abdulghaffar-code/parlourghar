@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Check } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { useBookingStore } from "@/store/bookingStore";
+import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { useGuestGuard } from "@/hooks/useGuestGuard";
 import type { Service } from "@/types";
 
 interface ServiceTabsProps {
@@ -13,6 +16,8 @@ export function ServiceTabs({ services }: ServiceTabsProps) {
   const categories = Array.from(new Set(services.map((s) => s.category)));
   const [activeCategory, setActiveCategory] = useState(categories[0] ?? "");
   const { addService, removeService, hasService } = useBookingStore();
+  const pathname = usePathname();
+  const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   const filtered = services.filter((s) => s.category === activeCategory);
 
@@ -89,7 +94,9 @@ export function ServiceTabs({ services }: ServiceTabsProps) {
                 {available ? (
                   <button
                     onClick={() =>
-                      selected ? removeService(service.id) : addService(service)
+                      selected
+                        ? removeService(service.id)
+                        : requireAuth(() => addService(service))
                     }
                     aria-pressed={selected}
                     className={cn(
@@ -127,6 +134,13 @@ export function ServiceTabs({ services }: ServiceTabsProps) {
           </p>
         )}
       </div>
+
+      {/* Login prompt for unauthenticated users */}
+      <LoginPromptModal
+        open={showLoginModal}
+        onClose={closeLoginModal}
+        redirectTo={pathname}
+      />
     </div>
   );
 }

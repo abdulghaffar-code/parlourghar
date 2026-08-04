@@ -8,8 +8,10 @@ import {
   UserPlus, Send, CheckCircle2,
 } from "lucide-react";
 import { bookingsApi } from "@/lib/api-client";
-import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Salon, Service } from "@/types";
 
@@ -73,6 +75,8 @@ interface BookingWizardProps {
   onClose: () => void;
   salon: Salon;
   services: Service[];
+  /** Show a loading state in step 1 while the parlour's services are being fetched. */
+  servicesLoading?: boolean;
   /** Pre-select these services on step 1 (e.g. picked on the salon page). */
   initialServiceIds?: string[];
 }
@@ -82,11 +86,12 @@ export function BookingWizard({
   onClose,
   salon,
   services,
+  servicesLoading = false,
   initialServiceIds = [],
 }: BookingWizardProps) {
   const router = useRouter();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const pushToast = useToastStore((s) => s.push);
+  const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   const [step, setStep] = useState<Step>(1);
   const [people, setPeople] = useState<BookingPerson[]>([]);
@@ -170,19 +175,17 @@ export function BookingWizard({
   });
 
   function handleSubmit() {
-    if (!isAuthenticated) {
-      router.push(`/register?redirect_to=${encodeURIComponent(`/salon/${salon.slug}`)}`);
-      return;
-    }
-    if (people.length === 0) {
-      pushToast({
-        variant: "warning",
-        title: "Nothing to book",
-        description: "Add at least one person to submit a booking.",
-      });
-      return;
-    }
-    submit.mutate();
+    requireAuth(() => {
+      if (people.length === 0) {
+        pushToast({
+          variant: "warning",
+          title: "Nothing to book",
+          description: "Add at least one person to submit a booking.",
+        });
+        return;
+      }
+      submit.mutate();
+    });
   }
 
   const stepNumber = step === "success" ? 3 : step;
@@ -264,20 +267,30 @@ export function BookingWizard({
                       <label className="text-sm font-semibold text-gray-800">
                         Selected Services
                       </label>
-                      <select
-                        value=""
-                        onChange={(e) => e.target.value && toggleService(e.target.value)}
-                        className="mt-2 w-full rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-800 outline-none ring-1 ring-brand-purple-100 focus:ring-2 focus:ring-brand-purple-300"
-                      >
-                        <option value="">Choose a service to add…</option>
-                        {services
-                          .filter((s) => !draft.serviceIds.includes(s.id))
-                          .map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} — {formatPrice(s.price)}
-                            </option>
-                          ))}
-                      </select>
+                      {servicesLoading ? (
+                        <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-brand-purple-50 ring-1 ring-brand-purple-100">
+                          <LoadingSpinner size="sm" label="Loading services…" />
+                        </div>
+                      ) : services.length === 0 ? (
+                        <div className="mt-2 rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-500 ring-1 ring-brand-purple-100">
+                          No services available for this parlour yet.
+                        </div>
+                      ) : (
+                        <select
+                          value=""
+                          onChange={(e) => e.target.value && toggleService(e.target.value)}
+                          className="mt-2 w-full rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-800 outline-none ring-1 ring-brand-purple-100 focus:ring-2 focus:ring-brand-purple-300"
+                        >
+                          <option value="">Choose a service to add…</option>
+                          {services
+                            .filter((s) => !draft.serviceIds.includes(s.id))
+                            .map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name} — {formatPrice(s.price)}
+                              </option>
+                            ))}
+                        </select>
+                      )}
                     </div>
 
                     {draft.serviceIds.length > 0 && (
@@ -507,7 +520,7 @@ export function BookingWizard({
               </div>
 
               {/* ── Footer ── */}
-              <div className="flex items-center justify-between gap-4 bg-[#EEF1FC] px-8 py-5">
+              <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-8 py-5">
                 {step === 3 ? (
                   <>
                     <div>
@@ -547,7 +560,7 @@ export function BookingWizard({
                     </button>
                     <button
                       onClick={() => (step === 1 ? setStep(2) : commitDraft())}
-                      disabled={step === 1 ? !canContinueStep1 : !canContinueStep2}
+                      disabled={step === 1 ? !canContinueStep1 || servicesLoading : !canContinueStep2}
                       className="inline-flex items-center gap-2 rounded-full bg-brand-purple-700 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Next Step
@@ -560,6 +573,13 @@ export function BookingWizard({
           )}
         </Dialog.Content>
       </Dialog.Portal>
+
+      {/* Login prompt for unauthenticated users */}
+      <LoginPromptModal
+        open={showLoginModal}
+        onClose={closeLoginModal}
+        redirectTo={`/salon/${salon.slug}`}
+      />
     </Dialog.Root>
   );
 }

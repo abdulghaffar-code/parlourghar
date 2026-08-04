@@ -1,23 +1,21 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { ShoppingBag, X } from "lucide-react";
 import { useBookingStore } from "@/store/bookingStore";
-import { useAuthStore } from "@/store/authStore";
+import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { formatPrice } from "@/lib/utils";
 
 const SERVICE_FEE = 150;
 
 export function BookingSummary() {
   const router = useRouter();
+  const pathname = usePathname();
   const { items, removeService, subtotal, total } = useBookingStore();
-  const { isAuthenticated } = useAuthStore();
+  const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   function handleProceed() {
-    if (!isAuthenticated) {
-      router.push(`/register?redirect_to=${encodeURIComponent(window.location.pathname)}`);
-      return;
-    }
-    router.push("/appointments");
+    requireAuth(() => router.push("/appointments"));
   }
 
   return (
@@ -80,6 +78,13 @@ export function BookingSummary() {
       >
         Proceed to Slot Booking
       </button>
+
+      {/* Login prompt for unauthenticated users */}
+      <LoginPromptModal
+        open={showLoginModal}
+        onClose={closeLoginModal}
+        redirectTo={pathname}
+      />
     </div>
   );
 }

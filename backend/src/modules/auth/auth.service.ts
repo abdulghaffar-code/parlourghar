@@ -1,8 +1,22 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../../lib/prisma";
-import { ConflictError, ForbiddenError, UnauthorizedError } from "../../common/app-error";
-import type { LoginInput, RegisterInput } from "./auth.schemas";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+} from "../../common/app-error";
+import { sendOtpEmail } from "../../lib/mail";
+import type { LoginInput, RegisterInput, ResendOtpInput, UpdateProfileInput, VerifyOtpInput } from "./auth.schemas";
+
+// OTP codes are valid for exactly 2 minutes (requirement: 2-minute expiry).
+const OTP_TTL_MS = 2 * 60 * 1000;
+
+function generateOtp(): string {
+  return String(Math.floor(100000 + Math.random() * 900000)); // 6-digit
+}
 
 // One-time exchange tokens already redeemed. In-memory is fine for a
 // single-instance deployment; tokens expire in 2 minutes regardless.
@@ -37,6 +51,7 @@ type SafeUser = {
   role: string;
   area: string | null;
   avatarUrl: string | null;
+  isEmailVerified: boolean;
   createdAt: Date;
 };
 
@@ -96,6 +111,18 @@ export async function register(dto: RegisterInput) {
   if (existing) throw new ConflictError("Email already registered");
 
   const passwordHash = await bcrypt.hash(dto.password, 12);
+
+  // Every new account starts unverified. Mint a 6-digit OTP (2-minute expiry)
+  // and email it — login stays blocked until the user verifies.
+  const otp = generateOtp();
+  const otpHash = await bcrypt.hash(otp, 10);
+  const otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+
+  // Deliver the OTP BEFORE creating the account: if the email send fails we
+  // throw here, so no stranded unverified account is ever left behind (and a
+  // retry won't hit "Email already registered").
+  await sendOtpEmail(email, otp);
+
   const user = await prisma.user.create({
     data: {
       name: dto.name,
@@ -104,11 +131,15 @@ export async function register(dto: RegisterInput) {
       area: dto.area,
       passwordHash,
       role: dto.role ?? "CLIENT",
+      isEmailVerified: false,
+      otpHash,
+      otpExpiresAt,
     },
-    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, createdAt: true },
+    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
   });
 
-  return buildAuthResult(user);
+  // No tokens yet — the account must be verified before any login access.
+  return { user, requiresVerification: true };
 }
 
 export async function login(dto: LoginInput) {
@@ -121,6 +152,31 @@ export async function login(dto: LoginInput) {
 
   if (user.isSuspended) {
     throw new ForbiddenError("Your account has been suspended. Contact support for help.");
+  }
+
+  // OTP verification gate: unverified accounts cannot log in yet.
+  if (!user.isEmailVerified) {
+    throw new ForbiddenError({
+      message: "Please verify your email to continue. Check your inbox for the OTP.",
+      code: "EMAIL_NOT_VERIFIED",
+    });
+  }
+
+  // SALON_OWNER accounts must be approved by admin before they can log in.
+  if (user.role === "SALON_OWNER") {
+    const salon = await prisma.salon.findUnique({
+      where: { ownerId: user.id },
+      select: { onboardingStatus: true },
+    });
+    if (!salon || salon.onboardingStatus !== "APPROVED") {
+      throw new ForbiddenError(
+        salon?.onboardingStatus === "PENDING_REVIEW"
+          ? "Your salon registration is under review. We'll notify you once it's approved."
+          : salon?.onboardingStatus === "REJECTED"
+            ? "Your salon registration was not approved. Please contact support for more information."
+            : "Please complete your salon registration first."
+      );
+    }
   }
 
   const { passwordHash: _, ...safeUser } = user;
@@ -181,6 +237,57 @@ export async function refresh(refreshToken: string) {
   return generateTokens(payload.sub, payload.email, payload.role, payload.sessionExp);
 }
 
+/**
+ * Verifies the 6-digit OTP and unlocks the account. Returns real session
+ * tokens so the client is logged in immediately after a successful verify.
+ * Throws BadRequestError("Invalid OTP") for wrong codes OR expired codes —
+ * the frontend surfaces this as the required "Invalid OTP" error popup.
+ */
+export async function verifyOtp(dto: VerifyOtpInput) {
+  const email = dto.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user || !user.otpHash || !user.otpExpiresAt) {
+    throw new BadRequestError("Invalid OTP");
+  }
+  if (user.otpExpiresAt.getTime() < Date.now()) {
+    throw new BadRequestError("Invalid OTP"); // expired
+  }
+  const valid = await bcrypt.compare(dto.otp, user.otpHash);
+  if (!valid) {
+    throw new BadRequestError("Invalid OTP");
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { isEmailVerified: true, otpHash: null, otpExpiresAt: null },
+  });
+
+  const { passwordHash: _, ...safeUser } = user;
+  const enrichedUser = await withOnboardingStatus({ ...safeUser, isEmailVerified: true });
+  const tokens = await generateTokens(user.id, user.email, user.role);
+  return { user: enrichedUser, tokens };
+}
+
+/** Regenerates a fresh 2-minute OTP and emails it again. */
+export async function resendOtp(dto: ResendOtpInput) {
+  const email = dto.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new NotFoundError("No account found for this email");
+
+  if (user.isEmailVerified) return { sent: true }; // already verified — no-op
+
+  const otp = generateOtp();
+  const otpHash = await bcrypt.hash(otp, 10);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { otpHash, otpExpiresAt: new Date(Date.now() + OTP_TTL_MS) },
+  });
+
+  await sendOtpEmail(user.email, otp);
+  return { sent: true };
+}
+
 /** Revokes a refresh token server-side so it can't be used again after logout. */
 export async function logout(refreshToken?: string) {
   if (refreshToken) revokeRefreshToken(refreshToken);
@@ -190,8 +297,36 @@ export async function logout(refreshToken?: string) {
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, createdAt: true },
+    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
   });
   if (!user) return null;
   return withOnboardingStatus(user);
+}
+
+/** Updates profile credentials (name, phone, area, avatar) and optionally the password. */
+export async function updateProfile(userId: string, dto: UpdateProfileInput) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new NotFoundError("User not found");
+
+  const data: any = {};
+  if (dto.name !== undefined) data.name = dto.name.trim();
+  if (dto.phone !== undefined) data.phone = dto.phone ?? null;
+  if (dto.area !== undefined) data.area = dto.area ?? null;
+  if (dto.avatarUrl !== undefined) data.avatarUrl = dto.avatarUrl;
+
+  if (dto.newPassword) {
+    if (!dto.currentPassword) {
+      throw new BadRequestError("Current password is required to set a new password");
+    }
+    const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!valid) throw new BadRequestError("Current password is incorrect");
+    data.passwordHash = await bcrypt.hash(dto.newPassword, 12);
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data,
+    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
+  });
+  return withOnboardingStatus(updated);
 }

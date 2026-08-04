@@ -8,11 +8,11 @@ export function useApprovalQueue() {
   });
 }
 
-export function useApplicantDetail(id: string | null) {
+export function useApplicantDetailBySlug(slug: string) {
   return useQuery({
-    queryKey: ["admin-approval", id],
-    queryFn: () => approvalsApi.getOne(id!).then((r) => r.data),
-    enabled: !!id,
+    queryKey: ["admin-approval", slug],
+    queryFn: () => approvalsApi.getOneBySlug(slug).then((r) => r.data),
+    enabled: !!slug,
   });
 }
 
@@ -20,7 +20,10 @@ export function useApproveApplicant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => approvalsApi.approve(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-approvals"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-approvals"] });
+      qc.invalidateQueries({ queryKey: ["admin-approval"] });
+    },
   });
 }
 
@@ -28,6 +31,9 @@ export function useRejectApplicant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, note }: { id: string; note: string }) => approvalsApi.reject(id, note),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-approvals"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-approvals"] });
+      qc.invalidateQueries({ queryKey: ["admin-approval"] });
+    },
   });
 }

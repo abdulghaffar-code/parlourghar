@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { HeroSearch } from "@/components/home/HeroSearch";
+import { StatsSection } from "@/components/home/StatsSection";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
+import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { FeaturedSalons } from "@/components/home/FeaturedSalons";
+import { TestimonialsSection } from "@/components/home/TestimonialsSection";
+import { MapCoverageSection } from "@/components/home/MapCoverageSection";
 import { TrustBadges } from "@/components/home/TrustBadges";
+import { MobileAppSection } from "@/components/home/MobileAppSection";
+import { FloatingParticlesWrapper } from "./FloatingParticlesWrapper";
 
 export const metadata: Metadata = {
   title: "ParlourGhar — Premium Beauty & Salon Bookings in Karachi",
@@ -11,10 +17,16 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
+      <FloatingParticlesWrapper />
       <HeroSearch />
+      <StatsSection />
       <CategoryGrid />
+      <HowItWorksSection />
       <FeaturedSalons />
+      <TestimonialsSection />
+      <MapCoverageSection />
       <TrustBadges />
+      <MobileAppSection />
     </>
   );
 }

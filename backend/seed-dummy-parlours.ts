@@ -1,12 +1,15 @@
 // One-off import: registers each row of dummy_parlours.csv as a SALON_OWNER
 // user + their onboarded Salon + parsed Service list. Idempotent (safe to
 // re-run) — upserts by email/ownerId, replaces the salon's services each run.
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { PrismaClient } from "./src/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import * as bcrypt from "bcryptjs";
 import * as fs from "fs";
 import * as path from "path";
 
-const prisma = new PrismaClient();
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+const prisma = new PrismaClient({ adapter });
 
 const CSV_PATH = process.argv[2] ?? path.resolve(__dirname, "../../../dummy_parlours.csv");
 
@@ -94,6 +97,7 @@ async function main() {
         area: row.area,
         passwordHash,
         role: "SALON_OWNER",
+        isEmailVerified: true,
       },
       create: {
         name: row.owner_full_name,
@@ -102,6 +106,7 @@ async function main() {
         area: row.area,
         passwordHash,
         role: "SALON_OWNER",
+        isEmailVerified: true,
       },
     });
 
@@ -116,14 +121,12 @@ async function main() {
       generatorType: hasBackupGenerator ? row.generator_type || null : null,
       isFemaleOnly: amenities.some((a) => a.toLowerCase().includes("female only staff")),
       hasParking: amenities.some((a) => a.toLowerCase().includes("valet parking")),
-      commissionRate: Number(row.commission_rate_percent),
       rating: Number(row.rating),
       startingPrice,
       onboardingStatus,
       onboardingStep: onboardingStatus === "DRAFT" ? 2 : 4,
       isVerified: onboardingStatus === "APPROVED",
       ownerName: row.owner_full_name,
-      cnicNumber: row.cnic_number,
       whatsapp: row.whatsapp_contact,
       contactEmail: email,
     };

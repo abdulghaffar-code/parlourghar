@@ -122,11 +122,14 @@ export interface PlatformAlert {
 }
 
 export interface DashboardStats {
+  salonName?: string | null;
+  ownerName?: string | null;
+  isAcceptingBookings: boolean;
   monthlyEarnings: number;
   earningsChange: number;
   sittingsCompleted: number;
   upcomingToday: number;
-  nextSlotTime?: string;
+  nextSlotTime?: string | null;
   overallRating: number;
   totalReviews: number;
 }

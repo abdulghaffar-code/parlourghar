@@ -29,6 +29,36 @@ export function formatDateTime(date: string | Date): string {
   return `${formatDate(date)} at ${formatTime(date)}`;
 }
 
+// ─── Booking notes ──────────────────────────────────────────────────────────
+// The client booking wizard stores structured preferences in the notes field
+// as "Event: Nikkah · Bridal Makeover: Yes". Parse it back into fields so the
+// parlour dashboard can render them as chips instead of a raw string.
+export interface ParsedBookingNotes {
+  eventType?: string;
+  isBridal?: boolean;
+  /** Any leftover free-text not covered by the known keys. */
+  extra?: string;
+}
+
+export function parseBookingNotes(notes?: string): ParsedBookingNotes {
+  if (!notes) return {};
+  const eventMatch = notes.match(/Event:\s*([^·|]+)/);
+  const bridalMatch = notes.match(/Bridal Makeover:\s*(Yes|No)/i);
+
+  const extra = notes
+    .replace(/Event:\s*[^·|]+/, "")
+    .replace(/Bridal Makeover:\s*(Yes|No)/i, "")
+    .replace(/Reason:\s*.+/, "")
+    .replace(/[·|,;\s]+/g, " ")
+    .trim();
+
+  return {
+    eventType: eventMatch?.[1]?.trim() || undefined,
+    isBridal: bridalMatch ? bridalMatch[1].toLowerCase() === "yes" : undefined,
+    extra: extra || undefined,
+  };
+}
+
 export function getInitials(name: string): string {
   return name
     .split(" ")

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck, Smartphone, LogOut, Info, ChevronDown, LocateFixed,
@@ -12,6 +13,7 @@ import { useHydration } from "@/hooks/useHydration";
 import { useToastStore } from "@/store/toastStore";
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { getInitials } from "@/lib/utils";
+import { reverseGeocode } from "@/lib/geocode";
 
 const PREFERENCES = [
   { icon: Bell, title: "App Notifications", sub: "Always On" },
@@ -28,10 +30,9 @@ export default function ProfilePage() {
   const pushToast = useToastStore((s) => s.push);
 
   const initial = useMemo(() => {
-    const [first, ...rest] = (user?.name ?? "").split(" ");
     return {
-      firstName: first ?? "",
-      lastName: rest.join(" "),
+      // Full name is collected as one field during signup — keep it whole.
+      fullName: user?.name ?? "",
       email: user?.email ?? "",
       phone: user?.phone ?? "",
       gender: "",
@@ -54,12 +55,15 @@ export default function ProfilePage() {
     }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const { latitude, longitude } = pos.coords;
-        setForm((f) => ({ ...f, area: `Current Location (${latitude.toFixed(3)}, ${longitude.toFixed(3)})` }));
+        // Reverse-geocode to a readable address instead of raw coordinates.
+        const geo = await reverseGeocode(latitude, longitude);
+        const label = geo?.shortLabel ?? `Current Location (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`;
+        setForm((f) => ({ ...f, area: label }));
         setLocMode("select");
         setLocating(false);
-        pushToast({ variant: "success", title: "Location detected", description: "Your current location has been set." });
+        pushToast({ variant: "success", title: "Location detected", description: geo ? label : "Using your coordinates." });
       },
       () => {
         setLocating(false);
@@ -84,28 +88,25 @@ export default function ProfilePage() {
   }
 
   const dirty =
-    form.firstName !== initial.firstName ||
-    form.lastName !== initial.lastName ||
+    form.fullName !== initial.fullName ||
     form.phone !== initial.phone ||
     form.area !== initial.area;
 
   function handleSave() {
-    const name = [form.firstName, form.lastName].filter(Boolean).join(" ").trim();
-    updateUser({ name, phone: form.phone, area: form.area });
+    updateUser({ name: form.fullName.trim(), phone: form.phone, area: form.area });
     pushToast({ variant: "success", title: "Profile updated", description: "Your changes have been saved." });
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] py-8">
+    <div className="min-h-screen bg-[#FAF7F2] py-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
           {/* ── Left card ── */}
           <aside className="flex flex-col">
             <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
-              <div className="mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ring-4 ring-brand-purple-100">
+              <div className="relative mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ring-4 ring-brand-purple-100">
                 {user.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
+                  <Image src={user.avatarUrl} alt={user.name} fill sizes="112px" className="object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-brand-purple-100 text-2xl font-bold text-brand-purple-700">
                     {getInitials(user.name)}
@@ -152,20 +153,15 @@ export default function ProfilePage() {
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-              <Field label="First Name">
-                <input
-                  value={form.firstName}
-                  onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))}
-                  className="input"
-                />
-              </Field>
-              <Field label="Last Name">
-                <input
-                  value={form.lastName}
-                  onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))}
-                  className="input"
-                />
-              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Full Name">
+                  <input
+                    value={form.fullName}
+                    onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
+                    className="input"
+                  />
+                </Field>
+              </div>
 
               <Field label="Email Address" action={<span className="text-brand-purple-600">Change</span>}>
                 <div className="flex items-center gap-2 rounded-xl bg-brand-purple-50 px-4 py-3 ring-1 ring-brand-purple-100">
@@ -322,8 +318,8 @@ export default function ProfilePage() {
           background: white;
         }
         .input:focus {
-          border-color: #9e75ff;
-          box-shadow: 0 0 0 2px #ede5ff;
+          border-color: #B76E79;
+          box-shadow: 0 0 0 2px rgba(183, 110, 121, 0.15);
         }
       `}</style>
     </div>

@@ -1,6 +1,12 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
+import { resetUserScopedState } from "./session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
+
+/** Endpoints that must surface their own 401s (no silent refresh attempt). */
+// logout included: logging out with an already-expired session shouldn't kick
+// off a refresh → hard-redirect race with useLogout's own navigation.
+const AUTH_SKIP_URLS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
 
 function createApiClient(): AxiosInstance {
   const client = axios.create({
@@ -9,38 +15,38 @@ function createApiClient(): AxiosInstance {
     // and multipart/form-data (with boundary) for FormData uploads automatically.
     // Forcing application/json here broke file uploads (multer saw no file).
     timeout: 15_000,
+    // Auth now rides on httpOnly cookies (pg_access_token / pg_refresh_token)
+    // set by the API — send and store them automatically.
+    withCredentials: true,
   });
 
-  client.interceptors.request.use((config) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("accessToken");
-      if (token) config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  });
+  // No request interceptor needed: the browser attaches the httpOnly cookies.
 
   client.interceptors.response.use(
     (res) => res,
     async (error) => {
       const original = error.config as AxiosRequestConfig & { _retry?: boolean };
-      if (error.response?.status === 401 && !original._retry) {
+
+      // Skip the 401-interception for login/register (they show their own
+      // errors) and for refresh itself (to avoid recursing into itself).
+      if (
+        error.response?.status === 401 &&
+        !original._retry &&
+        !AUTH_SKIP_URLS.some((p) => original.url?.endsWith(p))
+      ) {
         original._retry = true;
         try {
-          const refreshToken = localStorage.getItem("refreshToken");
-          const { data } = await axios.post(`${API_URL}/auth/refresh`, {
-            refreshToken,
-          });
-          localStorage.setItem("accessToken", data.accessToken);
-          localStorage.setItem("refreshToken", data.refreshToken);
-          if (original.headers) {
-            original.headers.Authorization = `Bearer ${data.accessToken}`;
-          }
+          // The refresh token lives in the httpOnly cookie; on success the
+          // server rotates BOTH cookies. Raw axios so this can't recurse.
+          await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
           return client(original);
         } catch {
-          // Session ended (e.g. 24h cap) or refresh failed → full logout
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("refreshToken");
-          localStorage.removeItem("parlourghar-auth"); // clears persisted auth store
+          // Session ended (e.g. 24h cap) or refresh failed → full logout.
+          // Wipe the persisted auth cache (v2 + legacy v1) and any locally-
+          // cached draft state so it can't leak into whoever logs in next.
+          sessionStorage.removeItem("parlourghar-auth");
+          sessionStorage.removeItem("parlourghar-auth-v2");
+          resetUserScopedState();
           window.location.href = `/login?redirect_to=${encodeURIComponent(window.location.pathname)}`;
         }
       }
@@ -65,16 +71,27 @@ export const authApi = {
     password: string;
     role?: string;
   }) => api.post("/auth/register", body),
-  refresh: (refreshToken: string) =>
-    api.post("/auth/refresh", { refreshToken }),
-  logout: (refreshToken: string) =>
-    api.post("/auth/logout", { refreshToken }),
+  verifyOtp: (email: string, otp: string) =>
+    api.post("/auth/verify-otp", { email, otp }),
+  resendOtp: (email: string) =>
+    api.post("/auth/resend-otp", { email }),
+  refresh: () => api.post("/auth/refresh"),
+  logout: () => api.post("/auth/logout"),
   me: () => api.get("/auth/me"),
+  updateProfile: (body: {
+    name?: string;
+    phone?: string;
+    area?: string;
+    avatarUrl?: string | null;
+    currentPassword?: string;
+    newPassword?: string;
+  }) => api.patch("/auth/me", body),
 };
 
 // ─── Salons ───────────────────────────────────────────────────────────────────
 export const salonsApi = {
   list: (params?: Record<string, unknown>) => api.get("/salons", { params }),
+  all: () => api.get("/salons/all"),
   featured: () => api.get("/salons/featured"),
   nearby: (lat: number, lng: number, radiusKm: number) =>
     api.get("/salons/nearby", { params: { lat, lng, radiusKm } }),
@@ -102,6 +119,8 @@ export const favoritesApi = {
 export const reviewsApi = {
   submit: (body: { salonId: string; rating: number; comment: string }) =>
     api.post("/reviews", body),
+  my: () => api.get("/reviews/my"),
+  latest: (limit = 6) => api.get("/reviews/latest", { params: { limit } }),
 };
 
 // ─── Offers ──────────────────────────────────────────────────────────────────
@@ -126,7 +145,6 @@ export const onboardingApi = {
   saveStep1: (data: unknown) => api.post("/onboarding/step/1", data),
   saveStep2: (data: unknown) => api.post("/onboarding/step/2", data),
   saveStep3: (data: unknown) => api.post("/onboarding/step/3", data),
-  saveStep4: (data: unknown) => api.post("/onboarding/step/4", data),
 };
 
 export const dashboardApi = {
@@ -136,6 +154,10 @@ export const dashboardApi = {
     api.get("/merchant-dashboard/clients", { params }),
   updateAcceptingBookings: (value: boolean) =>
     api.patch("/merchant-dashboard/accepting-bookings", { value }),
+  getMedia: () => api.get("/merchant-dashboard/media"),
+  updateMedia: (data: unknown) => api.put("/merchant-dashboard/media", data),
+  getSettings: () => api.get("/merchant-dashboard/settings"),
+  updateSettings: (data: unknown) => api.put("/merchant-dashboard/settings", data),
 };
 
 export const merchantBookingsApi = {
@@ -200,28 +222,32 @@ export const adminDashboardApi = {
 
 export const merchantsApi = {
   list: (params?: Record<string, unknown>) => api.get("/admin/salons", { params }),
+  detail: (id: string) => api.get(`/admin/salons/${id}`),
   suspend: (id: string) => api.patch(`/admin/salons/${id}/suspend`),
   flag: (id: string, reason: string) => api.patch(`/admin/salons/${id}/flag`, { reason }),
   releaseFlag: (id: string) => api.patch(`/admin/salons/${id}/release-flag`),
-  updateCommission: (id: string, rate: number) =>
-    api.patch(`/admin/salons/${id}/commission`, { rate }),
 };
 
 export const adminClientsApi = {
   list: (params?: Record<string, unknown>) => api.get("/admin/clients", { params }),
+  detail: (id: string) => api.get(`/admin/clients/${id}`),
   suspend: (id: string) => api.patch(`/admin/clients/${id}/suspend`),
   reactivate: (id: string) => api.patch(`/admin/clients/${id}/reactivate`),
   exportCsv: () => api.get("/admin/clients/export", { responseType: "blob" }),
 };
 
-export const disputesApi = {
-  list: () => api.get("/admin/disputes"),
-  getOne: (id: string) => api.get(`/admin/disputes/${id}`),
-  addMessage: (id: string, message: string, senderType: string) =>
-    api.post(`/admin/disputes/${id}/messages`, { message, senderType }),
-  resolve: (id: string, action: "RESOLVED_PAID" | "RESOLVED_REFUNDED") =>
-    api.patch(`/admin/disputes/${id}/resolve`, { action }),
-  create: (data: unknown) => api.post("/admin/disputes", data),
+export const adminReviewsApi = {
+  list: () => api.get("/admin/reviews"),
+};
+
+export const adminNotificationsApi = {
+  getFeed: (limit?: number) => api.get("/admin/notifications", { params: { limit } }),
+  markAllRead: () => api.patch("/admin/notifications/read"),
+};
+
+export const adminSettingsApi = {
+  getAll: () => api.get("/admin/settings"),
+  updateAll: (data: Record<string, string>) => api.put("/admin/settings", data),
 };
 
 export const broadcastsApi = {
@@ -231,12 +257,7 @@ export const broadcastsApi = {
 
 export const approvalsApi = {
   listPending: () => api.get("/admin/approvals"),
-  getOne: (id: string) => api.get(`/admin/approvals/${id}`),
+  getOneBySlug: (slug: string) => api.get(`/admin/approvals/slug/${slug}`),
   approve: (id: string) => api.patch(`/admin/approvals/${id}/approve`),
   reject: (id: string, note: string) => api.patch(`/admin/approvals/${id}/reject`, { note }),
-};
-
-export const financialsApi = {
-  getSummary: () => api.get("/admin/financials/summary"),
-  getCommissions: () => api.get("/admin/financials/commissions"),
 };

@@ -1,7 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, Zap, ArrowLeft, Rocket, ShieldCheck } from "lucide-react";
-import { useOnboardingStep4 } from "@/hooks/useOnboardingWizard";
+import { useOnboardingStep3 } from "@/hooks/useOnboardingWizard";
+import { useOnboardingStore } from "@/store/onboardingStore";
+import { useHydration } from "@/hooks/useHydration";
+import { useToastStore } from "@/store/toastStore";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,25 +39,75 @@ const DEFAULT_HOURS: HoursState = { openTime: "10:00", closeTime: "20:00", isOff
 
 export default function WorkingHoursPage() {
   const router = useRouter();
-  const step4 = useOnboardingStep4();
+  const step3 = useOnboardingStep3();
+  const hydrated = useHydration();
+  const pushToast = useToastStore((s) => s.push);
+  const { workingHours, amenities: savedAmenities, hasBackupGenerator, generatorType: savedGenerator, setWorkingDetails } = useOnboardingStore();
 
   const [hours, setHours] = useState<HoursState[]>(
-    DAYS.map((d, i) => ({ ...DEFAULT_HOURS, isOffDay: i === 0 }))
+    DAYS.map((d, i) => ({
+      openTime: workingHours[i]?.openTime ?? DEFAULT_HOURS.openTime,
+      closeTime: workingHours[i]?.closeTime ?? DEFAULT_HOURS.closeTime,
+      isOffDay: workingHours[i]?.isOffDay ?? i === 0,
+    }))
   );
-  const [amenities, setAmenities] = useState<string[]>([]);
-  const [hasGenerator, setHasGenerator] = useState(false);
-  const [generatorType, setGeneratorType] = useState("");
+  const [amenities, setAmenities] = useState<string[]>(savedAmenities);
+  const [hasGenerator, setHasGenerator] = useState(hasBackupGenerator);
+  const [generatorType, setGeneratorType] = useState(savedGenerator);
+  // Once the user interacts, stop re-applying stored values (DB sync / draft
+  // restore) so their edits are never overwritten.
+  const touchedRef = useRef(false);
+
+  // Restore the saved draft once the persisted store rehydrates — and again
+  // when the DB sync (OnboardingShell) fills data on a fresh browser.
+  useEffect(() => {
+    if (!hydrated || touchedRef.current) return;
+    if (workingHours.length) {
+      setHours(
+        DAYS.map((d, i) => ({
+          openTime: workingHours[i]?.openTime ?? DEFAULT_HOURS.openTime,
+          closeTime: workingHours[i]?.closeTime ?? DEFAULT_HOURS.closeTime,
+          isOffDay: workingHours[i]?.isOffDay ?? i === 0,
+        }))
+      );
+    }
+    setAmenities(savedAmenities);
+    setHasGenerator(hasBackupGenerator);
+    setGeneratorType(savedGenerator);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, workingHours, savedAmenities, hasBackupGenerator, savedGenerator]);
+
+  // "Save Progress" (top bar) → persist the live form into the store.
+  useEffect(() => {
+    function handleSaveProgress() {
+      setWorkingDetails({
+        workingHours: hours.map((h, dayOfWeek) => ({ dayOfWeek, ...h })),
+        amenities,
+        hasBackupGenerator: hasGenerator,
+        generatorType: hasGenerator ? generatorType : undefined,
+      });
+      pushToast({
+        variant: "success",
+        title: "Progress saved",
+        description: "You can safely continue later — nothing is lost.",
+      });
+    }
+    window.addEventListener("pg:save-progress", handleSaveProgress);
+    return () => window.removeEventListener("pg:save-progress", handleSaveProgress);
+  }, [hours, amenities, hasGenerator, generatorType, setWorkingDetails, pushToast]);
 
   function toggleAmenity(key: string) {
+    touchedRef.current = true;
     setAmenities((prev) => prev.includes(key) ? prev.filter((a) => a !== key) : [...prev, key]);
   }
 
   function updateHours(idx: number, field: keyof HoursState, value: string | boolean) {
+    touchedRef.current = true;
     setHours((prev) => prev.map((h, i) => i === idx ? { ...h, [field]: value } : h));
   }
 
   function onSubmit() {
-    step4.mutate({
+    step3.mutate({
       workingHours: hours.map((h, dayOfWeek) => ({ dayOfWeek, ...h })),
       amenities,
       hasBackupGenerator: hasGenerator,
@@ -154,7 +207,7 @@ export default function WorkingHoursPage() {
 
             <select
               value={generatorType}
-              onChange={(e) => { setGeneratorType(e.target.value); setHasGenerator(!!e.target.value); }}
+              onChange={(e) => { touchedRef.current = true; setGeneratorType(e.target.value); setHasGenerator(!!e.target.value); }}
               className="w-full rounded-xl border px-3 py-2.5 text-sm"
             >
               <option value="">Select generator type…</option>
@@ -170,11 +223,11 @@ export default function WorkingHoursPage() {
       {/* Navigation */}
       <div className="mt-6 flex items-center justify-between border-t pt-6">
         <Button variant="outline" onClick={() => router.push("/parlour/onboarding/portfolio")}>
-          <ArrowLeft className="h-4 w-4" /> Back to Step 3
+          <ArrowLeft className="h-4 w-4" /> Back to Portfolio
         </Button>
         <div className="text-right">
-          <Button variant="magenta" size="lg" onClick={onSubmit} disabled={step4.isPending} className="gap-2">
-            {step4.isPending ? "Submitting…" : "Submit Application & Launch Portal"}
+          <Button variant="magenta" size="lg" onClick={onSubmit}          disabled={step3.isPending} className="gap-2">
+            {step3.isPending ? "Submitting…" : "Submit Application & Launch Portal"}
             <Rocket className="h-4 w-4" />
           </Button>
           <p className="mt-2 text-xs text-gray-400 flex items-center gap-1 justify-end">

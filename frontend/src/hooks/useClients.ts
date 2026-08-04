@@ -8,6 +8,14 @@ export function useAdminClients(params?: Record<string, unknown>) {
   });
 }
 
+export function useClientDetail(id: string | null) {
+  return useQuery({
+    queryKey: ["admin-client-detail", id],
+    queryFn: () => adminClientsApi.detail(id!).then((r) => r.data),
+    enabled: !!id,
+  });
+}
+
 export function useSuspendClient() {
   const qc = useQueryClient();
   return useMutation({

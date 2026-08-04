@@ -19,25 +19,14 @@ onboardingRouter.post(
   asyncHandler(async (req, res) => {
     res.json(await onboardingService.saveStep1(req.user!.id, req.body));
   })
-);
-
-onboardingRouter.post(
-  "/step/2",
-  asyncHandler(async (req, res) => {
-    res.json(await onboardingService.saveStep2(req.user!.id, req.body));
-  })
-);
-
-onboardingRouter.post(
-  "/step/3",
-  asyncHandler(async (req, res) => {
-    res.json(await onboardingService.saveStep3(req.user!.id, req.body));
-  })
-);
-
-onboardingRouter.post(
-  "/step/4",
-  asyncHandler(async (req, res) => {
-    res.json(await onboardingService.saveStep4(req.user!.id, req.body));
-  })
-);
+);  onboardingRouter.post(
+    "/step/2",
+    asyncHandler(async (req, res) => {
+      res.json(await onboardingService.saveStep2(req.user!.id, req.body));
+    })
+  );  onboardingRouter.post(
+    "/step/3",
+    asyncHandler(async (req, res) => {
+      res.json(await onboardingService.saveStep3(req.user!.id, req.body));
+    })
+  );

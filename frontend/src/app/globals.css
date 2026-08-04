@@ -2,8 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Hide browsers' built-in password reveal / clear buttons (Edge, IE) so they
-   don't clash with our own show/hide eye toggle. */
+/* Hide browsers' built-in password reveal / clear buttons (Edge, IE) */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
@@ -15,7 +14,7 @@ input[type="password"]::-ms-clear {
   100% { background-position: 200% center; }
 }
 .glam-shimmer {
-  background: linear-gradient(90deg, #7C3AED, #C2185B, #E91E8C, #7C3AED);
+  background: linear-gradient(90deg, #B76E79, #F4E1D2, #E88292, #B76E79);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -25,85 +24,265 @@ input[type="password"]::-ms-clear {
 
 @keyframes glam-float {
   0%, 100% { transform: translateY(0) rotate(-6deg); }
-  50%      { transform: translateY(-8px) rotate(6deg); }
+  50%      { transform: translateY(-10px) rotate(6deg); }
 }
-.glam-float { animation: glam-float 1.2s ease-in-out infinite; }
+.glam-float { animation: glam-float 1.4s ease-in-out infinite; }
+
+/* ── 3D perspective utilities ───────────────────────────────────────────── */
+.perspective-1000 { perspective: 1000px; }
+.perspective-1500 { perspective: 1500px; }
+.preserve-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
+.rotate-y-180 { transform: rotateY(180deg); }
+.rotate-x-10 { transform: rotateX(10deg); }
+
+/* ── Glass morphism with rose gold tints ─────────────────────────────────── */
+.glass {
+  @apply bg-white/70 backdrop-blur-md border border-white/40;
+  box-shadow: 0 8px 32px 0 rgba(183, 110, 121, 0.06);
+}
+.glass-dark {
+  @apply bg-[#2C2C2C]/60 backdrop-blur-xl border border-white/10;
+  box-shadow: 0 8px 32px 0 rgba(183, 110, 121, 0.08);
+}
+.glass-rose {
+  @apply bg-[#B76E79]/10 backdrop-blur-md border border-[#B76E79]/20;
+  box-shadow: 0 8px 32px 0 rgba(183, 110, 121, 0.1);
+}
+.glass-warm {
+  @apply bg-[#F4E1D2]/40 backdrop-blur-md border border-[#F4E1D2]/50;
+  box-shadow: 0 8px 32px 0 rgba(244, 225, 210, 0.15);
+}
+
+/* ── Gradient text utilities ─────────────────────────────────────────────── */
+.text-gradient-rose {
+  background: linear-gradient(135deg, #B76E79, #E88292);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-warm {
+  background: linear-gradient(135deg, #F4E1D2, #E88292);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-charcoal {
+  background: linear-gradient(135deg, #2C2C2C, #666666);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ── Animated gradient backgrounds ───────────────────────────────────────── */
+.bg-gradient-animate {
+  background-size: 200% 200%;
+  animation: gradient-shift 8s ease infinite;
+}
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── Morphing blob shape ─────────────────────────────────────────────────── */
+@keyframes morph {
+  0%, 100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  50% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+}
+.animate-morph { animation: morph 8s ease-in-out infinite; }
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* ── Main Color Palette ──
+       Rose Gold:    #B76E79 (Accent / Buttons / Highlights)
+       Soft Nude:    #F4E1D2 (Hero / Section Bgs)
+       Cream White:  #FAF7F2 (Main Website Background)
+       Pure White:   #FFFFFF (Cards Background)
+       Charcoal:     #2C2C2C (Heading & Body Text)
+    */
+    --primary-accent: #B76E79;     /* Rose Gold */
+    --secondary-bg: #F4E1D2;       /* Soft Nude Pink */
+    --main-bg: #FAF7F2;            /* Cream White */
+    --card-bg: #FFFFFF;            /* Pure White */
+    --text-color: #2C2C2C;         /* Charcoal Gray */
+
+    --background: 40 33% 96%;      /* #FAF7F2 cream */
+    --foreground: 0 0% 17%;        /* #2C2C2C charcoal */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 0% 17%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    /* Primary = brand purple */
-    --primary: 262 84% 58%;
+    --popover-foreground: 0 0% 17%;
+    --primary: 355 32% 57%;       /* #B76E79 rose gold */
     --primary-foreground: 0 0% 100%;
-    /* Secondary = brand magenta */
-    --secondary: 336 79% 43%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --secondary: 28 58% 89%;      /* #F4E1D2 soft nude */
+    --secondary-foreground: 0 0% 17%;
+    --muted: 40 33% 94%;
+    --muted-foreground: 0 0% 45%;
+    --accent: 28 58% 89%;
+    --accent-foreground: 0 0% 17%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 262 84% 58%;
-    --radius: 0.75rem;
+    --border: 40 33% 88%;
+    --input: 40 33% 88%;
+    --ring: 355 32% 57%;
+    --radius: 1rem;
   }
 
-  * {
-    @apply border-border;
-  }
+  * { @apply border-border; }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    background-color: var(--main-bg);
+    color: var(--text-color);
+    @apply font-sans antialiased;
+    font-family: 'Segoe UI', system-ui, sans-serif;
   }
 
-  html {
-    scroll-behavior: smooth;
+  html { scroll-behavior: smooth; }
+}
+
+/* ── Theme component classes (matching user spec) ───────────────────────── */
+@layer components {
+  .navbar {
+    background-color: var(--main-bg);
+    border-bottom: 1px solid var(--secondary-bg);
+  }
+
+  .logo {
+    color: var(--primary-accent);
+    font-weight: 700;
+  }
+
+  .hero-section {
+    background-color: var(--secondary-bg);
+  }
+
+  .btn-primary {
+    background-color: var(--primary-accent);
+    color: #FFFFFF;
+    border-radius: 25px;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold transition-all hover:opacity-90;
+  }
+
+  .service-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--secondary-bg);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    @apply rounded-2xl transition-all hover:shadow-md;
+  }
+
+  /* Dashboard panel backgrounds */
+  .panel-sidebar {
+    @apply bg-white border-r border-[#F4E1D2]/20;
+  }
+
+  .panel-topbar {
+    @apply bg-white border-b border-[#F4E1D2]/20;
+  }
+
+  .panel-body {
+    @apply bg-[#FAF7F2];
   }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .text-balance { text-wrap: balance; }
+
+  /* Consistent cream background for all themed pages */
+  .bg-theme {
+    background-color: #FAF7F2;
+  }
+
+  /* Rose gold accent background (matches #F4E1D2 soft nude) */
+  .bg-accent-soft {
+    background-color: #F4E1D2;
   }
 }
 
-/* ── Parlour carousel (find-parlour sliding rows) ──────────────────────────────
-   The card list is rendered twice, so translating -50% scrolls exactly one full
-   set and loops seamlessly. */
+/* ── Parlour carousel marquee ────────────────────────────────────────────── */
 @keyframes marquee-left {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
-
 @keyframes marquee-right {
   from { transform: translateX(-50%); }
   to   { transform: translateX(0); }
 }
-
-.animate-marquee-left {
-  animation: marquee-left 35s linear infinite;
-}
-
-.animate-marquee-right {
-  animation: marquee-right 35s linear infinite;
-}
-
-/* Pause while hovering so cards stay clickable */
+.animate-marquee-left { animation: marquee-left 35s linear infinite; }
+.animate-marquee-right { animation: marquee-right 35s linear infinite; }
 .group:hover .animate-marquee-left,
-.group:hover .animate-marquee-right {
-  animation-play-state: paused;
-}
+.group:hover .animate-marquee-right { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee-left,
-  .animate-marquee-right {
-    animation: none;
-  }
+  .animate-marquee-left, .animate-marquee-right { animation: none; }
+}
+
+/* ── Scroll-triggered reveal ─────────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.revealed { opacity: 1; transform: translateY(0); }
+
+/* ── Card 3D hover ───────────────────────────────────────────────────────── */
+.card-3d {
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-style: preserve-3d;
+}
+.card-3d:hover {
+  transform: translateY(-6px) rotateX(3deg) rotateY(3deg);
+}
+
+/* ── Animated border gradient ────────────────────────────────────────────── */
+@keyframes border-glow {
+  0%, 100% { border-color: rgba(183, 110, 121, 0.3); }
+  50% { border-color: rgba(244, 225, 210, 0.5); }
+}
+.animate-border-glow { animation: border-glow 3s ease-in-out infinite; }
+
+/* ── Magnetic hover (for buttons) ────────────────────────────────────────── */
+.magnetic-btn {
+  transition: transform 0.1s ease-out;
+}
+
+/* ── Smooth scroll section dividers ──────────────────────────────────────── */
+.section-divider-top {
+  background: linear-gradient(to bottom, transparent, rgba(183, 110, 121, 0.03));
+}
+.section-divider-bottom {
+  background: linear-gradient(to top, transparent, rgba(244, 225, 210, 0.05));
+}
+
+/* ── Rich text selections ────────────────────────────────────────────────── */
+::selection {
+  background: rgba(183, 110, 121, 0.2);
+  color: #2C2C2C;
+}
+
+/* ── Custom scrollbar ────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #FAF7F2; }
+::-webkit-scrollbar-thumb {
+  background: rgba(183, 110, 121, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(183, 110, 121, 0.5); }
+
+/* ── Counter animation ───────────────────────────────────────────────────── */
+@keyframes count-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.count-animate {
+  animation: count-up 0.6s ease-out forwards;
+}
+
+/* ── Reduce motion support ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .card-3d:hover { transform: none; }
+  .reveal { opacity: 1; transform: none; }
+  .animate-morph { animation: none; border-radius: 50%; }
 }

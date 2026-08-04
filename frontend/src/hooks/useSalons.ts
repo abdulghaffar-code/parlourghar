@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { salonsApi } from "@/lib/api-client";
-import type { Salon, PaginatedResponse, SalonFilters } from "@/types";
+import type { Salon, Service, PaginatedResponse, SalonFilters } from "@/types";
 
 export function useFeaturedSalons() {
   return useQuery<Salon[]>({
@@ -37,7 +37,7 @@ export function useSalonBySlug(slug: string) {
 }
 
 export function useSalonServices(salonId: string) {
-  return useQuery({
+  return useQuery<Service[]>({
     queryKey: ["salon-services", salonId],
     queryFn: async () => {
       const { data } = await salonsApi.services(salonId);

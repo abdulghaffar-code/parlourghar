@@ -3,19 +3,10 @@ import { z } from "zod";
 export const basicInfoSchema = z.object({
   name: z.string().min(3, "Salon name must be at least 3 characters"),
   area: z.string().min(1, "Please select an area"),
-  ownerName: z.string().min(3, "Owner name required (must match CNIC)"),
+  ownerName: z.string().min(3, "Owner name is required"),
   address: z.string().min(10, "Please provide a complete street address"),
   whatsapp: z.string().regex(/^\+92[0-9]{10}$/, "Format: +923XXXXXXXXX"),
   contactEmail: z.string().email("Valid email required"),
-});
-
-export const verificationSchema = z.object({
-  cnicNumber: z
-    .string()
-    .regex(/^\d{5}-\d{7}-\d{1}$/, "CNIC format: 42101-1234567-1"),
-  cnicFrontUrl: z.string().min(1, "CNIC front image required"),
-  cnicBackUrl: z.string().min(1, "CNIC back image required"),
-  ntnCertUrl: z.string().optional(),
 });
 
 export const portfolioSchema = z.object({
@@ -48,6 +39,5 @@ export const workingHoursSchema = z.object({
 });
 
 export type BasicInfoForm = z.infer<typeof basicInfoSchema>;
-export type VerificationForm = z.infer<typeof verificationSchema>;
 export type PortfolioForm = z.infer<typeof portfolioSchema>;
 export type WorkingHoursForm = z.infer<typeof workingHoursSchema>;

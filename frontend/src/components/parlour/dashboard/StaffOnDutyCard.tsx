@@ -1,4 +1,5 @@
 import { cn, getInitials } from "@/lib/utils";
+import Image from "next/image";
 import type { Staff } from "@/types/parlour";
 
 const STATUS_CONFIG = {
@@ -17,16 +18,17 @@ export function StaffOnDutyCard({ staff }: StaffOnDutyCardProps) {
   return (
     <div className="flex items-center gap-3 rounded-xl border bg-white p-4">
       {staff.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={staff.avatarUrl} alt={staff.name} className="h-10 w-10 rounded-full object-cover" />
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full">
+          <Image src={staff.avatarUrl} alt={staff.name} fill sizes="40px" className="object-cover" />
+        </div>
       ) : (
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-purple-100 text-xs font-bold text-brand-purple-700">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-purple-100 text-xs font-semibold text-brand-purple-700">
           {getInitials(staff.name)}
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-gray-900 truncate">{staff.name}</p>
-        <span className={cn("mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", cfg.color)}>
+        <p className="text-sm font-medium text-gray-900 truncate">{staff.name}</p>
+        <span className={cn("mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase", cfg.color)}>
           {cfg.label}
         </span>
       </div>

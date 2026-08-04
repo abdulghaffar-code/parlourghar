@@ -8,6 +8,8 @@ export const approvalsRouter = Router();
 approvalsRouter.use(requireAuth, requireRoles("ADMIN", "SUPER_ADMIN"));
 
 approvalsRouter.get("/", asyncHandler(async (_req, res) => res.json(await service.listPending())));
+// Must be registered before /:id so the literal "slug" segment is not swallowed.
+approvalsRouter.get("/slug/:slug", asyncHandler(async (req, res) => res.json(await service.getOneBySlug(req.params.slug))));
 approvalsRouter.get("/:id", asyncHandler(async (req, res) => res.json(await service.getOne(req.params.id))));
 approvalsRouter.patch(
   "/:id/approve",

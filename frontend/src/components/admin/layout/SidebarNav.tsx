@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
-  LayoutDashboard, Building2, Users, DollarSign,
-  FileText, CheckSquare, LogOut, Shield,
+  LayoutDashboard, Building2, Users, Star,
+  CheckSquare, LogOut, Shield, Menu, X, BellRing, UserCog, Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -13,26 +14,29 @@ const NAV = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Parlour Registry", href: "/admin/parlour-registry", icon: Building2 },
   { label: "Clients", href: "/admin/clients", icon: Users },
-  { label: "Financials", href: "/admin/financials", icon: DollarSign },
-  { label: "Audit Logs", href: "/admin/audit-logs", icon: FileText },
+  { label: "Reviews", href: "/admin/reviews", icon: Star },
   { label: "Parlour Approval", href: "/admin/parlour-approval", icon: CheckSquare },
+  { label: "Notifications", href: "/admin/notifications", icon: BellRing },
+  { label: "Profile", href: "/admin/profile", icon: UserCog },
+  { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
 export function SidebarNav() {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const handleLogout = useLogout();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  return (
-    <aside className="flex h-screen w-60 flex-col border-r bg-white">
+  const sidebarContent = (
+    <>
       {/* Logo */}
-      <div className="flex items-center gap-2.5 border-b px-6 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-purple-600">
+      <div className="flex items-center gap-2.5 border-b border-[#F4E1D2]/20 px-6 py-5">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B76E79] to-[#E88292]">
           <Shield className="h-4 w-4 text-white" />
         </div>
         <div>
-          <p className="text-sm font-extrabold text-gray-900 leading-tight">ParlourGhar</p>
-          <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">Control Room</p>
+          <p className="text-sm font-extrabold text-[#2C2C2C] leading-tight">ParlourGhar</p>
+          <p className="text-[10px] font-medium text-[#B76E79]/60 uppercase tracking-wider">Control Room</p>
         </div>
       </div>
 
@@ -44,14 +48,15 @@ export function SidebarNav() {
             <Link
               key={href}
               href={href}
+              onClick={() => setMobileOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 active
-                  ? "bg-brand-purple-50 text-brand-purple-700"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  ? "bg-[#B76E79] text-white shadow-sm shadow-[#B76E79]/20"
+                  : "text-[#2C2C2C]/60 hover:bg-[#B76E79]/5 hover:text-[#2C2C2C]"
               )}
             >
-              <Icon className={cn("h-4 w-4", active ? "text-brand-purple-600" : "text-gray-400")} />
+              <Icon className={cn("h-4 w-4", active ? "text-white" : "text-[#2C2C2C]/40")} />
               {label}
             </Link>
           );
@@ -59,14 +64,14 @@ export function SidebarNav() {
       </nav>
 
       {/* User footer */}
-      <div className="border-t px-4 py-4">
+      <div className="border-t border-[#F4E1D2]/20 px-4 py-4">
         <div className="flex items-center gap-3 mb-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-magenta-500 text-white text-xs font-bold">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white text-xs font-bold">
             {user?.name?.charAt(0) ?? "A"}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-800">{user?.name ?? "Admin"}</p>
-            <p className="truncate text-xs text-gray-400">{user?.role ?? "ADMIN"}</p>
+            <p className="truncate text-sm font-semibold text-[#2C2C2C]">{user?.name ?? "Admin"}</p>
+            <p className="truncate text-xs text-[#2C2C2C]/50">{user?.role ?? "ADMIN"}</p>
           </div>
         </div>
         <button
@@ -76,6 +81,43 @@ export function SidebarNav() {
           <LogOut className="h-4 w-4" /> Sign Out
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Mobile hamburger toggle */}
+      <button
+        onClick={() => setMobileOpen(true)}
+        className="fixed bottom-4 left-4 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-xl lg:hidden"
+        aria-label="Open navigation menu"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
+      {/* Mobile overlay sidebar */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative flex h-full w-72 flex-col bg-white shadow-xl animate-in slide-in-from-left">
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="absolute right-3 top-4 rounded-full p-1 text-gray-400 hover:bg-gray-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex lg:flex-col w-60 border-r border-[#F4E1D2]/20 bg-white">
+        {sidebarContent}
+      </aside>
+    </>
   );
 }

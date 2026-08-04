@@ -49,6 +49,6 @@ export const useBookingStore = create<BookingStore>()(
 
       total: () => get().subtotal() + get().serviceFee(),
     }),
-    { name: "parlourghar-booking-cart" }
+    { name: "parlourghar-booking-cart", skipHydration: true }
   )
 );

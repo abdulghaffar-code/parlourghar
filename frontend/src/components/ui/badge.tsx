@@ -9,7 +9,7 @@ const badgeVariants = cva(
         default: "bg-brand-purple-100 text-brand-purple-700",
         confirmed: "bg-green-100 text-green-700",
         pending: "bg-amber-100 text-amber-700",
-        completed: "bg-blue-100 text-blue-700",
+        completed: "bg-pink-100 text-pink-700",
         cancelled: "bg-red-100 text-red-600",
         outline: "border border-current bg-transparent",
         active: "bg-green-100 text-green-700",

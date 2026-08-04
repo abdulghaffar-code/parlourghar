@@ -1,24 +1,20 @@
 "use client";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, LocateFixed, Building2, MapPin, Phone, Sparkles, KeyRound, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Building2, MapPin, Phone, Sparkles, KeyRound, Eye, EyeOff } from "lucide-react";
 import { basicInfoSchema, type BasicInfoForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep1 } from "@/hooks/useOnboardingWizard";
 import { useOnboardingStore } from "@/store/onboardingStore";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
+import { useToastStore } from "@/store/toastStore";
 import { authApi } from "@/lib/api-client";
+import { LocationPicker, type LocationValue } from "@/components/shared/LocationPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-
-const KARACHI_AREAS = [
-  "Clifton", "DHA Phase 1-4", "DHA Phase 5-6", "Gulshan-e-Iqbal", "Gulistan-e-Jauhar",
-  "North Nazimabad", "Federal B Area", "Nazimabad", "Saddar", "PECHS", "Bahadurabad",
-  "Malir", "Korangi", "Landhi", "North Karachi",
-];
 
 /** Section header used across the field groups below. */
 function SectionHeading({ icon: Icon, title, subtitle }: { icon: typeof Building2; title: string; subtitle: string }) {
@@ -36,63 +32,87 @@ function SectionHeading({ icon: Icon, title, subtitle }: { icon: typeof Building
 }
 
 export default function BasicInfoPage() {
-  const { basicInfo } = useOnboardingStore();
+  const router = useRouter();
+  const { basicInfo, setBasicInfo } = useOnboardingStore();
   const step1 = useOnboardingStep1();
   const hydrated = useHydration();
   const { isAuthenticated, setAuth } = useAuthStore();
+  const pushToast = useToastStore((s) => s.push);
   // Before hydration we don't yet know if there's a session, so default to
   // "anonymous" (the more common case for this page) to avoid a field flash.
   const isAnonymous = !hydrated || !isAuthenticated;
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<BasicInfoForm>({
+  const { register, handleSubmit, watch, setValue, reset, formState: { errors, isDirty } } = useForm<BasicInfoForm>({
     resolver: zodResolver(basicInfoSchema),
     defaultValues: basicInfo,
   });
 
-  // Location input mode: pick from list / type custom / auto-detect
-  const [locMode, setLocMode] = useState<"select" | "custom">("select");
-  const [locating, setLocating] = useState(false);
-  const [locError, setLocError] = useState("");
-  const area = watch("area") ?? "";
+  // Standardized location picker (GPS detect / area dropdown / custom entry +
+  // live mini-map preview), mirroring the client signup flow.
+  const [location, setLocation] = useState<LocationValue>(
+    basicInfo.area ? { label: basicInfo.area } : { label: "" }
+  );
 
   // Account creation — only collected here, on Step 1, for a brand-new owner.
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [accountError, setAccountError] = useState("");
   const [creatingAccount, setCreatingAccount] = useState(false);
 
-  function detectCurrentLocation() {
-    if (!navigator.geolocation) {
-      setLocError("Location isn't supported on this browser.");
-      return;
+  // Restore any saved draft once the persisted store has rehydrated — and
+  // again when the DB sync (OnboardingShell) fills fields on a fresh browser.
+  // Never clobber what the user has already typed.
+  useEffect(() => {
+    if (!hydrated || isDirty) return;
+    if (basicInfo.name || basicInfo.contactEmail || basicInfo.area) {
+      reset({
+        name: basicInfo.name,
+        area: basicInfo.area,
+        ownerName: basicInfo.ownerName,
+        address: basicInfo.address,
+        whatsapp: basicInfo.whatsapp,
+        contactEmail: basicInfo.contactEmail,
+      });
+      setLocation({ label: basicInfo.area });
     }
-    setLocating(true);
-    setLocError("");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setValue("area", `Current Location (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`, { shouldValidate: true });
-        setLocMode("select");
-        setLocating(false);
-      },
-      () => {
-        setLocating(false);
-        setLocError("Couldn't access your location. Please allow access.");
-      }
-    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isDirty, basicInfo]);
+
+  // "Save Progress" (top bar) → persist the live form into the persisted store.
+  useEffect(() => {
+    function handleSaveProgress() {
+      const v = watch();
+      setBasicInfo({
+        name: v.name,
+        area: v.area,
+        ownerName: v.ownerName,
+        address: v.address,
+        whatsapp: v.whatsapp,
+        contactEmail: v.contactEmail,
+      });
+      pushToast({
+        variant: "success",
+        title: "Progress saved",
+        description: "You can safely continue later — nothing is lost.",
+      });
+    }
+    window.addEventListener("pg:save-progress", handleSaveProgress);
+    return () => window.removeEventListener("pg:save-progress", handleSaveProgress);
+  }, [watch, setBasicInfo, pushToast]);
+
+  function handleLocationChange(value: LocationValue) {
+    setLocation(value);
+    setValue("area", value.label, { shouldValidate: true });
   }
 
   async function onSubmit(data: BasicInfoForm) {
-    setAccountError("");
-
     if (isAnonymous) {
       if (password.length < 8) {
-        setAccountError("Password must be at least 8 characters.");
+        pushToast({ variant: "error", title: "Password too short", description: "Password must be at least 8 characters." });
         return;
       }
       if (password !== confirmPassword) {
-        setAccountError("Passwords do not match.");
+        pushToast({ variant: "error", title: "Passwords do not match", description: "Please re-enter the same password in both fields." });
         return;
       }
 
@@ -106,9 +126,31 @@ export default function BasicInfoPage() {
           password,
           role: "SALON_OWNER",
         });
-        setAuth(authData.user, authData.tokens.accessToken, authData.tokens.refreshToken);
+
+        // Email verification is required before the account can log in. Persist
+        // the wizard form so it survives the OTP round-trip, then redirect.
+        if (authData.requiresVerification) {
+          setBasicInfo({
+            name: data.name,
+            area: data.area,
+            ownerName: data.ownerName,
+            address: data.address,
+            whatsapp: data.whatsapp,
+            contactEmail: data.contactEmail,
+          });
+          setCreatingAccount(false);
+          const next = "/parlour/onboarding/basic-info";
+          router.push(`/verify-email?email=${encodeURIComponent(data.contactEmail)}&next=${encodeURIComponent(next)}`);
+          return;
+        }
+
+        setAuth(authData.user);
       } catch (err: any) {
-        setAccountError(err?.response?.data?.message ?? "Could not create your account. Please try again.");
+        pushToast({
+          variant: "error",
+          title: "Couldn't create account",
+          description: err?.response?.data?.message ?? "Please check your details and try again.",
+        });
         setCreatingAccount(false);
         return;
       }
@@ -118,6 +160,20 @@ export default function BasicInfoPage() {
     step1.mutate(data);
   }
 
+  function onInvalid(errs: FieldErrors<BasicInfoForm>) {
+    const messages = Object.values(errs)
+      .map((e) => e?.message)
+      .filter(Boolean) as string[];
+    // Surface every exact validation error as a clear toast.
+    if (messages.length) {
+      pushToast({
+        variant: "error",
+        title: "Please fix the following",
+        description: messages.slice(0, 3).join(" • "),
+      });
+    }
+  }
+
   const submitting = creatingAccount || step1.isPending;
 
   return (
@@ -125,7 +181,7 @@ export default function BasicInfoPage() {
       {/* Intro banner */}
       <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 px-8 py-7">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
-          <Sparkles className="h-3 w-3" /> Step 1 of 4
+          <Sparkles className="h-3 w-3" /> Step 1 of 3
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-white">
           {isAnonymous ? "Register Your Parlour" : "Tell Us About Your Salon"}
@@ -137,10 +193,10 @@ export default function BasicInfoPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {(step1.isError || accountError) && (
+      <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
+        {step1.isError && (
           <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-            {accountError || "Failed to save. Please try again."}
+            Failed to save. Please try again.
           </div>
         )}
 
@@ -155,8 +211,8 @@ export default function BasicInfoPage() {
             </div>
             <div>
               <Label>Business Owner Full Name</Label>
-              <Input {...register("ownerName")} placeholder="Enter name as per CNIC" className="mt-1.5" />
-              <p className="mt-1 text-xs text-gray-400">Must match government-issued identification.</p>
+              <Input {...register("ownerName")} placeholder="e.g. Ayesha Khan" className="mt-1.5" />
+              <p className="mt-1 text-xs text-gray-400">Full legal name of the salon owner.</p>
               {errors.ownerName && <p className="mt-1 text-xs text-red-500">{errors.ownerName.message}</p>}
             </div>
           </div>
@@ -164,65 +220,13 @@ export default function BasicInfoPage() {
 
         {/* Location */}
         <div className="rounded-2xl border bg-white p-6 shadow-sm">
-          <SectionHeading icon={MapPin} title="Location" subtitle="Where clients will find and visit you" />
+          <SectionHeading icon={MapPin} title="Physical Location" subtitle="Where clients will find and visit you" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <div className="flex items-center justify-between">
-                <Label>Area Selector (Karachi Region)</Label>
-                <button
-                  type="button"
-                  onClick={detectCurrentLocation}
-                  disabled={locating}
-                  aria-label="Use my current location"
-                  title="Use my current location"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-brand-purple-600 transition-colors hover:bg-brand-purple-50 disabled:opacity-60"
-                >
-                  <LocateFixed className={cn("h-4 w-4", locating && "animate-pulse")} />
-                </button>
+              <Label>Area Selector (Karachi Region)</Label>
+              <div className="mt-1.5">
+                <LocationPicker value={location} onChange={handleLocationChange} placeholder="Select your area or add a custom location" />
               </div>
-
-              {/* Keep RHF registered but hidden; the controls below drive its value */}
-              <input type="hidden" {...register("area")} />
-
-              {locMode === "custom" ? (
-                <div className="mt-1.5 flex items-center gap-2">
-                  <input
-                    value={area}
-                    onChange={(e) => setValue("area", e.target.value, { shouldValidate: true })}
-                    placeholder="Type your area or address"
-                    autoFocus
-                    className="flex h-10 w-full min-w-0 flex-1 rounded-xl border border-input bg-white px-4 py-2 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setLocMode("select")}
-                    className="shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold text-gray-500 hover:bg-gray-50"
-                  >
-                    List
-                  </button>
-                </div>
-              ) : (
-                <select
-                  value={KARACHI_AREAS.includes(area) ? area : ""}
-                  onChange={(e) => {
-                    if (e.target.value === "__custom__") {
-                      setValue("area", "", { shouldValidate: false });
-                      setLocMode("custom");
-                    } else {
-                      setValue("area", e.target.value, { shouldValidate: true });
-                    }
-                  }}
-                  className="mt-1.5 flex h-10 w-full rounded-xl border border-input bg-white px-4 py-2 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
-                >
-                  <option value="">
-                    {area && !KARACHI_AREAS.includes(area) ? area : "Select Area"}
-                  </option>
-                  <option value="__custom__">✏️ Enter a custom location…</option>
-                  {KARACHI_AREAS.map((a) => <option key={a}>{a}</option>)}
-                </select>
-              )}
-
-              {locError && <p className="mt-1 text-xs text-red-500">{locError}</p>}
               {errors.area && <p className="mt-1 text-xs text-red-500">{errors.area.message}</p>}
             </div>
 
@@ -230,7 +234,7 @@ export default function BasicInfoPage() {
               <Label>Physical Street Address</Label>
               <textarea
                 {...register("address")}
-                rows={3}
+                rows={6}
                 placeholder="e.g. Plot 12C, Lane 4, Zamzama Commercial Area..."
                 className="mt-1.5 w-full resize-none rounded-xl border border-input bg-white px-4 py-3 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
               />
@@ -251,6 +255,7 @@ export default function BasicInfoPage() {
             <div>
               <Label>Primary Contact Email Address</Label>
               <Input {...register("contactEmail")} type="email" placeholder="salon.owner@example.com" className="mt-1.5" />
+              <p className="mt-1 text-xs text-gray-400">A real verification code will be emailed to this address.</p>
               {errors.contactEmail && <p className="mt-1 text-xs text-red-500">{errors.contactEmail.message}</p>}
             </div>
           </div>
@@ -295,7 +300,18 @@ export default function BasicInfoPage() {
                     placeholder="••••••••"
                     className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="shrink-0 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
+                {confirmPassword && password !== confirmPassword && (
+                  <p className="mt-1 text-xs text-red-500">Passwords do not match.</p>
+                )}
               </div>
             </div>
           </div>
@@ -303,7 +319,7 @@ export default function BasicInfoPage() {
 
         <div className="flex justify-end pt-1">
           <Button type="submit" variant="magenta" size="lg" disabled={submitting} className="gap-2">
-            {submitting ? (creatingAccount ? "Creating your account…" : "Saving…") : "Continue to Verification"}
+            {submitting ? (creatingAccount ? "Creating your account…" : "Saving…") : "Continue to Portfolio"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>

@@ -1,5 +1,5 @@
 "use client";
-import { BarChart2, Building2, Clock, Users } from "lucide-react";
+import { CalendarCheck, Building2, Clock, Users } from "lucide-react";
 import { StatCard } from "@/components/admin/dashboard/StatCard";
 import { BookingVelocityChart } from "@/components/admin/dashboard/BookingVelocityChart";
 import { TopLocationsCard } from "@/components/admin/dashboard/TopLocationsCard";
@@ -27,10 +27,10 @@ export default function DashboardPage() {
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
-          title="Platform Gross Volume"
-          value={`PKR ${(s.grossVolume ?? 0).toLocaleString()}`}
-          subtitle="All-time bookings revenue"
-          icon={BarChart2}
+          title="Total Bookings"
+          value={s.totalBookings ?? 0}
+          subtitle="All-time platform bookings"
+          icon={CalendarCheck}
           iconColor="text-brand-purple-600"
           iconBg="bg-brand-purple-50"
         />
@@ -57,8 +57,8 @@ export default function DashboardPage() {
           value={s.activeUsers ?? 0}
           subtitle="Registered clients"
           icon={Users}
-          iconColor="text-blue-600"
-          iconBg="bg-blue-50"
+          iconColor="text-pink-600"
+          iconBg="bg-pink-50"
         />
       </div>
 

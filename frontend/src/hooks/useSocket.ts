@@ -27,19 +27,18 @@ interface SalonStatusPayload {
  * ensure each user only receives events meant for them.
  */
 export function useSocket() {
-  const accessToken = useAuthStore((s) => s.accessToken);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const qc = useQueryClient();
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !accessToken) {
+    if (!isAuthenticated) {
       disconnectSocket();
       setConnected(false);
       return;
     }
 
-    const socket = getSocket(accessToken);
+    const socket = getSocket();
 
     const onConnect = () => setConnected(true);
     const onDisconnect = () => setConnected(false);
@@ -117,7 +116,7 @@ export function useSocket() {
       socket.off("booking:cancelled", onBookingCancelled);
       socket.off("salon:status", onSalonStatus);
     };
-  }, [accessToken, isAuthenticated, qc]);
+  }, [isAuthenticated, qc]);
 
   return { connected };
 }

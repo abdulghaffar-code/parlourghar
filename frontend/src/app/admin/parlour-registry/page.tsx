@@ -1,17 +1,18 @@
 "use client";
 import { useState } from "react";
-import { Building2, TrendingUp, AlertTriangle, Plus, Search } from "lucide-react";
+import { Building2, CalendarDays, AlertTriangle, Search } from "lucide-react";
 import { MerchantTable } from "@/components/admin/parlour-registry/MerchantTable";
+import { ParlourDetailDrawer } from "@/components/admin/parlour-registry/ParlourDetailDrawer";
 import { StatCard } from "@/components/admin/dashboard/StatCard";
 import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMerchants } from "@/hooks/useMerchants";
 
 export default function ParlourRegistryPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data, isLoading } = useMerchants({ search: search || undefined, status: statusFilter || undefined });
 
   if (isLoading) return <PageSpinner />;
@@ -21,19 +22,14 @@ export default function ParlourRegistryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">Parlour Registry</h1>
-          <p className="text-sm text-gray-500">Merchant Master Registry — Manage all active parlours</p>
-        </div>
-        <Button variant="magenta" size="sm" className="gap-2">
-          <Plus className="h-4 w-4" /> Add New Merchant
-        </Button>
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Parlour Registry</h1>
+        <p className="text-sm text-gray-500">Merchant Master Registry — Manage all active parlours</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard title="Total Active Parlours" value={stats.active ?? 0} icon={Building2} iconColor="text-emerald-600" iconBg="bg-emerald-50" />
-        <StatCard title="Combined Monthly Volume" value={`PKR ${(stats.monthlyVolume ?? 0).toLocaleString()}`} icon={TrendingUp} iconColor="text-brand-purple-600" iconBg="bg-brand-purple-50" />
+        <StatCard title="Bookings This Month" value={stats.monthBookings ?? 0} icon={CalendarDays} iconColor="text-brand-purple-600" iconBg="bg-brand-purple-50" />
         <StatCard title="Suspended / Flagged" value={stats.suspendedFlagged ?? 0} icon={AlertTriangle} iconColor="text-red-600" iconBg="bg-red-50" />
       </div>
 
@@ -61,7 +57,11 @@ export default function ParlourRegistryPage() {
 
       {salons.length === 0
         ? <EmptyState title="No parlours found" description="Adjust your search or filters." />
-        : <MerchantTable salons={salons} />}
+        : <MerchantTable salons={salons} onView={setSelectedId} />}
+
+      {selectedId && (
+        <ParlourDetailDrawer salonId={selectedId} onClose={() => setSelectedId(null)} />
+      )}
     </div>
   );
 }

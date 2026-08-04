@@ -6,16 +6,24 @@ import { useOnboardingStore } from "@/store/onboardingStore";
 
 const STEPS = [
   "/parlour/onboarding/basic-info",
-  "/parlour/onboarding/verification",
   "/parlour/onboarding/portfolio",
   "/parlour/onboarding/working-hours",
 ];
 
-export function useOnboardingProgress() {
+/**
+ * Fetches the owner's saved onboarding draft from the DB. Gated with `enabled`
+ * because the endpoint requires a SALON_OWNER session — firing it anonymously
+ * would 401 and bounce the user to /login.
+ */
+export function useOnboardingProgress(enabled = true) {
   return useQuery({
     queryKey: ["onboarding-progress"],
     queryFn: () => onboardingApi.getProgress().then((r) => r.data),
     retry: false,
+    enabled,
+    // Background draft sync — the wizard works fine without it, so don't
+    // surface a "Couldn't load data" toast if the fetch hiccups.
+    meta: { silent: true },
   });
 }
 
@@ -30,7 +38,7 @@ export function useOnboardingStep1() {
       setSalonId(data.id);
       setCurrentStep(2);
       qc.invalidateQueries({ queryKey: ["onboarding-progress"] });
-      router.push(STEPS[1]);
+      setTimeout(() => router.push(STEPS[1]), 50);
     },
   });
 }
@@ -45,7 +53,7 @@ export function useOnboardingStep2() {
     onSuccess: () => {
       setCurrentStep(3);
       qc.invalidateQueries({ queryKey: ["onboarding-progress"] });
-      router.push(STEPS[2]);
+      setTimeout(() => router.push(STEPS[2]), 50);
     },
   });
 }
@@ -53,27 +61,12 @@ export function useOnboardingStep2() {
 export function useOnboardingStep3() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { setCurrentStep } = useOnboardingStore();
 
   return useMutation({
     mutationFn: (data: unknown) => onboardingApi.saveStep3(data).then((r) => r.data),
     onSuccess: () => {
-      setCurrentStep(4);
       qc.invalidateQueries({ queryKey: ["onboarding-progress"] });
-      router.push(STEPS[3]);
-    },
-  });
-}
-
-export function useOnboardingStep4() {
-  const router = useRouter();
-  const qc = useQueryClient();
-
-  return useMutation({
-    mutationFn: (data: unknown) => onboardingApi.saveStep4(data).then((r) => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["onboarding-progress"] });
-      router.push("/parlour/onboarding/submitted");
+      setTimeout(() => router.push("/parlour/onboarding/submitted"), 50);
     },
   });
 }

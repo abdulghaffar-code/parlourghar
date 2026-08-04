@@ -2,11 +2,18 @@ import { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma";
 import { ForbiddenError, UnauthorizedError } from "../common/app-error";
+import { ACCESS_COOKIE, getCookie } from "../lib/cookies";
 
 export const requireAuth: RequestHandler = async (req, res, next) => {
   try {
+    // The access token now primarily rides in the httpOnly pg_access_token
+    // cookie (browser sends it automatically). The Authorization header is
+    // still honoured for non-browser / legacy clients.
     const header = req.headers.authorization;
-    const token = header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
+    const token =
+      header?.startsWith("Bearer ")
+        ? header.slice("Bearer ".length)
+        : getCookie(req, ACCESS_COOKIE);
     if (!token) throw new UnauthorizedError();
 
     const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET ?? "fallback_secret") as {
