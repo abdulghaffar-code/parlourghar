@@ -7,6 +7,7 @@ import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Store, Sparkles } fro
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -126,6 +127,17 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
+
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-gray-200" />
+              <span className="text-xs font-medium text-gray-400">OR</span>
+              <div className="h-px flex-1 bg-gray-200" />
+            </div>
+
+            <GoogleSignInButton
+              onSuccess={(user) => router.push(resolveDestination(user, redirectTo))}
+              onError={setError}
+            />
 
             <p className="mt-6 text-center text-sm text-gray-500">
               Don&apos;t have an account?{" "}

@@ -1,13 +1,8 @@
-import multer, { diskStorage } from "multer";
-import { extname, join } from "path";
+import multer, { memoryStorage } from "multer";
 
+// Buffers stay in memory just long enough to hand off to Cloudinary (or the
+// local-disk dev fallback) — see lib/cloudinary.ts. No temp files on disk.
 export const upload = multer({
-  storage: diskStorage({
-    destination: join(process.cwd(), "uploads"),
-    filename: (_req, file, cb) => {
-      const unique = Date.now() + "-" + Math.round(Math.random() * 1e9);
-      cb(null, `${unique}${extname(file.originalname)}`);
-    },
-  }),
+  storage: memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
 });

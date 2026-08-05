@@ -4,7 +4,6 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "via.placeholder.com" },
       { protocol: "http", hostname: "localhost" },
     ],
   },
@@ -22,6 +21,12 @@ const nextConfig: NextConfig = {
     }
     return config;
   },
+
+  // Silence Turbopack warning when custom webpack config is present
+  turbopack: {},
+
+  // Allow testing from local network IP
+  allowedDevOrigins: ["192.168.81.2"],
 
   // Speed up dev compilation by limiting what gets parsed
   serverExternalPackages: ["sharp", "three"],

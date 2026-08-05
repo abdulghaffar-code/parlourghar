@@ -1,6 +1,15 @@
 import { io, type Socket } from "socket.io-client";
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
+// Keep in sync with api-client.ts's resolveApiUrl(): the socket handshake
+// auths off the same httpOnly cookie, so it needs the same same-site host
+// (whatever the page was actually loaded from) or the cookie won't attach.
+function resolveSocketUrl(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window !== "undefined") return `http://${window.location.hostname}:3004`;
+  return "http://localhost:3004";
+}
+
+const SOCKET_URL = resolveSocketUrl();
 
 let socket: Socket | null = null;
 

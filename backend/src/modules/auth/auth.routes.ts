@@ -27,6 +27,15 @@ authRouter.post(
 );
 
 authRouter.post(
+  "/google",
+  asyncHandler(async (req, res) => {
+    const result = await authService.googleLogin(req.body?.idToken);
+    setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+    res.json(result);
+  })
+);
+
+authRouter.post(
   "/verify-otp",
   validate(verifyOtpSchema),
   asyncHandler(async (req, res) => {

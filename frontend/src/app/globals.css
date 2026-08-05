@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
 
 /* Hide browsers' built-in password reveal / clear buttons (Edge, IE) */
 input[type="password"]::-ms-reveal,

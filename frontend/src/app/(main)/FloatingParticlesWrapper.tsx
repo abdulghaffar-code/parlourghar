@@ -1,6 +1,11 @@
 "use client";
 
-import { FloatingParticles } from "@/components/three/FloatingParticles";
+import dynamic from "next/dynamic";
+
+const FloatingParticles = dynamic(
+  () => import("@/components/three/FloatingParticles").then((mod) => mod.FloatingParticles),
+  { ssr: false }
+);
 
 export function FloatingParticlesWrapper() {
   return (

@@ -16,7 +16,7 @@ interface FloatingParticlesProps {
  * so it never interferes with UI interactions.
  */
 export function FloatingParticles({
-  count = 80,
+  count = 30, // Reduced from 80 to 30 for better performance
   color1 = "#14B8A6",
   color2 = "#B76E79",
   speed = 0.3,
@@ -69,8 +69,36 @@ export function FloatingParticles({
       hue: Math.random(), // 0 = color1, 1 = color2
     }));
 
+    let isVisible = true;
+    let isActiveTab = true;
+
+    const handleVisibilityChange = () => {
+      isActiveTab = !document.hidden;
+      if (isActiveTab && isVisible) {
+        if (!animId) draw();
+      } else {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0].isIntersecting;
+        if (isVisible && isActiveTab) {
+          if (!animId) draw();
+        } else {
+          cancelAnimationFrame(animId);
+          animId = 0;
+        }
+      },
+      { threshold: 0 }
+    );
+    observer.observe(canvas);
+
     const draw = () => {
-      if (!canvas) return;
+      if (!canvas || !isVisible || !isActiveTab) return;
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
@@ -126,6 +154,8 @@ export function FloatingParticles({
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", handleMouse);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      observer.disconnect();
     };
   }, [count, color1, color2, speed]);
 

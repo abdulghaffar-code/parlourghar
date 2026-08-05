@@ -12,20 +12,30 @@ export async function getStats() {
 }
 
 export async function getWeeklyVelocity() {
-  const ranges = Array.from({ length: 7 }, (_, idx) => {
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - 6);
+  startDate.setHours(0, 0, 0, 0);
+
+  const rawCounts = await prisma.$queryRaw<{ date: string; count: number }[]>`
+    SELECT DATE("createdAt")::text AS date, CAST(COUNT(*) AS INTEGER) as count
+    FROM "bookings"
+    WHERE "createdAt" >= ${startDate}
+    GROUP BY DATE("createdAt")
+  `;
+
+  const countsMap = new Map<string, number>();
+  rawCounts.forEach(r => countsMap.set(r.date, r.count));
+
+  return Array.from({ length: 7 }, (_, idx) => {
     const i = 6 - idx;
     const date = new Date();
     date.setDate(date.getDate() - i);
-    const start = new Date(date.setHours(0, 0, 0, 0));
-    const end = new Date(new Date(start).setHours(23, 59, 59, 999));
-    return { day: start.toLocaleDateString("en-US", { weekday: "short" }), start, end };
+    const dateStr = date.toISOString().split('T')[0];
+    return {
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      bookings: countsMap.get(dateStr) || 0,
+    };
   });
-
-  const counts = await Promise.all(
-    ranges.map(({ start, end }) => prisma.booking.count({ where: { createdAt: { gte: start, lte: end } } }))
-  );
-
-  return ranges.map(({ day }, idx) => ({ day, bookings: counts[idx] }));
 }
 
 export async function getTopLocations() {

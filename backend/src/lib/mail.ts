@@ -1,29 +1,36 @@
 /**
- * Transactional email service (Nodemailer + SMTP).
+ * Transactional email service.
  *
- * OTP verification runs strictly over real email: if SMTP is configured,
- * codes are delivered via Nodemailer. There is no hardcoded/demo OTP
- * returned to clients — the recipient must check their actual inbox.
+ * Provider order: Resend (primary) → Nodemailer SMTP (fallback, if
+ * configured) → dev console-log (last resort, dev only). There is no
+ * hardcoded/demo OTP returned to clients — the recipient must check their
+ * actual inbox (or, in dev without any provider configured, the server
+ * console).
  *
- * Dev convenience: When SMTP isn't fully configured and
+ * Dev convenience: When no provider is configured/working and
  * EMAIL_DEV_FALLBACK=true (with NODE_ENV not "production"), the OTP is
  * logged to the server console instead of throwing, so the auth flow still
  * works in development. In production the send failure always surfaces as
  * an error, and the OTP is never logged.
  *
  * Environment variables:
- *   SMTP_HOST       — e.g. smtp.gmail.com
- *   SMTP_PORT       — e.g. 587 (TLS) or 465 (SSL)
- *   SMTP_SECURE     — "true" for port 465, "false" for STARTTLS on 587
- *   SMTP_USER       — SMTP login username
- *   SMTP_PASS       — SMTP login password or app-specific password
+ *   RESEND_API_KEY  — from resend.com/api-keys (primary provider)
+ *   SMTP_HOST/PORT/SECURE/USER/PASS — fallback provider (Nodemailer)
  *   EMAIL_FROM      — sender address, e.g. "ParlourGhar <noreply@parlourghar.com>"
- *
- * Backwards-compatible: If RESEND_API_KEY is set and SMTP_HOST is not,
- * falls back to the Resend REST API so existing deployments aren't broken.
  */
 
 import { createTransport, type Transporter } from "nodemailer";
+import { Resend } from "resend";
+
+let _resend: Resend | null = null;
+
+function getResend(): Resend | null {
+  if (_resend) return _resend;
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+  _resend = new Resend(apiKey);
+  return _resend;
+}
 
 let _transporter: Transporter | null = null;
 
@@ -99,128 +106,85 @@ function otpHtml(otp: string): string {
 }
 
 /**
- * Sends a 6-digit OTP to the recipient's email via Nodemailer SMTP.
- * Falls back to the legacy Resend REST API if SMTP is not configured.
- * Throws on failure so the auth flow can surface a meaningful error.
+ * Delivers one email: Resend first, then SMTP, then (dev only) a console
+ * log. `required` controls what happens when every provider fails/is
+ * unconfigured: OTP delivery must throw (the caller needs to know delivery
+ * failed); best-effort transactional mail (e.g. approval notices) just logs
+ * and returns so a notification hiccup never breaks the calling request.
  */
-export async function sendOtpEmail(to: string, otp: string): Promise<void> {
-  const subject = "Your ParlourGhar verification code";
+async function deliverEmail(
+  to: string,
+  subject: string,
+  html: string,
+  opts: { required: boolean; logLabel: string; devFallbackOtp?: string }
+): Promise<void> {
   const from = normalizeFrom();
+  const { required, logLabel, devFallbackOtp } = opts;
+  const isDevFallback = process.env.EMAIL_DEV_FALLBACK === "true" && process.env.NODE_ENV !== "production";
 
-  // Try Nodemailer SMTP first
-  const transporter = getTransporter();
-  if (transporter) {
-    try {
-      await transporter.sendMail({
-        from,
-        to,
-        subject,
-        html: otpHtml(otp),
-      });
-      console.log(`[EMAIL] OTP sent via SMTP to ${to}`);
-      return;
-    } catch (err: any) {
-      console.error(`[EMAIL] SMTP failed for ${to}:`, err?.message ?? err);
-
-      const isDevFallback =
-        process.env.EMAIL_DEV_FALLBACK === "true" && process.env.NODE_ENV !== "production";
-      if (isDevFallback) {
-        console.warn(
-          `[EMAIL] DEV FALLBACK — OTP for ${to} (logged instead of emailed; never happens in production): ${otp}`
-        );
-        return;
-      }
-
-      throw new Error("Could not send the verification email via SMTP. Please try again.");
-    }
-  }
-
-  // Fallback to Resend REST API (legacy)
-  const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey) {
-    console.warn(`[EMAIL] Neither SMTP nor RESEND_API_KEY configured — cannot email OTP to ${to}`);
-
-    const isDevFallback =
-      process.env.EMAIL_DEV_FALLBACK === "true" && process.env.NODE_ENV !== "production";
+  const fail = (reason: string): void => {
     if (isDevFallback) {
       console.warn(
-        `[EMAIL] DEV FALLBACK — OTP for ${to} (logged instead of emailed; never happens in production): ${otp}`
+        devFallbackOtp
+          ? `[EMAIL] DEV FALLBACK — OTP for ${to} (logged instead of emailed; never happens in production): ${devFallbackOtp}`
+          : `[EMAIL] DEV FALLBACK — ${logLabel} to ${to} not sent (${reason}); continuing anyway (dev only).`
       );
       return;
     }
+    if (required) throw new Error(`Could not send the ${logLabel.toLowerCase()}. Please try again.`);
+    console.warn(`[EMAIL] ${logLabel} to ${to} not sent: ${reason}`);
+  };
 
-    throw new Error("Email service is not configured. Please set SMTP or RESEND_API_KEY.");
-  }
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${resendKey}`,
-    },
-    body: JSON.stringify({ from, to, subject, html: otpHtml(otp) }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text();
-    console.error(`[EMAIL] Resend failed for ${to}:`, body);
-
-    const isDevFallback =
-      process.env.EMAIL_DEV_FALLBACK === "true" && process.env.NODE_ENV !== "production";
-    const isRecipientRestriction =
-      response.status === 403 && body.includes("validation_error");
-    if (isDevFallback && isRecipientRestriction) {
-      console.warn(
-        `[EMAIL] DEV FALLBACK — OTP for ${to} (logged instead of emailed; never happens in production): ${otp}`
-      );
+  // 1) Resend — primary provider.
+  const resend = getResend();
+  if (resend) {
+    try {
+      const { error } = await resend.emails.send({ from, to, subject, html });
+      if (error) throw new Error(error.message);
+      console.log(`[EMAIL] ${logLabel} sent via Resend to ${to}`);
       return;
+    } catch (err: any) {
+      console.error(`[EMAIL] Resend failed for ${to}:`, err?.message ?? err);
+      // fall through to SMTP
     }
-
-    throw new Error("Could not send the verification email. Please try again.");
   }
 
-  console.log(`[EMAIL] OTP sent via Resend to ${to}`);
-}
-
-/**
- * Generic transactional email sender for non-OTP messages (approval notices,
- * booking confirmations, etc.).
- */
-export async function sendTransactionalEmail(to: string, subject: string, html: string): Promise<void> {
-  const from = normalizeFrom();
-
+  // 2) Nodemailer SMTP — fallback.
   const transporter = getTransporter();
   if (transporter) {
     try {
       await transporter.sendMail({ from, to, subject, html });
-      console.log(`[EMAIL] Transactional email sent via SMTP to ${to}`);
+      console.log(`[EMAIL] ${logLabel} sent via SMTP to ${to}`);
       return;
     } catch (err: any) {
-      console.error(`[EMAIL] SMTP failed for transactional email to ${to}:`, err?.message ?? err);
-      throw new Error("Could not send email. Please try again.");
+      console.error(`[EMAIL] SMTP failed for ${to}:`, err?.message ?? err);
+      fail(err?.message ?? "SMTP send failed");
+      return;
     }
   }
 
-  // Resend fallback
-  const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey) {
-    console.warn(`[EMAIL] No email provider configured — skipping transactional email to ${to}`);
-    return;
-  }
+  // 3) No provider configured at all.
+  fail("no email provider configured (set RESEND_API_KEY or SMTP_*)");
+}
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${resendKey}`,
-    },
-    body: JSON.stringify({ from, to, subject, html }),
+/**
+ * Sends a 6-digit OTP to the recipient's email. Throws on failure (unless
+ * the dev fallback kicks in) so the auth flow can surface a meaningful error
+ * — there is no hardcoded/demo OTP returned to the client.
+ */
+export async function sendOtpEmail(to: string, otp: string): Promise<void> {
+  await deliverEmail(to, "Your ParlourGhar verification code", otpHtml(otp), {
+    required: true,
+    logLabel: "OTP",
+    devFallbackOtp: otp,
   });
+}
 
-  if (!response.ok) {
-    const body = await response.text();
-    console.error(`[EMAIL] Resend transactional email failed for ${to}:`, body);
-  } else {
-    console.log(`[EMAIL] Transactional email sent via Resend to ${to}`);
-  }
+/**
+ * Generic transactional email sender for non-OTP messages (approval notices,
+ * booking confirmations, etc.). Best-effort — never throws, so a delivery
+ * hiccup never fails the request that triggered the notification.
+ */
+export async function sendTransactionalEmail(to: string, subject: string, html: string): Promise<void> {
+  await deliverEmail(to, subject, html, { required: false, logLabel: "Transactional email" });
 }

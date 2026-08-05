@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import type { Salon } from "@/types";
+import "leaflet/dist/leaflet.css";
 
 export type MapLanguage = "en" | "local";
 
@@ -261,13 +262,6 @@ export function MapView({
   }, [salons, selectedSalonId]);
 
   return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-css-stylesheet */}
-      <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      />
-      <div ref={containerRef} className="h-full w-full" />
-    </>
+    <div ref={containerRef} className="h-full w-full" />
   );
 }

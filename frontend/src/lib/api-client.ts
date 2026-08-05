@@ -1,7 +1,22 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
 import { resetUserScopedState } from "./session";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3004";
+// Auth cookies are set with SameSite=Lax, which browsers only attach on
+// same-site requests. If the page is opened via a LAN IP (e.g. from a phone)
+// but this constant stays pinned to a different host (or a stale hardcoded
+// one), every request becomes cross-site and the browser silently drops the
+// cookie — login "succeeds" (200 + Set-Cookie) but the very next request
+// (auth/me) comes back 401 and the app bounces straight back to /login.
+// Default to whatever host the page itself was loaded from so it's always
+// same-site; NEXT_PUBLIC_API_URL still wins when explicitly set (e.g. a
+// real prod deployment where the API lives on its own domain).
+function resolveApiUrl(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window !== "undefined") return `http://${window.location.hostname}:3004`;
+  return "http://localhost:3004";
+}
+
+const API_URL = resolveApiUrl();
 
 /** Endpoints that must surface their own 401s (no silent refresh attempt). */
 // logout included: logging out with an already-expired session shouldn't kick
@@ -71,6 +86,7 @@ export const authApi = {
     password: string;
     role?: string;
   }) => api.post("/auth/register", body),
+  google: (idToken: string) => api.post("/auth/google", { idToken }),
   verifyOtp: (email: string, otp: string) =>
     api.post("/auth/verify-otp", { email, otp }),
   resendOtp: (email: string) =>

@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { OAuth2Client, type TokenPayload } from "google-auth-library";
 import { prisma } from "../../lib/prisma";
 import {
   BadRequestError,
@@ -10,6 +11,8 @@ import {
 } from "../../common/app-error";
 import { sendOtpEmail } from "../../lib/mail";
 import type { LoginInput, RegisterInput, ResendOtpInput, UpdateProfileInput, VerifyOtpInput } from "./auth.schemas";
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // OTP codes are valid for exactly 2 minutes (requirement: 2-minute expiry).
 const OTP_TTL_MS = 2 * 60 * 1000;
@@ -54,6 +57,14 @@ type SafeUser = {
   isEmailVerified: boolean;
   createdAt: Date;
 };
+
+// Fields ever safe to send to the client. Never spread a raw prisma.user
+// record into a response — it carries passwordHash, otpHash, isSuspended,
+// etc. Use this helper to strip it down every time.
+function toSafeUser(user: Record<string, unknown>): SafeUser {
+  const { id, name, email, phone, role, area, avatarUrl, isEmailVerified, createdAt } = user as any;
+  return { id, name, email, phone, role, area, avatarUrl, isEmailVerified, createdAt };
+}
 
 // Hard session cap: the user must log in again this many hours after login,
 // no matter how active they are (refresh can't extend past it).
@@ -147,6 +158,11 @@ export async function login(dto: LoginInput) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw new UnauthorizedError("Invalid credentials");
 
+  // Google-only accounts have no password to check against.
+  if (!user.passwordHash) {
+    throw new UnauthorizedError("This account uses Google Sign-In. Please continue with Google.");
+  }
+
   const valid = await bcrypt.compare(dto.password, user.passwordHash);
   if (!valid) throw new UnauthorizedError("Invalid credentials");
 
@@ -179,8 +195,92 @@ export async function login(dto: LoginInput) {
     }
   }
 
-  const { passwordHash: _, ...safeUser } = user;
-  return buildAuthResult(safeUser);
+  return buildAuthResult(toSafeUser(user));
+}
+
+/**
+ * "Continue with Google" — verifies the ID token Google's Identity Services
+ * SDK handed the frontend, then either logs into an existing account
+ * (linking it to this Google id on first use) or creates a brand-new CLIENT
+ * account. Google has already verified the email, so no OTP step is needed.
+ */
+export async function googleLogin(idToken: string) {
+  if (!idToken) throw new BadRequestError("Missing Google credential");
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    throw new BadRequestError("Google Sign-In is not configured on this server.");
+  }
+
+  let payload: TokenPayload | undefined;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    throw new UnauthorizedError("Invalid or expired Google credential");
+  }
+  if (!payload?.email) throw new UnauthorizedError("Google account has no email");
+
+  const email = payload.email.trim().toLowerCase();
+  const googleId = payload.sub;
+
+  // 1) Already linked to this exact Google account.
+  let user = await prisma.user.findUnique({ where: { googleId } });
+
+  // 2) An existing account (password-based or previously unlinked) with the
+  //    same email — link it to this Google id rather than erroring/duplicating.
+  if (!user) {
+    const existingByEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingByEmail) {
+      user = await prisma.user.update({
+        where: { id: existingByEmail.id },
+        data: {
+          googleId,
+          // Google already verified this email address.
+          isEmailVerified: true,
+          avatarUrl: existingByEmail.avatarUrl ?? payload.picture ?? null,
+        },
+      });
+    }
+  }
+
+  // 3) Brand-new user — sign up as a CLIENT. Salon owners still go through
+  //    the parlour onboarding wizard to register their business.
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
+        name: payload.name ?? email.split("@")[0],
+        email,
+        googleId,
+        role: "CLIENT",
+        isEmailVerified: true,
+        avatarUrl: payload.picture ?? null,
+      },
+    });
+  }
+
+  if (user.isSuspended) {
+    throw new ForbiddenError("Your account has been suspended. Contact support for help.");
+  }
+
+  if (user.role === "SALON_OWNER") {
+    const salon = await prisma.salon.findUnique({
+      where: { ownerId: user.id },
+      select: { onboardingStatus: true },
+    });
+    if (!salon || salon.onboardingStatus !== "APPROVED") {
+      throw new ForbiddenError(
+        salon?.onboardingStatus === "PENDING_REVIEW"
+          ? "Your salon registration is under review. We'll notify you once it's approved."
+          : salon?.onboardingStatus === "REJECTED"
+            ? "Your salon registration was not approved. Please contact support for more information."
+            : "Please complete your salon registration first."
+      );
+    }
+  }
+
+  return buildAuthResult(toSafeUser(user));
 }
 
 /** Redeems a one-time exchange token (minted at login/register) for a real session. */
@@ -205,9 +305,8 @@ export async function exchange(token: string) {
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
   if (!user) throw new UnauthorizedError();
 
-  const { passwordHash: _, ...safeUser } = user;
   const tokens = await generateTokens(user.id, user.email, user.role);
-  const enrichedUser = await withOnboardingStatus(safeUser);
+  const enrichedUser = await withOnboardingStatus(toSafeUser(user));
   return { user: enrichedUser, tokens };
 }
 
@@ -263,8 +362,7 @@ export async function verifyOtp(dto: VerifyOtpInput) {
     data: { isEmailVerified: true, otpHash: null, otpExpiresAt: null },
   });
 
-  const { passwordHash: _, ...safeUser } = user;
-  const enrichedUser = await withOnboardingStatus({ ...safeUser, isEmailVerified: true });
+  const enrichedUser = await withOnboardingStatus(toSafeUser({ ...user, isEmailVerified: true }));
   const tokens = await generateTokens(user.id, user.email, user.role);
   return { user: enrichedUser, tokens };
 }
@@ -315,11 +413,15 @@ export async function updateProfile(userId: string, dto: UpdateProfileInput) {
   if (dto.avatarUrl !== undefined) data.avatarUrl = dto.avatarUrl;
 
   if (dto.newPassword) {
-    if (!dto.currentPassword) {
-      throw new BadRequestError("Current password is required to set a new password");
+    // Google-only accounts have no password yet — let them set their first
+    // one without proving a "current" password that never existed.
+    if (user.passwordHash) {
+      if (!dto.currentPassword) {
+        throw new BadRequestError("Current password is required to set a new password");
+      }
+      const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+      if (!valid) throw new BadRequestError("Current password is incorrect");
     }
-    const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
-    if (!valid) throw new BadRequestError("Current password is incorrect");
     data.passwordHash = await bcrypt.hash(dto.newPassword, 12);
   }
 

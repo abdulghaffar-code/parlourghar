@@ -1,11 +1,17 @@
 "use client";
+import dynamic from "next/dynamic";
 import { CalendarCheck, Building2, Clock, Users } from "lucide-react";
 import { StatCard } from "@/components/admin/dashboard/StatCard";
-import { BookingVelocityChart } from "@/components/admin/dashboard/BookingVelocityChart";
 import { TopLocationsCard } from "@/components/admin/dashboard/TopLocationsCard";
 import { ActivityLogTable } from "@/components/admin/dashboard/ActivityLogTable";
 import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { useAdminStats, useWeeklyVelocity, useTopLocations, useRecentEvents } from "@/hooks/useAdminStats";
+
+// recharts is heavy — keep it out of the initial admin dashboard bundle.
+const BookingVelocityChart = dynamic(
+  () => import("@/components/admin/dashboard/BookingVelocityChart").then((m) => m.BookingVelocityChart),
+  { ssr: false, loading: () => <div className="h-[244px] rounded-2xl border bg-white" /> }
+);
 
 export default function DashboardPage() {
   const stats = useAdminStats();

@@ -10,6 +10,7 @@ salonsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const query = req.query as Record<string, string>;
+    res.setHeader("Cache-Control", "public, max-age=300");
     res.json(
       await salonsService.findAll({
         area: query.area,
@@ -30,6 +31,7 @@ salonsRouter.get(
 salonsRouter.get(
   "/featured",
   asyncHandler(async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=300");
     res.json(await salonsService.findFeatured());
   })
 );
@@ -38,6 +40,7 @@ salonsRouter.get(
 salonsRouter.get(
   "/all",
   asyncHandler(async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=300");
     res.json(await salonsService.findAllApproved());
   })
 );

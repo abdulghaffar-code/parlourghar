@@ -95,6 +95,15 @@ export interface NearbySalonRow {
  * LEAST(1, …) guards acos() against tiny floating-point overshoots (NaN).
  */
 export async function findNearby(lat: number, lng: number, radiusKm: number) {
+  // Bounding box for pre-filtering to leverage composite index on (lat, lng)
+  const latDelta = radiusKm / 111; // 1 degree of lat ~ 111km
+  const lngDelta = radiusKm / (111 * Math.cos(lat * (Math.PI / 180)));
+  
+  const minLat = lat - latDelta;
+  const maxLat = lat + latDelta;
+  const minLng = lng - lngDelta;
+  const maxLng = lng + lngDelta;
+
   const rows = await prisma.$queryRaw<NearbySalonRow[]>`
     SELECT * FROM (
       SELECT
@@ -111,7 +120,8 @@ export async function findNearby(lat: number, lng: number, radiusKm: number) {
           2
         )::float8 AS distance_km
       FROM "salons"
-      WHERE ("lat" <> 0 OR "lng" <> 0)
+      WHERE "lat" BETWEEN ${minLat} AND ${maxLat}
+        AND "lng" BETWEEN ${minLng} AND ${maxLng}
         AND "onboardingStatus" = 'APPROVED'
     ) AS s
     WHERE s.distance_km <= ${radiusKm}

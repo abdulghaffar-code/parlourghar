@@ -81,15 +81,20 @@ model User {
   name            String
   email           String    @unique
   phone           String?
-  passwordHash    String
+  // Null for accounts created via Google Sign-In (no password set).
+  passwordHash    String?
   role            UserRole  @default(CLIENT)
   area            String?
   avatarUrl       String?
   isSuspended     Boolean   @default(false)
   // Email verification (OTP) — clients must verify before their first login.
+  // Google accounts skip this: Google already verifies the email for us.
   isEmailVerified Boolean   @default(false)
   otpHash         String?
   otpExpiresAt    DateTime?
+  // Google's stable per-account subject id ("sub" claim). Set only for
+  // accounts that signed up/linked via "Continue with Google".
+  googleId        String?   @unique
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -163,6 +168,7 @@ model Salon {
   @@index([area])
   @@index([status])
   @@index([onboardingStatus])
+  @@index([lat, lng])
   @@map("salons")
 }
 

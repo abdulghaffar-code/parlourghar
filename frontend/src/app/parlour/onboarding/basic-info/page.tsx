@@ -157,7 +157,16 @@ export default function BasicInfoPage() {
       setCreatingAccount(false);
     }
 
-    step1.mutate(data);
+    step1.mutate(data, {
+      onError: (err: any) => {
+        pushToast({
+          variant: "error",
+          title: "Couldn't save your salon details",
+          description:
+            err?.response?.data?.message ?? "Please try again in a moment.",
+        });
+      },
+    });
   }
 
   function onInvalid(errs: FieldErrors<BasicInfoForm>) {
@@ -206,12 +215,12 @@ export default function BasicInfoPage() {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <Label>Registered Salon/Business Name</Label>
-              <Input {...register("name")} placeholder="Zara Signature Salon" className="mt-1.5" />
+              <Input {...register("name")} autoComplete="organization" placeholder="Zara Signature Salon" className="mt-1.5" />
               {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
             </div>
             <div>
               <Label>Business Owner Full Name</Label>
-              <Input {...register("ownerName")} placeholder="e.g. Ayesha Khan" className="mt-1.5" />
+              <Input {...register("ownerName")} autoComplete="name" placeholder="e.g. Ayesha Khan" className="mt-1.5" />
               <p className="mt-1 text-xs text-gray-400">Full legal name of the salon owner.</p>
               {errors.ownerName && <p className="mt-1 text-xs text-red-500">{errors.ownerName.message}</p>}
             </div>
@@ -234,6 +243,7 @@ export default function BasicInfoPage() {
               <Label>Physical Street Address</Label>
               <textarea
                 {...register("address")}
+                autoComplete="street-address"
                 rows={6}
                 placeholder="e.g. Plot 12C, Lane 4, Zamzama Commercial Area..."
                 className="mt-1.5 w-full resize-none rounded-xl border border-input bg-white px-4 py-3 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
@@ -249,12 +259,12 @@ export default function BasicInfoPage() {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <Label>Active Business WhatsApp Contact</Label>
-              <Input {...register("whatsapp")} placeholder="+92 3xx-xxxxxxx" className="mt-1.5" />
+              <Input {...register("whatsapp")} type="tel" autoComplete="tel" placeholder="+92 3xx-xxxxxxx" className="mt-1.5" />
               {errors.whatsapp && <p className="mt-1 text-xs text-red-500">{errors.whatsapp.message}</p>}
             </div>
             <div>
               <Label>Primary Contact Email Address</Label>
-              <Input {...register("contactEmail")} type="email" placeholder="salon.owner@example.com" className="mt-1.5" />
+              <Input {...register("contactEmail")} type="email" autoComplete="off" placeholder="salon.owner@example.com" className="mt-1.5" />
               <p className="mt-1 text-xs text-gray-400">A real verification code will be emailed to this address.</p>
               {errors.contactEmail && <p className="mt-1 text-xs text-red-500">{errors.contactEmail.message}</p>}
             </div>
@@ -273,6 +283,8 @@ export default function BasicInfoPage() {
                     type={showPassword ? "text" : "password"}
                     required
                     minLength={8}
+                    name="new-password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
@@ -295,6 +307,8 @@ export default function BasicInfoPage() {
                   <input
                     type={showPassword ? "text" : "password"}
                     required
+                    name="confirm-password"
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"

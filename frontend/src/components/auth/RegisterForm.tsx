@@ -7,6 +7,7 @@ import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
 import { LocationPicker, type LocationValue } from "@/components/shared/LocationPicker";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 interface RegisterFormProps {
   redirectTo?: string;
@@ -97,6 +98,8 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                 <User className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   required
+                  name="name"
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Sana Ahmed"
@@ -114,6 +117,8 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                 <input
                   type="email"
                   required
+                  name="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
@@ -133,6 +138,9 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B76E79] focus-within:ring-2 focus-within:ring-[#B76E79]/10">
                 <Phone className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
+                  type="tel"
+                  name="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+923xxxxxxxxx"
@@ -163,6 +171,8 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={8}
+                  name="new-password"
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -188,6 +198,8 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                 <input
                   type={showPassword ? "text" : "password"}
                   required
+                  name="confirm-password"
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
@@ -213,6 +225,17 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               {loading ? "Creating account…" : "Register & Verify Email"}
             </button>
           </form>
+
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-gray-200" />
+            <span className="text-xs font-medium text-gray-400">OR</span>
+            <div className="h-px flex-1 bg-gray-200" />
+          </div>
+
+          <GoogleSignInButton
+            onSuccess={(user) => router.push(resolveDestination(user, redirectTo))}
+            onError={setError}
+          />
 
           <p className="mt-5 text-center text-sm text-gray-500">
             Already have an account?{" "}
