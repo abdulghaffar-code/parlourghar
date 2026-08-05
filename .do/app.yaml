@@ -1,0 +1,56 @@
+# DigitalOcean App Platform spec — https://docs.digitalocean.com/products/app-platform/reference/app-spec/
+# Deploy: cloud.digitalocean.com/apps → Create App → GitHub → this repo →
+# it detects this file automatically. Or via CLI: doctl apps create --spec .do/app.yaml
+#
+# Secrets (JWT_*, SMTP_*, RESEND_API_KEY, GOOGLE_CLIENT_ID, CLOUDINARY_*) are
+# intentionally left out of this file — set them in the DO dashboard under
+# the service's "App-Level Environment Variables" (type: SECRET) so they're
+# never committed to git.
+
+name: parlourghar
+region: sgp
+
+databases:
+  - name: parlourghar-db
+    engine: PG
+    version: "16"
+    production: false
+
+services:
+  - name: api
+    github:
+      repo: Abdulghaffar39/parlourghar
+      branch: master
+      deploy_on_push: true
+    source_dir: backend
+    build_command: npm install && npm run build
+    run_command: npm run start:prod
+    environment_slug: node-js
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    instance_count: 1
+    http_port: 10000
+    health_check:
+      http_path: /salons/featured
+    envs:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: "10000"
+      - key: DATABASE_URL
+        value: ${parlourghar-db.DATABASE_URL}
+      - key: CORS_ORIGIN
+        value: https://parlourghar.vercel.app
+        type: GENERAL
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: SESSION_MAX_HOURS
+        value: "24"
+      - key: EMAIL_DEV_FALLBACK
+        value: "false"
+      # Set these as SECRET-type envs in the DO dashboard (not committed here):
+      # JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_EXCHANGE_SECRET,
+      # ADMIN_EMAIL, ADMIN_PASSWORD, RESEND_API_KEY, SMTP_HOST, SMTP_PORT,
+      # SMTP_SECURE, SMTP_USER, SMTP_PASS, EMAIL_FROM, GOOGLE_CLIENT_ID,
+      # CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
