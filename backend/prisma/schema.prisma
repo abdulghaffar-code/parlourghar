@@ -1,8 +1,9 @@
 // ParlourGhar — Prisma Schema (extended with Admin Panel)
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
