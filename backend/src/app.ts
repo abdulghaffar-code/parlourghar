@@ -30,6 +30,13 @@ import { errorMiddleware } from "./middleware/error.middleware";
 
 export const app = express();
 
+// Render/DigitalOcean/Vercel all terminate TLS and proxy requests through
+// their own edge (Cloudflare, in DO's case) before they reach us, so
+// req.ip is the proxy's address unless we trust X-Forwarded-For. Without
+// this, express-rate-limit can't tell users apart — everyone shares one
+// bucket — and it logs an ERR_ERL_UNEXPECTED_X_FORWARDED_FOR warning.
+app.set("trust proxy", true);
+
 app.use(helmet());
 
 const corsOrigins = process.env.CORS_ORIGIN
