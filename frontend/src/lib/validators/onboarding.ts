@@ -20,7 +20,7 @@ export const portfolioSchema = z.object({
       "Must be a YouTube or Vimeo link"
     ),
   portfolioImages: z
-    .array(z.object({ imageUrl: z.string(), category: z.string().default("") }))
+    .array(z.object({ imageUrl: z.string(), category: z.string() }))
     .max(6, "Maximum 6 portfolio images allowed"),
 });
 
