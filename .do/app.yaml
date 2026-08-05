@@ -2,19 +2,18 @@
 # Deploy: cloud.digitalocean.com/apps → Create App → GitHub → this repo →
 # it detects this file automatically. Or via CLI: doctl apps create --spec .do/app.yaml
 #
-# Secrets (JWT_*, SMTP_*, RESEND_API_KEY, GOOGLE_CLIENT_ID, CLOUDINARY_*) are
-# intentionally left out of this file — set them in the DO dashboard under
-# the service's "App-Level Environment Variables" (type: SECRET) so they're
-# never committed to git.
+# Database: NOT provisioned here — using a free Neon Postgres instead of
+# DO's managed Postgres (no permanent free tier, ~$7/mo minimum). Set
+# DATABASE_URL to the Neon connection string as a SECRET env var in the DO
+# dashboard (direct connection, not pooled — prisma migrate deploy needs it).
+#
+# Secrets (JWT_*, SMTP_*, RESEND_API_KEY, GOOGLE_CLIENT_ID, CLOUDINARY_*,
+# DATABASE_URL) are intentionally left out of this file — set them in the DO
+# dashboard under the service's "App-Level Environment Variables"
+# (type: SECRET) so they're never committed to git.
 
 name: parlourghar
 region: sgp
-
-databases:
-  - name: parlourghar-db
-    engine: PG
-    version: "16"
-    production: false
 
 services:
   - name: api
@@ -37,7 +36,7 @@ services:
       - key: API_PORT
         value: "10000"
       - key: DATABASE_URL
-        value: ${parlourghar-db.DATABASE_URL}
+        type: SECRET # paste the Neon connection string (direct, not pooled)
       - key: CORS_ORIGIN
         value: https://parlourghar.vercel.app
         type: GENERAL

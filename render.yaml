@@ -1,18 +1,17 @@
 # Render Blueprint — https://render.com/docs/blueprint-spec
 # Deploy: render.com → New → Blueprint → connect this repo → Render reads
-# this file automatically and provisions the service + database below.
+# this file automatically and provisions the service below.
 #
-# Secrets (JWT_*, SMTP_*, RESEND_API_KEY, GOOGLE_CLIENT_ID, CLOUDINARY_*) are
-# intentionally left out of this file — set them once in the Render
-# dashboard under the service's "Environment" tab so they're never committed
-# to git. `sync: false` below means "Render will prompt for this value
-# instead of auto-generating or deriving it."
-
-databases:
-  - name: parlourghar-db
-    databaseName: parlourghar
-    plan: free
-    region: singapore
+# Database: NOT provisioned here — using a free Neon Postgres instead of
+# Render's paid Postgres plan (Render's own Postgres has no permanent free
+# tier). Set DATABASE_URL to the Neon connection string in the Render
+# dashboard (sync: false below).
+#
+# Secrets (JWT_*, SMTP_*, RESEND_API_KEY, GOOGLE_CLIENT_ID, CLOUDINARY_*,
+# DATABASE_URL) are intentionally left out of this file — set them once in
+# the Render dashboard under the service's "Environment" tab so they're
+# never committed to git. `sync: false` below means "Render will prompt for
+# this value instead of auto-generating or deriving it."
 
 services:
   - type: web
@@ -28,9 +27,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: parlourghar-db
-          property: connectionString
+        sync: false # paste the Neon connection string (direct, not pooled)
       - key: API_PORT
         value: 10000
       # Render sets PORT automatically; server.ts reads PORT ?? API_PORT.
