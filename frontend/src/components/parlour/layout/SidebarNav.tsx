@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import {
   LayoutDashboard, Calendar, Users, Scissors, UserCheck, Star, Settings, LogOut,
-  Menu, X, Sparkles, Image, Bell,
+  X, Sparkles, Image, Bell,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -23,12 +22,21 @@ const NAV = [
   { href: "/parlour/settings",   label: "Settings",   icon: Settings },
 ];
 
-export function SidebarNav() {
+interface SidebarNavProps {
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+}
+
+// Mobile toggling is driven by TopBar's hamburger button (state lives in
+// ParlourShell) — previously this had its own bottom-left floating toggle,
+// but that sat in the exact corner Next.js's dev-tools indicator renders in,
+// so it was invisible/unclickable in dev and was an easy-to-miss floating
+// button in prod. A header hamburger is the standard, discoverable pattern.
+export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
   const pathname = usePathname();
   const hydrated = useHydration();
   const { user } = useAuthStore();
   const handleLogout = useLogout();
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const sidebarContent = (
     <>
@@ -57,7 +65,7 @@ export function SidebarNav() {
             <Link
               key={href}
               href={href}
-              onClick={() => setMobileOpen(false)}
+              onClick={onMobileClose}
               className={cn(
                 "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 active
@@ -80,7 +88,7 @@ export function SidebarNav() {
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
           <Link
             href="/parlour/settings"
-            onClick={() => setMobileOpen(false)}
+            onClick={onMobileClose}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-purple-500/10 text-xs font-bold text-brand-purple-600 hover:ring-2 hover:ring-brand-purple-300 transition-all"
           >
             {hydrated && user?.name ? getInitials(user.name) : "?"}
@@ -106,25 +114,16 @@ export function SidebarNav() {
 
   return (
     <>
-      {/* Mobile hamburger toggle */}
-      <button
-        onClick={() => setMobileOpen(true)}
-        className="fixed bottom-4 left-4 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple-500 to-brand-purple-400 text-white shadow-xl lg:hidden"
-        aria-label="Open navigation menu"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-
-      {/* Mobile overlay sidebar */}
+      {/* Mobile overlay sidebar — opened via TopBar's hamburger */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
+            onClick={onMobileClose}
           />
-          <aside className="relative flex h-full w-72 flex-col bg-white shadow-xl animate-in slide-in-from-left">
+          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl animate-in slide-in-from-left">
             <button
-              onClick={() => setMobileOpen(false)}
+              onClick={onMobileClose}
               className="absolute right-3 top-4 rounded-full p-1 text-gray-400 hover:bg-gray-100"
               aria-label="Close menu"
             >
@@ -135,7 +134,7 @@ export function SidebarNav() {
         </div>
       )}
 
-      {/* Desktop sidebar */}
+      {/* Desktop + tablet sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-brand-magenta-300/20 bg-white">
         {sidebarContent}
       </aside>

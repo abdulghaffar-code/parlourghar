@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
@@ -34,6 +34,9 @@ export function ParlourShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const hydrated = useHydration();
   const { user, isAuthenticated } = useAuthStore();
+  // Lives here (not inside SidebarNav) so TopBar's header hamburger can open
+  // the same drawer SidebarNav renders — one shared toggle, one source of truth.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const isOnboarding = pathname.startsWith("/parlour/onboarding");
   // Registration starts right inside onboarding Step 1, so — and only that
@@ -78,9 +81,9 @@ export function ParlourShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-gradient-to-br from-brand-cream-100 via-brand-cream-200 to-brand-purple-50/60">
-      <SidebarNav />
+      <SidebarNav mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar title={sectionTitle} />
+        <TopBar title={sectionTitle} onMenuClick={() => setMobileNavOpen(true)} />
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>

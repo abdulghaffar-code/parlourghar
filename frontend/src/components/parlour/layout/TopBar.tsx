@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, Settings, ExternalLink } from "lucide-react";
+import { Bell, Settings, ExternalLink, Menu } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { getInitials } from "@/lib/utils";
@@ -9,9 +9,10 @@ import { useNotificationStore } from "@/store/notificationStore";
 
 interface TopBarProps {
   title?: string;
+  onMenuClick: () => void;
 }
 
-export function TopBar({ title }: TopBarProps) {
+export function TopBar({ title, onMenuClick }: TopBarProps) {
   const hydrated = useHydration();
   const { user } = useAuthStore();
   const { items, unread, markAllRead } = useNotificationStore();
@@ -25,6 +26,13 @@ export function TopBar({ title }: TopBarProps) {
   return (
     <header className="flex h-16 items-center justify-between border-b border-brand-magenta-300/20 bg-white/90 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-2">
+        <button
+          onClick={onMenuClick}
+          className="-ml-1.5 mr-1 rounded-lg p-1.5 text-brand-dark-800 hover:bg-brand-purple-500/5 lg:hidden"
+          aria-label="Open navigation menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
         {title && (
           <>
             <h1 className="text-lg font-semibold text-brand-dark-800">{title}</h1>

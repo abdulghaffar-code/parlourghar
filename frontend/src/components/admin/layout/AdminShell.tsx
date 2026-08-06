@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { useRequireRole } from "@/hooks/useRequireRole";
 import { SidebarNav } from "@/components/admin/layout/SidebarNav";
 import { TopBar } from "@/components/admin/layout/TopBar";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const { hydrated, allowed } = useRequireRole(["ADMIN", "SUPER_ADMIN"]);
+  // Lives here (not inside SidebarNav) so TopBar's header hamburger can open
+  // the same drawer SidebarNav renders — one shared toggle, one source of truth.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   if (!hydrated || !allowed) {
     return (
@@ -17,9 +21,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#FAF7F2]">
-      <SidebarNav />
+      <SidebarNav mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar />
+        <TopBar onMenuClick={() => setMobileNavOpen(true)} />
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
       </div>
     </div>

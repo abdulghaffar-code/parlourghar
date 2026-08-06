@@ -1,11 +1,15 @@
 "use client";
-import { Bell, Settings, Search } from "lucide-react";
+import { Bell, Settings, Search, Menu } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useAuthStore } from "@/store/authStore";
 import { merchantsApi } from "@/lib/api-client";
 
-export function TopBar() {
+interface TopBarProps {
+  onMenuClick: () => void;
+}
+
+export function TopBar({ onMenuClick }: TopBarProps) {
   const { user } = useAuthStore();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
@@ -28,6 +32,13 @@ export function TopBar() {
   return (
     <header className="flex h-14 items-center justify-between border-b border-[#F4E1D2]/20 bg-white px-4 sm:px-6">
       <div className="flex items-center gap-3">
+        <button
+          onClick={onMenuClick}
+          className="-ml-1.5 rounded-lg p-1.5 text-[#2C2C2C] hover:bg-[#B76E79]/5 lg:hidden"
+          aria-label="Open navigation menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
         <h1 className="text-base font-bold text-[#2C2C2C]">Control Room</h1>
         <span className="hidden sm:block h-4 w-px bg-[#F4E1D2]/40" />
         {/* Global merchant search */}

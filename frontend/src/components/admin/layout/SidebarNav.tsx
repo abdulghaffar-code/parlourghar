@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import {
   LayoutDashboard, Building2, Users, Star,
-  CheckSquare, LogOut, Shield, Menu, X, BellRing, UserCog, Settings,
+  CheckSquare, LogOut, Shield, X, BellRing, UserCog, Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -21,11 +20,20 @@ const NAV = [
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
-export function SidebarNav() {
+interface SidebarNavProps {
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+}
+
+// Mobile toggling is driven by TopBar's hamburger button (state lives in
+// AdminShell) — previously this had its own bottom-left floating toggle,
+// but that sat in the exact corner Next.js's dev-tools indicator renders in,
+// so it was invisible/unclickable in dev and was an easy-to-miss floating
+// button in prod. A header hamburger is the standard, discoverable pattern.
+export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const handleLogout = useLogout();
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const sidebarContent = (
     <>
@@ -48,7 +56,7 @@ export function SidebarNav() {
             <Link
               key={href}
               href={href}
-              onClick={() => setMobileOpen(false)}
+              onClick={onMobileClose}
               className={cn(
                 "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 active
@@ -86,26 +94,18 @@ export function SidebarNav() {
 
   return (
     <>
-      {/* Mobile hamburger toggle */}
-      <button
-        onClick={() => setMobileOpen(true)}
-        className="fixed bottom-4 left-4 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-xl lg:hidden"
-        aria-label="Open navigation menu"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-
-      {/* Mobile overlay sidebar */}
+      {/* Mobile overlay sidebar — opened via TopBar's hamburger */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
+            onClick={onMobileClose}
           />
-          <aside className="relative flex h-full w-72 flex-col bg-white shadow-xl animate-in slide-in-from-left">
+          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl animate-in slide-in-from-left">
             <button
-              onClick={() => setMobileOpen(false)}
+              onClick={onMobileClose}
               className="absolute right-3 top-4 rounded-full p-1 text-gray-400 hover:bg-gray-100"
+              aria-label="Close menu"
             >
               <X className="h-5 w-5" />
             </button>
@@ -114,7 +114,7 @@ export function SidebarNav() {
         </div>
       )}
 
-      {/* Desktop sidebar */}
+      {/* Desktop + tablet sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-60 border-r border-[#F4E1D2]/20 bg-white">
         {sidebarContent}
       </aside>

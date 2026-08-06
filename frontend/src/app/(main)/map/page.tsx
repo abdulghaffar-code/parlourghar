@@ -8,6 +8,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   MapPin, SlidersHorizontal, Star, Clock, Navigation,
   ChevronDown, Info, Layers, Crosshair, ExternalLink, Search, Loader2,
+  Menu, X,
 } from "lucide-react";
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { BookingWizard } from "@/components/booking/BookingWizard";
@@ -160,6 +161,10 @@ function MapPageContent() {
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const [mapLanguage, setMapLanguage] = useState<"en" | "local">("local");
   const [bookingSalon, setBookingSalon] = useState<Salon | null>(null);
+  // Below lg the filter/list sidebar is a slide-in drawer instead of a
+  // permanent 288px-wide panel — on a phone that fixed width used to eat
+  // most of the screen and leave the map a sliver.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Custom-location input: forward-geocode a typed address/area → set center.
   const [customQuery, setCustomQuery] = useState("");
@@ -297,11 +302,13 @@ function MapPageContent() {
     });
   }
 
-  return (
-    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#FAF7F2]">
-      {/* ── Sidebar ── */}
-      <aside className="flex w-72 shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white shadow-sm">
-        {/* Header */}
+  // Shared between the permanent desktop sidebar and the mobile slide-in
+  // drawer below — the panel's fixed width (w-72) never fit a phone screen,
+  // so it now renders as a proper collapsible drawer under lg instead of a
+  // permanently-visible panel eating most of the viewport.
+  const sidebarContent = (
+    <>
+      {/* Header */}
         <div className="border-b border-gray-100 px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
             Select Center Location
@@ -467,10 +474,50 @@ function MapPageContent() {
             {displaySalons.length} MARKERS FOUND
           </span>
         </div>
+    </>
+  );
+
+  return (
+    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#FAF7F2]">
+      {/* Mobile/tablet drawer */}
+      {filtersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setFiltersOpen(false)}
+          />
+          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white shadow-xl animate-in slide-in-from-left">
+            <button
+              onClick={() => setFiltersOpen(false)}
+              className="absolute right-3 top-3 z-10 rounded-full bg-white/80 p-1 text-gray-400 hover:bg-gray-100"
+              aria-label="Close filters"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop + tablet-landscape sidebar */}
+      <aside className="hidden w-72 shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white shadow-sm lg:flex">
+        {sidebarContent}
       </aside>
 
       {/* ── Map ── */}
       <div className="relative flex-1">
+        {/* Mobile/tablet filters toggle */}
+        <button
+          onClick={() => setFiltersOpen(true)}
+          className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-lg lg:hidden"
+        >
+          <Menu className="h-4 w-4" />
+          Filters
+          <span className="rounded-full bg-brand-magenta-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            {displaySalons.length}
+          </span>
+        </button>
+
         <MapView
           center={center}
           radiusKm={radiusKm}
