@@ -1,9 +1,9 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, MapPin, Star, Navigation, ArrowRight } from "lucide-react";
+import { Heart, MapPin, Star, Navigation, ArrowRight, ChevronDown, Clock } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { BookingWizard } from "@/components/booking/BookingWizard";
@@ -13,7 +13,7 @@ import { useAuthStore } from "@/store/authStore";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonCoverImage } from "@/lib/salon-images";
-import { MOCK_SALONS } from "@/lib/mock-data";
+import { MOCK_SALONS, KARACHI_AREAS } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import type { Salon, SalonFilters, Service } from "@/types";
 
@@ -139,12 +139,23 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
   );
 }
 
+function ParlourGrid({ salons, onBookNow }: { salons: Salon[]; onBookNow: (salon: Salon) => void }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {salons.map((salon) => (
+        <ParlourCard key={salon.id} salon={salon} onBookNow={onBookNow} />
+      ))}
+    </div>
+  );
+}
+
 function FindParlourContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialArea = searchParams.get("area") ?? "";
   const initialService = searchParams.get("service") ?? "";
 
-  const [filters] = useState<SalonFilters>({
+  const [filters, setFilters] = useState<SalonFilters>({
     area: initialArea,
     service: initialService,
   });
@@ -152,6 +163,42 @@ function FindParlourContent() {
 
   const { data, isLoading, isError } = useSalons(filters);
   const salons = data?.data ?? (isError ? MOCK_SALONS : null);
+
+  // Keep the URL in sync (?area=...) so filtered views stay shareable/
+  // bookmarkable, same as the area/service params this page already reads on load.
+  function updateArea(area: string) {
+    setFilters((f) => ({ ...f, area }));
+    const params = new URLSearchParams(searchParams.toString());
+    if (area) params.set("area", area);
+    else params.delete("area");
+    router.replace(`/find-parlour${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
+  }
+
+  function toggleOpenNow() {
+    setFilters((f) => ({ ...f, openNow: !f.openNow }));
+  }
+
+  function clearFilters() {
+    setFilters((f) => ({ ...f, area: "", openNow: false }));
+    router.replace("/find-parlour", { scroll: false });
+  }
+
+  const hasActiveFilters = Boolean(filters.area || filters.openNow);
+
+  // "Divide parlours by area": when no specific area is chosen, group the
+  // results into per-area sections instead of one big undifferentiated grid.
+  // Picking one area from the filter collapses this back to a flat grid,
+  // since every result already shares that one area.
+  const groupedByArea = useMemo(() => {
+    if (!salons || filters.area) return null;
+    const groups = new Map<string, Salon[]>();
+    for (const salon of salons) {
+      const key = salon.area || "Other Areas";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(salon);
+    }
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [salons, filters.area]);
 
   // Real service menu for the parlour being booked, from GET /salons/:id/services
   const {
@@ -172,13 +219,60 @@ function FindParlourContent() {
           parlours dedicated to your self-care journey.
         </p>
 
-        <div className="mt-10">
+        {/* Filters — area + open-now, kept simple and consistent with the
+            select-driven area picker already used on the map page. */}
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="relative">
+            <select
+              value={filters.area ?? ""}
+              onChange={(e) => updateArea(e.target.value)}
+              className="appearance-none rounded-xl border border-gray-200 bg-white py-2.5 pl-4 pr-9 text-sm font-semibold text-gray-700 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+            >
+              <option value="">All Areas</option>
+              {KARACHI_AREAS.map((area) => (
+                <option key={area} value={area}>
+                  {area}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          </div>
+
+          <button
+            onClick={toggleOpenNow}
+            aria-pressed={Boolean(filters.openNow)}
+            className={cn(
+              "flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors",
+              filters.openNow
+                ? "border-brand-magenta-400 bg-brand-magenta-50 text-brand-magenta-600"
+                : "border-gray-200 bg-white text-gray-600 hover:border-brand-purple-200"
+            )}
+          >
+            <Clock className="h-4 w-4" />
+            Open Now
+          </button>
+
+          {hasActiveFilters && (
+            <button
+              onClick={clearFilters}
+              className="text-sm font-semibold text-gray-400 transition-colors hover:text-brand-magenta-500"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        <div className="mt-8">
           {isLoading ? (
             <LoadingSpinner className="py-24" label="Finding parlours near you…" />
           ) : !salons || salons.length === 0 ? (
             <EmptyState
               title="No parlours found"
-              description="Try expanding your search area to see more premium parlours."
+              description={
+                hasActiveFilters
+                  ? "No parlours match these filters — try a different area or clear filters."
+                  : "Try expanding your search area to see more premium parlours."
+              }
             />
           ) : (
             <>
@@ -196,11 +290,22 @@ function FindParlourContent() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {salons.map((salon) => (
-                  <ParlourCard key={salon.id} salon={salon} onBookNow={setBookingSalon} />
-                ))}
-              </div>
+              {groupedByArea ? (
+                <div className="space-y-10">
+                  {groupedByArea.map(([area, group]) => (
+                    <div key={area}>
+                      <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-brand-purple-700">
+                        <MapPin className="h-4 w-4 text-brand-magenta-500" />
+                        {area}
+                        <span className="text-sm font-medium text-gray-400">({group.length})</span>
+                      </h3>
+                      <ParlourGrid salons={group} onBookNow={setBookingSalon} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ParlourGrid salons={salons} onBookNow={setBookingSalon} />
+              )}
             </>
           )}
         </div>

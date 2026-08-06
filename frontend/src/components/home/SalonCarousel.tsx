@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SalonCard } from "@/components/salon/SalonCard";
 import type { Salon } from "@/types";
@@ -16,7 +16,7 @@ function SlideCard({ salon, index }: { salon: Salon; index: number }) {
   return (
     <motion.div
       data-slide={index === 0 ? "" : undefined}
-      className="min-w-[320px] w-[340px] md:min-w-[360px] md:w-[380px] shrink-0 px-2 select-none"
+      className="min-w-[280px] w-[80vw] max-w-[320px] shrink-0 px-2 select-none md:min-w-[340px] md:w-[360px] md:max-w-none"
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -136,56 +136,45 @@ export function SalonCarousel({ salons, isLoading, isError }: SalonCarouselProps
       <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#FAF7F2] to-transparent z-10" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#FAF7F2] to-transparent z-10" />
 
-      {/* Navigation arrows */}
-      <AnimatePresence>
-        {currentIndex > 0 && (
-          <motion.button
-            key="prev-btn"
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -10 }}
-            transition={{ duration: 0.2 }}
+      {/* Controls row — arrows + dots grouped below the card (previously the
+          arrows floated on top of the card itself, vertically centered on
+          the whole card rather than the photo, so they landed in an
+          arbitrary spot over the text/price area instead of reading as
+          carousel navigation). */}
+      {salons.length > 1 && (
+        <div className="mt-6 flex items-center justify-center gap-4">
+          <button
             onClick={goPrev}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-lg backdrop-blur-sm border border-[#F4E1D2]/40 text-[#2C2C2C] hover:bg-white hover:shadow-[#B76E79]/20 hover:border-[#B76E79]/30 transition-all"
+            disabled={currentIndex === 0}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md border border-[#F4E1D2]/40 text-[#2C2C2C] transition-all hover:bg-[#B76E79]/5 hover:border-[#B76E79]/30 disabled:opacity-30 disabled:pointer-events-none"
             aria-label="Previous salons"
           >
-            <ChevronLeft className="h-5 w-5" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
 
-      <AnimatePresence>
-        {currentIndex < maxIndex && (
-          <motion.button
-            key="next-btn"
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.2 }}
+          <div className="flex items-center gap-2">
+            {salons.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => goTo(i)}
+                className={`rounded-full transition-all duration-300 ${
+                  i === currentIndex
+                    ? "h-2.5 w-8 bg-gradient-to-r from-[#B76E79] to-[#E88292] shadow-sm shadow-[#B76E79]/25"
+                    : "h-2.5 w-2.5 bg-[#F4E1D2]/60 hover:bg-[#B76E79]/40"
+                }`}
+                aria-label={`Go to slide ${i + 1}`}
+              />
+            ))}
+          </div>
+
+          <button
             onClick={goNext}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-lg backdrop-blur-sm border border-[#F4E1D2]/40 text-[#2C2C2C] hover:bg-white hover:shadow-[#B76E79]/20 hover:border-[#B76E79]/30 transition-all"
+            disabled={currentIndex === maxIndex}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md border border-[#F4E1D2]/40 text-[#2C2C2C] transition-all hover:bg-[#B76E79]/5 hover:border-[#B76E79]/30 disabled:opacity-30 disabled:pointer-events-none"
             aria-label="Next salons"
           >
-            <ChevronRight className="h-5 w-5" />
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Dot indicators */}
-      {salons.length > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2">
-          {salons.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goTo(i)}
-              className={`rounded-full transition-all duration-300 ${
-                i === currentIndex
-                  ? "h-2.5 w-8 bg-gradient-to-r from-[#B76E79] to-[#E88292] shadow-sm shadow-[#B76E79]/25"
-                  : "h-2.5 w-2.5 bg-[#F4E1D2]/60 hover:bg-[#B76E79]/40"
-              }`}
-              aria-label={`Go to slide ${i + 1}`}
-            />
-          ))}
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       )}
     </div>
@@ -200,7 +189,7 @@ function CarouselSkeleton() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="min-w-[340px] md:min-w-[380px] shrink-0 rounded-2xl bg-white border border-[#F4E1D2]/20 overflow-hidden"
+          className="min-w-[280px] w-[80vw] max-w-[320px] md:min-w-[340px] md:w-[360px] md:max-w-none shrink-0 rounded-2xl bg-white border border-[#F4E1D2]/20 overflow-hidden"
         >
           <div className="h-44 w-full bg-gradient-to-r from-[#F4E1D2]/30 via-[#FAF7F2] to-[#F4E1D2]/30 animate-pulse" />
           <div className="p-4 space-y-3">
