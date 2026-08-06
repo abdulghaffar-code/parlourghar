@@ -7,8 +7,15 @@ import type { Request, Response } from "express";
  *  - pg_access_token  → short-lived JWT (matches JWT_ACCESS_EXPIRES_IN)
  *  - pg_refresh_token → long-lived JWT (matches the session window)
  *
- * Both are SameSite=Lax so cross-site form posts can't ride them (CSRF), and
- * `secure` in production so they only travel over HTTPS.
+ * In production the frontend (Vercel) and API (DigitalOcean) live on two
+ * different domains, so this is a genuinely cross-site setup — SameSite=Lax
+ * cookies are never attached to cross-site XHR/fetch (only top-level page
+ * navigations), which silently drops the cookie on every API call right
+ * after a successful login. SameSite=None (+ mandatory Secure/HTTPS) is
+ * required for cross-domain cookie auth to work at all. Locally, frontend
+ * and API share a host (or api-client.ts's dynamic same-host resolution
+ * keeps them same-site), so Lax stays in effect there — no reason to weaken
+ * CSRF protection where it isn't needed.
  */
 
 export const ACCESS_COOKIE = "pg_access_token";
@@ -56,8 +63,9 @@ function cookieOptions() {
   const isProd = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
+    // SameSite=None requires Secure — both flip together in production.
     secure: isProd,
-    sameSite: "lax" as const,
+    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
     path: "/",
   };
 }
