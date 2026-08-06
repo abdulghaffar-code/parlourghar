@@ -20,7 +20,11 @@ services:
     github:
       repo: Abdulghaffar39/parlourghar
       branch: master
-      deploy_on_push: true
+      # Auto-deploy turned off on purpose: pushes to master now just update
+      # the repo. Trigger an actual deploy manually from the DO dashboard
+      # (App Platform → this app → "Deploy") whenever you're ready to go
+      # live with the accumulated changes.
+      deploy_on_push: false
     source_dir: backend
     build_command: npm install && npm run build
     run_command: npm run start:prod
