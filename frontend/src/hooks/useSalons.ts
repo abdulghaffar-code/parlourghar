@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { salonsApi } from "@/lib/api-client";
-import type { Salon, Service, PaginatedResponse, SalonFilters } from "@/types";
+import type { Salon, Service, PaginatedResponse, SalonFilters, PublicStaff } from "@/types";
 
 export function useFeaturedSalons() {
   return useQuery<Salon[]>({
@@ -44,6 +44,18 @@ export function useSalonServices(salonId: string) {
       return data;
     },
     enabled: !!salonId,
+  });
+}
+
+export function useSalonStaff(salonId: string) {
+  return useQuery<PublicStaff[]>({
+    queryKey: ["salon-staff", salonId],
+    queryFn: async () => {
+      const { data } = await salonsApi.staff(salonId);
+      return data;
+    },
+    enabled: !!salonId,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

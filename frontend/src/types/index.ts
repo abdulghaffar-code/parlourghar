@@ -77,6 +77,9 @@ export interface Stylist {
   avatarUrl?: string;
 }
 
+/** GET /salons/:id/staff — public "meet the team" listing (no salonId/schedule). */
+export type PublicStaff = Pick<Stylist, "id" | "name" | "title" | "avatarUrl">;
+
 // ─── Booking ─────────────────────────────────────────────────────────────────
 export type BookingStatus =
   | "PENDING"

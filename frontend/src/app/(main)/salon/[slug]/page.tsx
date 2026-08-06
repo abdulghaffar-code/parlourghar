@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Star, Heart, Tag, Gift, ChevronRight } from "lucide-react";
 import { ServiceTabs } from "@/components/salon/ServiceTabs";
 import { ReviewList } from "@/components/salon/ReviewList";
+import { SalonGallery } from "@/components/salon/SalonGallery";
+import { StaffSection } from "@/components/salon/StaffSection";
 import { BookingWizard } from "@/components/booking/BookingWizard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { useSalonBySlug, useSalonServices, useSalonReviews } from "@/hooks/useSalons";
+import { useSalonBySlug, useSalonServices, useSalonReviews, useSalonStaff } from "@/hooks/useSalons";
 import { useOffers } from "@/hooks/useOffers";
 import { useFavorites, useAddFavorite, useRemoveFavorite } from "@/hooks/useFavorites";
 import { useBookingStore } from "@/store/bookingStore";
@@ -17,7 +18,6 @@ import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { MOCK_SALONS } from "@/lib/mock-data";
 import { cn, formatPrice } from "@/lib/utils";
-import { salonCoverImage, salonGalleryImages, fallbackImageFor } from "@/lib/salon-images";
 import type { Service } from "@/types";
 
 export default function SalonDetailPage() {
@@ -40,6 +40,9 @@ export default function SalonDetailPage() {
   // Real client reviews for this salon
   const { data: salonReviews } = useSalonReviews(apiSalon?.id ?? "");
   const reviews = salonReviews ?? [];
+
+  // Staff (name + role) — public "meet the team" listing
+  const { data: staff, isLoading: isStaffLoading } = useSalonStaff(apiSalon?.id ?? "");
 
   // Offers that belong to this salon
   const { data: allOffers } = useOffers();
@@ -75,12 +78,6 @@ export default function SalonDetailPage() {
     return <LoadingSpinner className="py-32" label="Loading salon…" />;
   }
 
-  // Uploaded portfolio photos first (from onboarding / the media page), then
-  // legacy images, then themed defaults so the gallery never looks empty.
-  const galleryList = salonGalleryImages(salon);
-  const galleryTwo = galleryList[0] || fallbackImageFor(salon, 1);
-  const galleryThree = galleryList[1] || fallbackImageFor(salon, 2);
-
   return (
     <div className="min-h-screen bg-[#FAF7F2] pb-16">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -98,11 +95,6 @@ export default function SalonDetailPage() {
         {/* ── Title row ── */}
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-4">
-            {salon.logoUrl && (
-              <div className="relative hidden h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 sm:block">
-                <Image src={salon.logoUrl} alt={`${salon.name} logo`} fill sizes="64px" className="object-cover" />
-              </div>
-            )}
             <div className="min-w-0">
               <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
                 {salon.name}
@@ -145,38 +137,10 @@ export default function SalonDetailPage() {
           </div>
         </div>
 
-        {/* ── Gallery ── */}
-        <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-3">
-          <div className="relative h-64 overflow-hidden rounded-2xl sm:h-96 lg:col-span-2">
-            <Image
-              src={salonCoverImage(salon)}
-              alt={salon.name}
-              fill
-              sizes="(max-width: 1024px) 100vw, 66vw"
-              className="object-cover"
-              priority
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-            <div className="relative h-32 overflow-hidden rounded-2xl sm:h-[186px]">
-              <Image
-                src={galleryTwo}
-                alt={`${salon.name} interior`}
-                fill
-                sizes="(max-width: 1024px) 50vw, 33vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="relative h-32 overflow-hidden rounded-2xl sm:h-[186px]">
-              <Image
-                src={galleryThree}
-                alt={`${salon.name} reception`}
-                fill
-                sizes="(max-width: 1024px) 50vw, 33vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
+        {/* ── Gallery — banner, logo badge, and every uploaded photo (not
+             just the first two), with a click-to-enlarge lightbox ── */}
+        <div className="mt-6">
+          <SalonGallery salon={salon} />
         </div>
 
         {/* ── Body ── */}
@@ -279,13 +243,16 @@ export default function SalonDetailPage() {
 
           {/* ── Right column: services ── */}
           <div className="lg:col-span-2">
-            {services.length > 0 ? (
-              <ServiceTabs services={services} />
-            ) : (
-              <p className="py-10 text-center text-sm text-gray-400">
-                This salon hasn&apos;t published its service menu yet.
-              </p>
-            )}
+            <h2 className="text-xl font-bold text-gray-900">Services &amp; Pricing</h2>
+            <div className="mt-4">
+              {services.length > 0 ? (
+                <ServiceTabs services={services} />
+              ) : (
+                <p className="py-10 text-center text-sm text-gray-400">
+                  This salon hasn&apos;t published its service menu yet.
+                </p>
+              )}
+            </div>
 
             {/* Real client reviews — parlour-specific ratings */}
             <div className="mt-10">
@@ -313,6 +280,11 @@ export default function SalonDetailPage() {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* ── Team — full width for a proper card row ── */}
+        <div className="mt-12">
+          <StaffSection staff={staff} isLoading={isStaffLoading} />
         </div>
       </div>
 

@@ -114,6 +114,7 @@ export const salonsApi = {
   bySlug: (slug: string) => api.get(`/salons/${slug}`),
   services: (salonId: string) => api.get(`/salons/${salonId}/services`),
   reviews: (salonId: string) => api.get(`/salons/${salonId}/reviews`),
+  staff: (salonId: string) => api.get(`/salons/${salonId}/staff`),
 };
 
 // ─── Bookings ─────────────────────────────────────────────────────────────────

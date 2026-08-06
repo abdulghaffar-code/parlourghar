@@ -157,6 +157,20 @@ export async function getServices(salonId: string) {
   return prisma.service.findMany({ where: { salonId }, orderBy: { category: "asc" } });
 }
 
+/**
+ * Public "meet the team" listing for a salon's detail page. The full
+ * /staff module (create/update/schedule) is SALON_OWNER-only by design, so
+ * visitors previously had no way to ever see staff — deliberately returning
+ * only the public-safe fields here (no currentBookingId/schedule).
+ */
+export async function getStaff(salonId: string) {
+  return prisma.stylist.findMany({
+    where: { salonId },
+    select: { id: true, name: true, title: true, avatarUrl: true },
+    orderBy: { name: "asc" },
+  });
+}
+
 export async function getReviews(salonId: string) {
   const reviews = await prisma.review.findMany({
     where: { salonId },

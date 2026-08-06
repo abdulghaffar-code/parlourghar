@@ -72,6 +72,13 @@ salonsRouter.get(
 );
 
 salonsRouter.get(
+  "/:salonId/staff",
+  asyncHandler(async (req, res) => {
+    res.json(await salonsService.getStaff(req.params.salonId));
+  })
+);
+
+salonsRouter.get(
   "/:salonId/reviews",
   asyncHandler(async (req, res) => {
     res.json(await salonsService.getReviews(req.params.salonId));
