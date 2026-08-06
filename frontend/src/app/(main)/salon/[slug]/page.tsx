@@ -143,106 +143,14 @@ export default function SalonDetailPage() {
           <SalonGallery salon={salon} />
         </div>
 
-        {/* ── Body ── */}
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-3">
-          {/* ── Left column ── */}
-          <div className="space-y-8">
-            {/* About */}
-            <section>
-              <h2 className="text-xl font-bold text-gray-900">About the Salon</h2>
-              <p className="mt-3 text-sm leading-relaxed text-gray-600">
-                {salon.name} is {salon.area}&apos;s premier destination for luxury grooming
-                and holistic beauty treatments. We combine state-of-the-art technology with
-                artisanal styling techniques to deliver an unparalleled self-care experience.
-              </p>
-              {salon.tags?.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {salon.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-brand-purple-50 px-3 py-1 text-xs font-medium text-brand-purple-700"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Active Offers — only when this salon actually has offers */}
-            {salonOffers.length > 0 && (
-              <section className="rounded-2xl bg-brand-purple-50 p-5">
-                <h2 className="text-lg font-bold text-brand-purple-700">Active Offers</h2>
-                <div className="mt-3 space-y-3">
-                  {salonOffers.map((offer, i) => (
-                    <div
-                      key={offer.id}
-                      className="flex items-start gap-3 rounded-xl bg-white p-3 shadow-sm"
-                    >
-                      {i % 2 === 0 ? (
-                        <Tag className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
-                      ) : (
-                        <Gift className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-900">{offer.title}</p>
-                        <p className="text-xs text-gray-500">
-                          Use code <span className="font-semibold">{offer.couponCode}</span>
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Operational Hours */}
-            <section>
-              <h2 className="text-xl font-bold text-gray-900">Operational Hours</h2>
-              <div className="mt-3 space-y-2 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-500">Monday – Sunday</span>
-                  <span className="font-semibold text-gray-900">
-                    {salon.operatingHours?.split(" (")[0] || "10:00 AM – 09:00 PM"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-500">Status</span>
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      salon.isOpenNow ? "text-green-600" : "text-red-500"
-                    )}
-                  >
-                    {salon.isOpenNow ? "Open Now" : "Closed"}
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            {/* Experience Quality */}
-            <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h2 className="font-bold text-gray-900">Experience Quality</h2>
-              <div className="mt-4 flex items-center gap-3">
-                <span className="w-24 shrink-0 text-xs text-gray-500">Overall Rating</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-purple-100">
-                  <div
-                    className="h-full rounded-full bg-brand-purple-600"
-                    style={{ width: `${(salon.rating / 5) * 100}%` }}
-                  />
-                </div>
-                <span className="w-8 shrink-0 text-right text-xs font-semibold text-gray-800">
-                  {salon.rating}
-                </span>
-              </div>
-              <p className="mt-3 text-xs text-gray-500">
-                Based on {salon.totalReviews.toLocaleString()} verified client reviews.
-              </p>
-            </section>
-          </div>
-
-          {/* ── Right column: services ── */}
-          <div className="lg:col-span-2">
+        {/* ── Body — single top-to-bottom flow: services (with price +
+             duration) → hours → about → reviews → team → book CTA. A
+             2-column split previously scattered this across two reading
+             orders; a straight sequence is clearer, especially on mobile
+             where the columns stacked in an order nobody actually chose. ── */}
+        <div className="mx-auto mt-10 max-w-4xl space-y-10">
+          {/* Services & Pricing */}
+          <section>
             <h2 className="text-xl font-bold text-gray-900">Services &amp; Pricing</h2>
             <div className="mt-4">
               {services.length > 0 ? (
@@ -253,38 +161,109 @@ export default function SalonDetailPage() {
                 </p>
               )}
             </div>
+          </section>
 
-            {/* Real client reviews — parlour-specific ratings */}
-            <div className="mt-10">
-              <ReviewList reviews={reviews} averageRating={salon.rating} />
-            </div>
-
-            {/* Booking CTA */}
-            <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-6 py-5 sm:flex-row sm:items-center">
-              <div>
-                <p className="font-semibold text-[#B76E79]">
-                  Ready to transform your look?
-                </p>
-                <p className="mt-0.5 text-sm text-gray-600">
-                  {items.length > 0
-                    ? `${items.length} service${items.length > 1 ? "s" : ""} selected · ${formatPrice(total())}`
-                    : "Selected services will be added to your booking summary."}
-                </p>
+          {/* Active Offers — only when this salon actually has offers */}
+          {salonOffers.length > 0 && (
+            <section className="rounded-2xl bg-brand-purple-50 p-5">
+              <h2 className="text-lg font-bold text-brand-purple-700">Active Offers</h2>
+              <div className="mt-3 space-y-3">
+                {salonOffers.map((offer, i) => (
+                  <div
+                    key={offer.id}
+                    className="flex items-start gap-3 rounded-xl bg-white p-3 shadow-sm"
+                  >
+                    {i % 2 === 0 ? (
+                      <Tag className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
+                    ) : (
+                      <Gift className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-gray-900">{offer.title}</p>
+                      <p className="text-xs text-gray-500">
+                        Use code <span className="font-semibold">{offer.couponCode}</span>
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <button
-                onClick={handleBook}
-                disabled={items.length === 0}
-                className="shrink-0 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Book Your Slot
-              </button>
-            </div>
-          </div>
-        </div>
+            </section>
+          )}
 
-        {/* ── Team — full width for a proper card row ── */}
-        <div className="mt-12">
+          {/* Operational Hours */}
+          <section>
+            <h2 className="text-xl font-bold text-gray-900">Operational Hours</h2>
+            <div className="mt-3 max-w-sm space-y-2 rounded-2xl border border-gray-200 p-4 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-gray-500">Monday – Sunday</span>
+                <span className="font-semibold text-gray-900">
+                  {salon.operatingHours?.split(" (")[0] || "10:00 AM – 09:00 PM"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-500">Status</span>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    salon.isOpenNow ? "text-green-600" : "text-red-500"
+                  )}
+                >
+                  {salon.isOpenNow ? "Open Now" : "Closed"}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* About */}
+          <section>
+            <h2 className="text-xl font-bold text-gray-900">About the Salon</h2>
+            <p className="mt-3 text-sm leading-relaxed text-gray-600">
+              {salon.name} is {salon.area}&apos;s premier destination for luxury grooming
+              and holistic beauty treatments. We combine state-of-the-art technology with
+              artisanal styling techniques to deliver an unparalleled self-care experience.
+            </p>
+            {salon.tags?.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {salon.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full bg-brand-purple-50 px-3 py-1 text-xs font-medium text-brand-purple-700"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Real client reviews — parlour-specific ratings (already shows
+              its own average-rating heading, so no separate "Experience
+              Quality" bar duplicating the title row's star rating) */}
+          <ReviewList reviews={reviews} averageRating={salon.rating} />
+
+          {/* Meet the Team */}
           <StaffSection staff={staff} isLoading={isStaffLoading} />
+
+          {/* Booking CTA */}
+          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-6 py-5 sm:flex-row sm:items-center">
+            <div>
+              <p className="font-semibold text-[#B76E79]">
+                Ready to transform your look?
+              </p>
+              <p className="mt-0.5 text-sm text-gray-600">
+                {items.length > 0
+                  ? `${items.length} service${items.length > 1 ? "s" : ""} selected · ${formatPrice(total())}`
+                  : "Selected services will be added to your booking summary."}
+              </p>
+            </div>
+            <button
+              onClick={handleBook}
+              disabled={items.length === 0}
+              className="shrink-0 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Book Your Slot
+            </button>
+          </div>
         </div>
       </div>
 
