@@ -144,13 +144,19 @@ export async function findBySlug(slug: string) {
     where: { slug, onboardingStatus: "APPROVED" },
     include: {
       portfolioImages: { select: { imageUrl: true }, orderBy: { order: "asc" as const } },
+      workingHours: {
+        select: { dayOfWeek: true, openTime: true, closeTime: true, isOffDay: true },
+        orderBy: { dayOfWeek: "asc" as const },
+      },
     },
   });
   if (!salon) throw new NotFoundError(`Salon '${slug}' not found`);
   // Flatten the portfolio relation into a galleryImages array the client UI
-  // can render directly (falls back to generic images when empty).
-  const { portfolioImages, ...rest } = salon;
-  return { ...rest, galleryImages: portfolioImages.map((p) => p.imageUrl) };
+  // can render directly (falls back to generic images when empty), and pass
+  // the per-day schedule through as-is for the "kis din kitne baje khulti
+  // hai" hours grid on the detail page.
+  const { portfolioImages, workingHours, ...rest } = salon;
+  return { ...rest, galleryImages: portfolioImages.map((p) => p.imageUrl), workingHours };
 }
 
 export async function getServices(salonId: string) {

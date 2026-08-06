@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -185,21 +185,6 @@ function FindParlourContent() {
 
   const hasActiveFilters = Boolean(filters.area || filters.openNow);
 
-  // "Divide parlours by area": when no specific area is chosen, group the
-  // results into per-area sections instead of one big undifferentiated grid.
-  // Picking one area from the filter collapses this back to a flat grid,
-  // since every result already shares that one area.
-  const groupedByArea = useMemo(() => {
-    if (!salons || filters.area) return null;
-    const groups = new Map<string, Salon[]>();
-    for (const salon of salons) {
-      const key = salon.area || "Other Areas";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(salon);
-    }
-    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [salons, filters.area]);
-
   // Real service menu for the parlour being booked, from GET /salons/:id/services
   const {
     data: bookingServicesData,
@@ -290,22 +275,7 @@ function FindParlourContent() {
                 </Link>
               </div>
 
-              {groupedByArea ? (
-                <div className="space-y-10">
-                  {groupedByArea.map(([area, group]) => (
-                    <div key={area}>
-                      <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-brand-purple-700">
-                        <MapPin className="h-4 w-4 text-brand-magenta-500" />
-                        {area}
-                        <span className="text-sm font-medium text-gray-400">({group.length})</span>
-                      </h3>
-                      <ParlourGrid salons={group} onBookNow={setBookingSalon} />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <ParlourGrid salons={salons} onBookNow={setBookingSalon} />
-              )}
+              <ParlourGrid salons={salons} onBookNow={setBookingSalon} />
             </>
           )}
         </div>

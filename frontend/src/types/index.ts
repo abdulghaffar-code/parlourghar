@@ -53,6 +53,19 @@ export interface Salon {
   coverBannerUrl?: string;
   logoUrl?: string;
   galleryImages?: string[];
+  /** Owner-written blurb (Parlour Panel → Media page). Empty/undefined when
+   * never set — the public page skips the "About the Salon" section entirely
+   * rather than showing a generic placeholder. */
+  about?: string;
+  /** Per-day opening schedule (from onboarding step 3 / the settings page). */
+  workingHours?: SalonWorkingHours[];
+}
+
+export interface SalonWorkingHours {
+  dayOfWeek: number; // 0 = Sunday … 6 = Saturday
+  openTime: string;
+  closeTime: string;
+  isOffDay: boolean;
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────

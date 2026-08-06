@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Images, Upload, Trash2, RefreshCw, ImagePlus, UserRound } from "lucide-react";
+import { Images, Upload, Trash2, RefreshCw, ImagePlus, UserRound, FileText } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { dashboardApi, uploadsApi } from "@/lib/api-client";
 import { ImageUploadTile } from "@/components/parlour/onboarding/ImageUploadTile";
@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
 
+const ABOUT_MAX = 600;
+
 interface MediaData {
   coverBannerUrl?: string;
   logoUrl?: string;
+  about?: string;
   galleryImages?: string[];
 }
 
@@ -27,6 +30,7 @@ export default function MediaPage() {
 
   const [coverBanner, setCoverBanner] = useState("");
   const [logo, setLogo] = useState("");
+  const [about, setAbout] = useState("");
   const [gallery, setGallery] = useState<string[]>([]);
 
   // Sync state with fetched data
@@ -34,6 +38,7 @@ export default function MediaPage() {
     if (media) {
       setCoverBanner(media.coverBannerUrl ?? "");
       setLogo(media.logoUrl ?? "");
+      setAbout(media.about ?? "");
       setGallery(media.galleryImages ?? []);
     }
   }, [media]);
@@ -43,6 +48,7 @@ export default function MediaPage() {
       dashboardApi.updateMedia({
         coverBannerUrl: coverBanner,
         logoUrl: logo,
+        about,
         galleryImages: gallery,
       }),
     onSuccess: () => {
@@ -101,6 +107,33 @@ export default function MediaPage() {
         </div>
       )}
 
+      {/* About Your Salon — its own full-width row, above both Brand Assets
+          and Portfolio Gallery. Optional; left blank, the section simply
+          doesn't appear on the public salon page at all (no generic
+          placeholder text shown in its place). */}
+      <div className="rounded-2xl border bg-white p-6 shadow-sm">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
+              <FileText className="h-[18px] w-[18px]" />
+            </span>
+            <h2 className="font-bold text-gray-900">About Your Salon</h2>
+          </div>
+          <span className="text-xs text-gray-400">{about.length} / {ABOUT_MAX}</span>
+        </div>
+        <textarea
+          value={about}
+          onChange={(e) => setAbout(e.target.value.slice(0, ABOUT_MAX))}
+          rows={4}
+          placeholder="Tell clients what makes your salon special — your specialties, experience, and what to expect…"
+          className="w-full resize-none rounded-xl border border-input bg-white px-4 py-3 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+        />
+        <p className="mt-2 text-xs text-gray-400">
+          Optional — shown as &quot;About the Salon&quot; on your public profile. Leave it
+          blank and that section won&apos;t appear at all.
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Left — Brand Assets */}
         <div className="space-y-5 lg:col-span-2">
@@ -155,6 +188,12 @@ export default function MediaPage() {
                 <span className="text-gray-600">Logo</span>
                 <span className={cn("font-medium", logo ? "text-green-600" : "text-amber-500")}>
                   {logo ? "✓ Uploaded" : "Missing"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-600">About Section</span>
+                <span className={cn("font-medium", about ? "text-green-600" : "text-amber-500")}>
+                  {about ? "✓ Added" : "Not added"}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">

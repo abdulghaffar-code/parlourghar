@@ -57,6 +57,11 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
         address: s.basicInfo.address || progress.address || "",
         whatsapp: s.basicInfo.whatsapp || progress.whatsapp || "",
         contactEmail: s.basicInfo.contactEmail || progress.contactEmail || "",
+        // 0 is Prisma's unset default (never a real salon coordinate), so
+        // treat it the same as "no pin yet" rather than seeding the picker
+        // with a null-island location.
+        lat: s.basicInfo.lat || progress.lat || undefined,
+        lng: s.basicInfo.lng || progress.lng || undefined,
       },
       portfolioImages: s.portfolioImages.length ? s.portfolioImages : progress.portfolioImages ?? [],
       brandAssets: {

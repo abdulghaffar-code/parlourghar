@@ -327,7 +327,7 @@ export async function getReviews(ownerId: string) {
 export async function getMedia(ownerId: string) {
   const salon = await getSalon(ownerId);
   if (!salon) {
-    return { coverBannerUrl: "", logoUrl: "", galleryImages: [] };
+    return { coverBannerUrl: "", logoUrl: "", about: "", galleryImages: [] };
   }
   const portfolioImages = await prisma.salonPortfolioImage.findMany({
     where: { salonId: salon.id },
@@ -337,26 +337,28 @@ export async function getMedia(ownerId: string) {
   return {
     coverBannerUrl: salon.coverBannerUrl ?? "",
     logoUrl: salon.logoUrl ?? "",
+    about: salon.about ?? "",
     galleryImages: portfolioImages.map((p) => p.imageUrl),
   };
 }
 
 export async function updateMedia(
   ownerId: string,
-  data: { coverBannerUrl?: string; logoUrl?: string; galleryImages?: string[] }
+  data: { coverBannerUrl?: string; logoUrl?: string; about?: string; galleryImages?: string[] }
 ) {
   const salon = await getSalon(ownerId);
   if (!salon) throw new NotFoundError("Salon not found");
 
   // Replace the gallery wholesale (UI edits slot-based entries) and patch the
-  // banner/logo scalars in one transaction so a partial failure can't leave
-  // the two halves out of sync.
+  // banner/logo/about scalars in one transaction so a partial failure can't
+  // leave the pieces out of sync.
   await prisma.$transaction([
     prisma.salon.update({
       where: { id: salon.id },
       data: {
         coverBannerUrl: data.coverBannerUrl ?? salon.coverBannerUrl,
         logoUrl: data.logoUrl ?? salon.logoUrl,
+        about: data.about ?? salon.about,
       },
     }),
     ...(data.galleryImages !== undefined
@@ -375,14 +377,14 @@ export async function updateMedia(
 }
 
 // ─── Portal settings (business contact + weekly hours) ───────────────────────
-// The settings page saves the primary contact number (Salon.whatsapp) and a
-// per-day working schedule (SalonWorkingHours rows, same shape onboarding step
-// 3 writes).
+// The settings page saves the business contact numbers (Salon.whatsapp +
+// Salon.phone — often different lines) and a per-day working schedule
+// (SalonWorkingHours rows, same shape onboarding step 3 writes).
 
 export async function getSettings(ownerId: string) {
   const salon = await getSalon(ownerId);
   if (!salon) {
-    return { contactNumber: "", workingHours: [] };
+    return { contactNumber: "", phone: "", workingHours: [], area: "", address: "", lat: undefined, lng: undefined };
   }
   const workingHours = await prisma.salonWorkingHours.findMany({
     where: { salonId: salon.id },
@@ -390,6 +392,13 @@ export async function getSettings(ownerId: string) {
   });
   return {
     contactNumber: salon.whatsapp ?? "",
+    phone: salon.phone ?? "",
+    area: salon.area ?? "",
+    address: salon.address ?? "",
+    // 0 is the unset default — surface it as "no pin yet" instead of a
+    // literal (0, 0) location so the settings map doesn't start on null island.
+    lat: salon.lat || undefined,
+    lng: salon.lng || undefined,
     workingHours: workingHours.map((h) => ({
       dayOfWeek: h.dayOfWeek,
       openTime: h.openTime,
@@ -403,6 +412,11 @@ export async function updateSettings(
   ownerId: string,
   data: {
     contactNumber?: string;
+    phone?: string;
+    area?: string;
+    address?: string;
+    lat?: number;
+    lng?: number;
     workingHours?: Array<{ dayOfWeek: number; openTime: string; closeTime: string; isOffDay: boolean }>;
   }
 ) {
@@ -412,7 +426,16 @@ export async function updateSettings(
   await prisma.$transaction([
     prisma.salon.update({
       where: { id: salon.id },
-      data: { whatsapp: data.contactNumber ?? salon.whatsapp },
+      data: {
+        whatsapp: data.contactNumber ?? salon.whatsapp,
+        phone: data.phone ?? salon.phone,
+        area: data.area ?? salon.area,
+        address: data.address ?? salon.address,
+        // Only overwrite the pin when a real coordinate came through —
+        // never let an unset field reset an already-saved location to 0.
+        lat: typeof data.lat === "number" ? data.lat : salon.lat,
+        lng: typeof data.lng === "number" ? data.lng : salon.lng,
+      },
     }),
     ...(data.workingHours !== undefined
       ? [

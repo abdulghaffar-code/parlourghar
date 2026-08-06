@@ -7,7 +7,7 @@ export async function getProgress(ownerId: string) {
     select: {
       id: true, onboardingStep: true, onboardingStatus: true,
       name: true, area: true, address: true, ownerName: true,
-      whatsapp: true, contactEmail: true,
+      whatsapp: true, contactEmail: true, lat: true, lng: true,
       // Step 2 + 3 draft fields, so the wizard can be re-hydrated from the DB
       // (e.g. when the owner opens it from a different browser/device).
       coverBannerUrl: true, logoUrl: true, videoTourUrl: true,
@@ -26,17 +26,24 @@ export async function getProgress(ownerId: string) {
 
 export async function saveStep1(ownerId: string, data: any) {
   const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now();
+  // Coordinates picked in the Step 1 location map — optional (a typed custom
+  // address that failed geocoding has none), so `undefined` here means
+  // "leave the column alone" rather than resetting it to 0 on every save.
+  const lat = typeof data.lat === "number" ? data.lat : undefined;
+  const lng = typeof data.lng === "number" ? data.lng : undefined;
   return prisma.salon.upsert({
     where: { ownerId },
     create: {
       ownerId, slug,
       name: data.name, area: data.area, ownerName: data.ownerName,
       address: data.address, whatsapp: data.whatsapp, contactEmail: data.contactEmail,
+      lat, lng,
       onboardingStep: 2,
     },
     update: {
       name: data.name, area: data.area, ownerName: data.ownerName,
       address: data.address, whatsapp: data.whatsapp, contactEmail: data.contactEmail,
+      lat, lng,
       onboardingStep: 2,
     },
   });

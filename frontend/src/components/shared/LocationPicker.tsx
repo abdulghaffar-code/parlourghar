@@ -72,6 +72,7 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     if (!mapContainerRef.current) return;
 
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
 
     import("leaflet").then((L) => {
       if (cancelled || !mapContainerRef.current) return;
@@ -104,10 +105,24 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
       }).addTo(map);
 
       mapRef.current = map;
+
+      // Leaflet sizes its tile grid off the container's dimensions at the
+      // exact moment L.map() runs. On a settings/form page this card's
+      // width can still be settling (grid columns, sidebar content loading
+      // in async, fonts reflowing) — if that happens after init, the map
+      // only ever fills its stale, smaller size and the rest stays blank
+      // white. Re-measure once after paint, and keep re-measuring whenever
+      // the container's actual size changes afterwards.
+      requestAnimationFrame(() => map.invalidateSize());
+      if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
+        resizeObserver = new ResizeObserver(() => map.invalidateSize());
+        resizeObserver.observe(mapContainerRef.current);
+      }
     });
 
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       try {
         mapRef.current?.remove();
       } catch {

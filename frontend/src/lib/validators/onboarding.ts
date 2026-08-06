@@ -7,6 +7,10 @@ export const basicInfoSchema = z.object({
   address: z.string().min(10, "Please provide a complete street address"),
   whatsapp: z.string().regex(/^\+92[0-9]{10}$/, "Format: +923XXXXXXXXX"),
   contactEmail: z.string().email("Valid email required"),
+  // Coordinates from the location map picker — not a visible form field, so
+  // optional/no message; a typed custom address that failed geocoding has none.
+  lat: z.number().optional(),
+  lng: z.number().optional(),
 });
 
 export const portfolioSchema = z.object({

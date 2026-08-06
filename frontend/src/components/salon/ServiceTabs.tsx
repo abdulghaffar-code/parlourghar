@@ -12,6 +12,12 @@ interface ServiceTabsProps {
   services: Service[];
 }
 
+/**
+ * Categories in one row (e.g. "Hair | Facial"), the selected category's
+ * services listed right underneath with their prices — same pick-a-category-
+ * then-its-services flow the parlour uses on their dashboard, just as a
+ * compact single row instead of a stack of section headings.
+ */
 export function ServiceTabs({ services }: ServiceTabsProps) {
   const categories = Array.from(new Set(services.map((s) => s.category)));
   const [activeCategory, setActiveCategory] = useState(categories[0] ?? "");
@@ -23,28 +29,31 @@ export function ServiceTabs({ services }: ServiceTabsProps) {
 
   return (
     <div>
-      {/* Category tabs */}
-      <div className="flex gap-6 overflow-x-auto border-b border-gray-200">
-        {categories.map((cat) => {
+      {/* Category row — "Hair | Facial …" */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 pb-4">
+        {categories.map((cat, i) => {
           const active = activeCategory === cat;
           return (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={cn(
-                "shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors",
-                active
-                  ? "border-brand-purple-600 text-brand-purple-700"
-                  : "border-transparent text-gray-500 hover:text-gray-800"
-              )}
-            >
-              {cat}
-            </button>
+            <div key={cat} className="flex items-center gap-3">
+              {i > 0 && <span className="text-gray-300">|</span>}
+              <button
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
+                  active
+                    ? "bg-brand-purple-600 text-white"
+                    : "text-gray-500 hover:bg-brand-purple-50 hover:text-brand-purple-700"
+                )}
+              >
+                {cat}
+              </button>
+            </div>
           );
         })}
       </div>
 
-      {/* Service cards */}
+      {/* That category's services — shown right below the row */}
       <div className="mt-5 space-y-4">
         {filtered.map((service) => {
           const selected = hasService(service.id);

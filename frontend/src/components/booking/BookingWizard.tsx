@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -12,6 +12,7 @@ import { bookingsApi } from "@/lib/api-client";
 import { useToastStore } from "@/store/toastStore";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { DatePickerField } from "@/components/booking/DatePickerField";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonCoverImage } from "@/lib/salon-images";
 import { cn, formatPrice } from "@/lib/utils";
@@ -70,6 +71,18 @@ function toIso(date: string, slot: string): string {
   const d = new Date(`${date}T00:00:00`);
   d.setHours(hours, Number(mStr), 0, 0);
   return d.toISOString();
+}
+
+/**
+ * A slot is unbookable once its actual date+time has arrived or passed —
+ * for any future date every slot is naturally still ahead of "now", so this
+ * alone handles both "block times already gone today" (e.g. it's 5:30pm,
+ * so 5:00pm is blocked but 6:00pm isn't) and "future dates are wide open"
+ * without a separate isToday check.
+ */
+function isSlotPast(date: string, slot: string): boolean {
+  if (!date) return false;
+  return new Date(toIso(date, slot)) <= new Date();
 }
 
 function formatAppointment(date: string, slot: string): string {
@@ -158,6 +171,32 @@ export function BookingWizard({
     () => new Map(services.map((s) => [s.id, s])),
     [services]
   );
+
+  // Category tabs for Step 1 — mirrors the salon page's ServiceTabs so
+  // services aren't one long undifferentiated list here too.
+  const categories = useMemo(
+    () => Array.from(new Set(services.map((s) => s.category))),
+    [services]
+  );
+  const [activeCategory, setActiveCategory] = useState("");
+
+  // Whenever the wizard opens, land on whichever category the service the
+  // visitor actually clicked "Add" for belongs to — e.g. clicking "Hair Cut"
+  // on the salon page then "Book Now" should open straight into "Hair Care",
+  // not default to the first tab and make them go find it again.
+  //
+  // Deliberately keyed on `open` alone: `initialServiceIds` is a fresh
+  // array from the parent's `.map()` on every render, so depending on it
+  // directly would re-run this (and stomp any tab the visitor picked by
+  // hand) on every unrelated re-render while the dialog is still open.
+  useEffect(() => {
+    if (!open) return;
+    const preselected = initialServiceIds
+      .map((id) => serviceById.get(id))
+      .find(Boolean);
+    setActiveCategory(preselected?.category ?? categories[0] ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   function priceOf(person: BookingPerson) {
     return person.serviceIds.reduce((sum, id) => sum + (serviceById.get(id)?.price ?? 0), 0);
@@ -296,8 +335,24 @@ export function BookingWizard({
                 </Dialog.Close>
 
                 <div className="flex items-center gap-3 pr-8">
-                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl ring-2 ring-white/30">
-                    <Image src={salonCoverImage(salon)} alt={salon.name} fill sizes="44px" className="object-cover" />
+                  {/* Parlour logo — falls back to the cover photo only for
+                      salons that haven't uploaded a logo yet, so the badge
+                      is never blank. Logos get a white backing + contain
+                      fit since they're rarely full-bleed square like a
+                      cover photo. */}
+                  <div
+                    className={cn(
+                      "relative h-11 w-11 shrink-0 overflow-hidden rounded-xl ring-2 ring-white/30",
+                      salon.logoUrl && "bg-white"
+                    )}
+                  >
+                    <Image
+                      src={salon.logoUrl || salonCoverImage(salon)}
+                      alt={`${salon.name} logo`}
+                      fill
+                      sizes="44px"
+                      className={salon.logoUrl ? "object-contain p-1" : "object-cover"}
+                    />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
@@ -340,8 +395,32 @@ export function BookingWizard({
                           No services available for this parlour yet.
                         </div>
                       ) : (
-                        <div className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
-                          {services.map((s) => {
+                        <>
+                          {/* Category tabs — lands on whichever category the
+                              pre-selected service belongs to (see the effect
+                              above), so "Add"-ing a Hair Cut then booking
+                              opens straight into Hair Care, not tab 1. */}
+                          {categories.length > 1 && (
+                            <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                              {categories.map((cat) => (
+                                <button
+                                  key={cat}
+                                  type="button"
+                                  onClick={() => setActiveCategory(cat)}
+                                  className={cn(
+                                    "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                                    cat === activeCategory
+                                      ? "border-[#B76E79] bg-[#B76E79] text-white"
+                                      : "border-gray-200 text-gray-600 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]"
+                                  )}
+                                >
+                                  {cat}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          <div className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
+                          {services.filter((s) => s.category === activeCategory).map((s) => {
                             const selected = draft.serviceIds.includes(s.id);
                             return (
                               <button
@@ -380,6 +459,7 @@ export function BookingWizard({
                             );
                           })}
                         </div>
+                        </>
                       )}
                     </div>
 
@@ -446,13 +526,18 @@ export function BookingWizard({
                         <Calendar className="h-4 w-4 text-[#B76E79]" />
                         Select Date
                       </label>
-                      <input
-                        type="date"
-                        value={draft.date}
-                        min={new Date().toISOString().slice(0, 10)}
-                        onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
-                        className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B76E79] focus:ring-2 focus:ring-[#B76E79]/20"
-                      />
+                      <div className="mt-2">
+                        <DatePickerField
+                          value={draft.date}
+                          onChange={(date) =>
+                            // Changing the date can un-block or re-block slots
+                            // (e.g. moving off today), so drop any slot picked
+                            // under the old date rather than silently keep an
+                            // ineligible one selected.
+                            setDraft((d) => ({ ...d, date, slot: "" }))
+                          }
+                        />
+                      </div>
                     </div>
 
                     <div>
@@ -463,15 +548,21 @@ export function BookingWizard({
                       <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {TIME_SLOTS.map((slot) => {
                           const active = draft.slot === slot;
+                          const disabled = isSlotPast(draft.date, slot);
                           return (
                             <button
                               key={slot}
+                              type="button"
+                              disabled={disabled}
                               onClick={() => setDraft((d) => ({ ...d, slot }))}
+                              title={disabled ? "This time has already passed today" : undefined}
                               className={cn(
                                 "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
-                                active
-                                  ? "border-[#B76E79] bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-md shadow-[#B76E79]/20"
-                                  : "border-gray-200 bg-white text-gray-700 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]"
+                                disabled
+                                  ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
+                                  : active
+                                    ? "border-[#B76E79] bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-md shadow-[#B76E79]/20"
+                                    : "border-gray-200 bg-white text-gray-700 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]"
                               )}
                             >
                               {slot}
@@ -479,10 +570,16 @@ export function BookingWizard({
                           );
                         })}
                       </div>
-                      {!canContinueStep2 && (
-                        <p className="mt-3 text-xs text-gray-400">
-                          Pick a date and a slot to continue.
+                      {draft.date && TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
+                        <p className="mt-3 text-xs font-medium text-[#B76E79]">
+                          No more slots left for today — please pick another date.
                         </p>
+                      ) : (
+                        !canContinueStep2 && (
+                          <p className="mt-3 text-xs text-gray-400">
+                            Pick a date and a slot to continue.
+                          </p>
+                        )
                       )}
                     </div>
                   </div>

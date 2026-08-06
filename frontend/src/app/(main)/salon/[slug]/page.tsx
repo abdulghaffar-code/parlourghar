@@ -2,11 +2,13 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { MapPin, Star, Heart, Tag, Gift, ChevronRight } from "lucide-react";
+import { MapPin, Star, Heart, Tag, Gift, ChevronRight, Clock } from "lucide-react";
 import { ServiceTabs } from "@/components/salon/ServiceTabs";
 import { ReviewList } from "@/components/salon/ReviewList";
 import { SalonGallery } from "@/components/salon/SalonGallery";
+import { SalonShowcase } from "@/components/salon/SalonShowcase";
 import { StaffSection } from "@/components/salon/StaffSection";
+import { SalonLocationMap } from "@/components/salon/SalonLocationMap";
 import { BookingWizard } from "@/components/booking/BookingWizard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useSalonBySlug, useSalonServices, useSalonReviews, useSalonStaff } from "@/hooks/useSalons";
@@ -19,6 +21,8 @@ import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { MOCK_SALONS } from "@/lib/mock-data";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Service } from "@/types";
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default function SalonDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -137,133 +141,173 @@ export default function SalonDetailPage() {
           </div>
         </div>
 
-        {/* ── Gallery — banner, logo badge, and every uploaded photo (not
-             just the first two), with a click-to-enlarge lightbox ── */}
+        {/* ── Banner + logo badge — the portfolio photo strip that used to
+             run under this now shows further down as the animated showcase
+             under "About the Salon" instead ── */}
         <div className="mt-6">
           <SalonGallery salon={salon} />
         </div>
 
-        {/* ── Body — single top-to-bottom flow: services (with price +
-             duration) → hours → about → reviews → team → book CTA. A
-             2-column split previously scattered this across two reading
-             orders; a straight sequence is clearer, especially on mobile
-             where the columns stacked in an order nobody actually chose. ── */}
-        <div className="mx-auto mt-10 max-w-4xl space-y-10">
-          {/* Services & Pricing */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900">Services &amp; Pricing</h2>
-            <div className="mt-4">
-              {services.length > 0 ? (
-                <ServiceTabs services={services} />
-              ) : (
-                <p className="py-10 text-center text-sm text-gray-400">
-                  This salon hasn&apos;t published its service menu yet.
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* Active Offers — only when this salon actually has offers */}
-          {salonOffers.length > 0 && (
-            <section className="rounded-2xl bg-brand-purple-50 p-5">
-              <h2 className="text-lg font-bold text-brand-purple-700">Active Offers</h2>
-              <div className="mt-3 space-y-3">
-                {salonOffers.map((offer, i) => (
-                  <div
-                    key={offer.id}
-                    className="flex items-start gap-3 rounded-xl bg-white p-3 shadow-sm"
-                  >
-                    {i % 2 === 0 ? (
-                      <Tag className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
-                    ) : (
-                      <Gift className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">{offer.title}</p>
-                      <p className="text-xs text-gray-500">
-                        Use code <span className="font-semibold">{offer.couponCode}</span>
-                      </p>
+        {/* ── Body — two columns below the gallery: left carries the
+             salon's info (timings, staff), right carries the buying
+             decision (services → offers → book-slot CTA → location, so the
+             map sits right under "Ready to transform your look?"). About,
+             the photo showcase, and reviews run full-width beneath both
+             columns — see the section after this grid. On mobile the stack
+             order flips to services-first (the buying decision) then
+             timings/staff below; desktop keeps left-then-right via the
+             lg:order override. ── */}
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
+          {/* ── Left: Timings → Staff ── */}
+          <div className="order-2 space-y-10 lg:order-1 lg:col-span-5">
+            {/* Timings */}
+            <section>
+              <h2 className="text-xl font-bold text-gray-900">Timings</h2>
+              {salon.workingHours && salon.workingHours.length > 0 ? (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {salon.workingHours.map((h) => (
+                    <div
+                      key={h.dayOfWeek}
+                      className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm"
+                    >
+                      <span className="font-medium text-gray-700">{DAY_NAMES[h.dayOfWeek]}</span>
+                      {h.isOffDay ? (
+                        <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">
+                          Closed
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 text-xs font-semibold text-brand-purple-700">
+                          <Clock className="h-3 w-3" />
+                          {h.openTime} – {h.closeTime}
+                        </span>
+                      )}
                     </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-3 space-y-2 rounded-2xl border border-gray-200 p-4 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">Monday – Sunday</span>
+                    <span className="font-semibold text-gray-900">
+                      {salon.operatingHours?.split(" (")[0] || "10:00 AM – 09:00 PM"}
+                    </span>
                   </div>
-                ))}
+                </div>
+              )}
+            </section>
+
+            {/* Meet the Team */}
+            <StaffSection staff={staff} isLoading={isStaffLoading} />
+          </div>
+
+          {/* ── Right: Services & Pricing → Offers → Book Slot → Location ── */}
+          <div className="order-1 space-y-6 lg:order-2 lg:col-span-7">
+            {/* Services & Pricing — each card already shows its duration
+                ("X mins") right under the service name */}
+            <section>
+              <h2 className="text-xl font-bold text-gray-900">Services &amp; Pricing</h2>
+              <div className="mt-4">
+                {services.length > 0 ? (
+                  <ServiceTabs services={services} />
+                ) : (
+                  <p className="py-10 text-center text-sm text-gray-400">
+                    This salon hasn&apos;t published its service menu yet.
+                  </p>
+                )}
               </div>
+            </section>
+
+            {/* Active Offers — only when this salon actually has offers */}
+            {salonOffers.length > 0 && (
+              <section className="rounded-2xl bg-brand-purple-50 p-5">
+                <h2 className="text-lg font-bold text-brand-purple-700">Active Offers</h2>
+                <div className="mt-3 space-y-3">
+                  {salonOffers.map((offer, i) => (
+                    <div
+                      key={offer.id}
+                      className="flex items-start gap-3 rounded-xl bg-white p-3 shadow-sm"
+                    >
+                      {i % 2 === 0 ? (
+                        <Tag className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
+                      ) : (
+                        <Gift className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-gray-900">{offer.title}</p>
+                        <p className="text-xs text-gray-500">
+                          Use code <span className="font-semibold">{offer.couponCode}</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Book Slot CTA — sticky so it stays reachable while scrolling
+                through a long service menu */}
+            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-6 py-5 sm:flex-row sm:items-center lg:sticky lg:bottom-6">
+              <div>
+                <p className="font-semibold text-[#B76E79]">
+                  Ready to transform your look?
+                </p>
+                <p className="mt-0.5 text-sm text-gray-600">
+                  {items.length > 0
+                    ? `${items.length} service${items.length > 1 ? "s" : ""} selected · ${formatPrice(total())}`
+                    : "Selected services will be added to your booking summary."}
+                </p>
+              </div>
+              <button
+                onClick={handleBook}
+                disabled={items.length === 0}
+                className="shrink-0 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Book Your Slot
+              </button>
+            </div>
+
+            {/* Location — static pin + "Get Directions" out to Google Maps,
+                showing exactly what the salon owner pinned during onboarding */}
+            <SalonLocationMap salon={salon} />
+          </div>
+        </div>
+
+        {/* ── About → Photo Showcase → Reviews — full width, like the
+             banner, instead of boxed into the narrower columns above ── */}
+        <div className="mt-14 space-y-10">
+          {/* About — only when the owner actually wrote one (Parlour Panel →
+              Media page). No generic placeholder text when they haven't;
+              the section simply doesn't render. */}
+          {salon.about && (
+            <section>
+              <h2 className="text-xl font-bold text-gray-900">About the Salon</h2>
+              <p className="mt-3 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-gray-600">
+                {salon.about}
+              </p>
+              {salon.tags?.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {salon.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-brand-purple-50 px-3 py-1 text-xs font-medium text-brand-purple-700"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
-          {/* Operational Hours */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900">Operational Hours</h2>
-            <div className="mt-3 max-w-sm space-y-2 rounded-2xl border border-gray-200 p-4 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Monday – Sunday</span>
-                <span className="font-semibold text-gray-900">
-                  {salon.operatingHours?.split(" (")[0] || "10:00 AM – 09:00 PM"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Status</span>
-                <span
-                  className={cn(
-                    "font-semibold",
-                    salon.isOpenNow ? "text-green-600" : "text-red-500"
-                  )}
-                >
-                  {salon.isOpenNow ? "Open Now" : "Closed"}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {/* About */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900">About the Salon</h2>
-            <p className="mt-3 text-sm leading-relaxed text-gray-600">
-              {salon.name} is {salon.area}&apos;s premier destination for luxury grooming
-              and holistic beauty treatments. We combine state-of-the-art technology with
-              artisanal styling techniques to deliver an unparalleled self-care experience.
-            </p>
-            {salon.tags?.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {salon.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-brand-purple-50 px-3 py-1 text-xs font-medium text-brand-purple-700"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
-          </section>
+          {/* Animated photo showcase — the same portfolio photos uploaded
+              from the parlour dashboard (up to 6) that show below the
+              banner, crossfading full-width here instead of as thumbnails */}
+          <SalonShowcase salon={salon} />
 
           {/* Real client reviews — parlour-specific ratings (already shows
               its own average-rating heading, so no separate "Experience
               Quality" bar duplicating the title row's star rating) */}
           <ReviewList reviews={reviews} averageRating={salon.rating} />
-
-          {/* Meet the Team */}
-          <StaffSection staff={staff} isLoading={isStaffLoading} />
-
-          {/* Booking CTA */}
-          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-6 py-5 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-semibold text-[#B76E79]">
-                Ready to transform your look?
-              </p>
-              <p className="mt-0.5 text-sm text-gray-600">
-                {items.length > 0
-                  ? `${items.length} service${items.length > 1 ? "s" : ""} selected · ${formatPrice(total())}`
-                  : "Selected services will be added to your booking summary."}
-              </p>
-            </div>
-            <button
-              onClick={handleBook}
-              disabled={items.length === 0}
-              className="shrink-0 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Book Your Slot
-            </button>
-          </div>
         </div>
       </div>
 

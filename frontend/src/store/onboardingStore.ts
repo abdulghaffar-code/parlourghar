@@ -29,6 +29,11 @@ interface OnboardingStore {
     address: string;
     whatsapp: string;
     contactEmail: string;
+    /** Coordinates picked via the Step 1 location map — what actually drives
+     * the "Location" pin on the public salon page, distinct from the free-text
+     * `address`. */
+    lat?: number;
+    lng?: number;
   };
   portfolioImages: PortfolioImage[];
   brandAssets: BrandAssets;

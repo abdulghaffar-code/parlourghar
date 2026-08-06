@@ -23,12 +23,14 @@ export function StaffSection({ staff, isLoading }: StaffSectionProps) {
           <Users className="h-5 w-5 text-brand-purple-600" />
           Meet the Team
         </h2>
-        <div className="mt-4 flex gap-4 overflow-hidden">
+        <div className="mt-4 space-y-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="w-32 shrink-0 space-y-2 sm:w-36">
-              <div className="aspect-square animate-pulse rounded-2xl bg-brand-purple-100/60" />
-              <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-brand-purple-100/60" />
-              <div className="h-3 w-1/2 animate-pulse rounded-full bg-brand-purple-100/40" />
+            <div key={i} className="flex items-center gap-4 rounded-2xl bg-white p-3">
+              <div className="h-16 w-16 shrink-0 animate-pulse rounded-xl bg-brand-purple-100/60" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-3.5 w-1/3 animate-pulse rounded-full bg-brand-purple-100/60" />
+                <div className="h-3 w-1/4 animate-pulse rounded-full bg-brand-purple-100/40" />
+              </div>
             </div>
           ))}
         </div>
@@ -44,29 +46,33 @@ export function StaffSection({ staff, isLoading }: StaffSectionProps) {
         <Users className="h-5 w-5 text-brand-purple-600" />
         Meet the Team
       </h2>
-      <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {/* One member per row, full width — stacked vertically so every
+          member gets the whole row instead of competing for column space. */}
+      <div className="mt-4 space-y-3">
         {staff.map((member) => (
           <div
             key={member.id}
-            className="rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
+            className="flex items-center gap-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
           >
-            <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-xl bg-brand-purple-50">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-brand-purple-50">
               {member.avatarUrl ? (
                 <Image
                   src={member.avatarUrl}
                   alt={member.name}
                   fill
-                  sizes="(max-width: 640px) 45vw, 180px"
+                  sizes="64px"
                   className="object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-brand-purple-400">
+                <div className="flex h-full w-full items-center justify-center text-lg font-bold text-brand-purple-400">
                   {getInitials(member.name)}
                 </div>
               )}
             </div>
-            <p className="mt-2.5 truncate text-sm font-bold text-gray-900">{member.name}</p>
-            <p className="truncate text-xs font-medium text-brand-purple-600">{member.title}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-gray-900">{member.name}</p>
+              <p className="truncate text-xs font-medium text-brand-purple-600">{member.title}</p>
+            </div>
           </div>
         ))}
       </div>

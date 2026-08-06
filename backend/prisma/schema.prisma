@@ -145,8 +145,15 @@ model Salon {
   coverBannerUrl      String?
   logoUrl             String?
   videoTourUrl        String?
+  // Owner-written "About the Salon" blurb (Parlour Panel → Media page). Left
+  // null when never set, so the public salon page can skip the section
+  // entirely instead of showing a generic placeholder.
+  about               String?
   generatorType       String?
+  // Business contact numbers — kept separate since a salon's WhatsApp and
+  // its plain call-in phone line are often different numbers.
   whatsapp            String?
+  phone               String?
   contactEmail        String?
   isAcceptingBookings Boolean          @default(true)
   isEmergencyShutdown Boolean          @default(false)

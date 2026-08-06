@@ -50,7 +50,7 @@ export default function BasicInfoPage() {
   // Standardized location picker (GPS detect / area dropdown / custom entry +
   // live mini-map preview), mirroring the client signup flow.
   const [location, setLocation] = useState<LocationValue>(
-    basicInfo.area ? { label: basicInfo.area } : { label: "" }
+    basicInfo.area ? { label: basicInfo.area, lat: basicInfo.lat, lng: basicInfo.lng } : { label: "" }
   );
 
   // Account creation — only collected here, on Step 1, for a brand-new owner.
@@ -72,8 +72,10 @@ export default function BasicInfoPage() {
         address: basicInfo.address,
         whatsapp: basicInfo.whatsapp,
         contactEmail: basicInfo.contactEmail,
+        lat: basicInfo.lat,
+        lng: basicInfo.lng,
       });
-      setLocation({ label: basicInfo.area });
+      setLocation({ label: basicInfo.area, lat: basicInfo.lat, lng: basicInfo.lng });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, isDirty, basicInfo]);
@@ -89,6 +91,8 @@ export default function BasicInfoPage() {
         address: v.address,
         whatsapp: v.whatsapp,
         contactEmail: v.contactEmail,
+        lat: v.lat,
+        lng: v.lng,
       });
       pushToast({
         variant: "success",
@@ -103,6 +107,11 @@ export default function BasicInfoPage() {
   function handleLocationChange(value: LocationValue) {
     setLocation(value);
     setValue("area", value.label, { shouldValidate: true });
+    // Carried through to submit as data.lat/data.lng — this is what actually
+    // drives the "Location" pin on the public salon page (previously picked
+    // here and then silently dropped, never reaching the backend).
+    setValue("lat", value.lat);
+    setValue("lng", value.lng);
   }
 
   async function onSubmit(data: BasicInfoForm) {
@@ -137,6 +146,8 @@ export default function BasicInfoPage() {
             address: data.address,
             whatsapp: data.whatsapp,
             contactEmail: data.contactEmail,
+            lat: data.lat,
+            lng: data.lng,
           });
           setCreatingAccount(false);
           const next = "/parlour/onboarding/basic-info";
