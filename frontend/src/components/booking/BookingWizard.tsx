@@ -1,17 +1,19 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation } from "@tanstack/react-query";
 import {
-  ArrowLeft, ArrowRight, Info, X, User, Pencil, Calendar,
-  UserPlus, Send, CheckCircle2,
+  ArrowLeft, ArrowRight, Info, X, User, Pencil, Calendar, Clock,
+  UserPlus, Send, CheckCircle2, Check,
 } from "lucide-react";
 import { bookingsApi } from "@/lib/api-client";
 import { useToastStore } from "@/store/toastStore";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
+import { salonCoverImage } from "@/lib/salon-images";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Salon, Service } from "@/types";
 
@@ -30,6 +32,12 @@ const TIME_SLOTS = [
   "02:00 PM", "03:00 PM", "04:00 PM", "05:00 PM",
   "06:00 PM", "07:00 PM", "08:00 PM",
 ];
+
+const STEP_TITLES: Record<1 | 2 | 3, string> = {
+  1: "Choose Your Services",
+  2: "Pick a Date & Time",
+  3: "Review & Confirm",
+};
 
 type Step = 1 | 2 | 3 | "success";
 
@@ -79,6 +87,50 @@ interface BookingWizardProps {
   servicesLoading?: boolean;
   /** Pre-select these services on step 1 (e.g. picked on the salon page). */
   initialServiceIds?: string[];
+}
+
+/** Numbered step indicator — circles connected by a line, filled/checked for
+ * completed steps. Replaces a plain progress bar with something that reads
+ * as an intentional multi-step flow at a glance. */
+function StepIndicator({ current }: { current: 1 | 2 | 3 }) {
+  return (
+    <div className="mt-5 flex items-center">
+      {([1, 2, 3] as const).map((n) => (
+        <div key={n} className="flex flex-1 items-center last:flex-none">
+          <div className="flex flex-col items-center gap-1.5">
+            <div
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
+                n < current
+                  ? "bg-white text-[#B76E79]"
+                  : n === current
+                    ? "bg-white text-[#B76E79] ring-4 ring-white/30"
+                    : "bg-white/15 text-white/60"
+              )}
+            >
+              {n < current ? <Check className="h-3.5 w-3.5" /> : n}
+            </div>
+            <span
+              className={cn(
+                "hidden text-[10px] font-semibold uppercase tracking-wider sm:block",
+                n <= current ? "text-white" : "text-white/50"
+              )}
+            >
+              {n === 1 ? "Services" : n === 2 ? "Schedule" : "Review"}
+            </span>
+          </div>
+          {n < 3 && (
+            <div
+              className={cn(
+                "mx-2 h-0.5 flex-1 rounded-full transition-colors",
+                n < current ? "bg-white" : "bg-white/20"
+              )}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function BookingWizard({
@@ -195,27 +247,27 @@ export function BookingWizard({
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && handleClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[95vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl data-[state=open]:animate-in data-[state=open]:zoom-in-95">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[95vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl bg-white shadow-2xl data-[state=open]:animate-in data-[state=open]:zoom-in-95">
           {step === "success" ? (
             /* ── Success ── */
             <div className="flex flex-col items-center justify-center px-8 py-20 text-center">
               <Dialog.Title className="sr-only">Booking request sent</Dialog.Title>
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-50">
-                <CheckCircle2 className="h-9 w-9 fill-green-500 text-white" />
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79]/10 to-[#E88292]/10">
+                <CheckCircle2 className="h-11 w-11 fill-[#B76E79] text-white" />
               </div>
               <h2 className="mt-6 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-                Booking Request Sent Successfully!
+                Booking Request Sent!
               </h2>
-              <p className="mt-3 max-w-md text-sm text-gray-600">
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-gray-600">
                 Your booking request has been submitted to{" "}
-                <span className="font-medium text-brand-purple-600">{salon.name}</span>. You
-                will be notified once the parlour accepts your request.
+                <span className="font-semibold text-[#B76E79]">{salon.name}</span>. You&apos;ll
+                be notified as soon as they confirm your appointment.
               </p>
               <div className="mt-8 flex gap-3">
                 <button
                   onClick={handleClose}
-                  className="rounded-xl border border-gray-300 px-6 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                  className="rounded-xl border border-gray-300 px-6 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
                 >
                   Close
                 </button>
@@ -224,7 +276,7 @@ export function BookingWizard({
                     handleClose();
                     router.push("/appointments");
                   }}
-                  className="rounded-xl bg-brand-purple-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-700"
+                  className="rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79]"
                 >
                   View My Bookings
                 </button>
@@ -232,89 +284,107 @@ export function BookingWizard({
             </div>
           ) : (
             <>
-              {/* ── Header + progress ── */}
-              <div className="px-8 pt-7">
-                <Dialog.Title className="text-2xl font-bold text-brand-purple-700">
-                  {step === 1 && "Step 1: Choose Services & Customization"}
-                  {step === 2 && "Step 2: Date & Appointment Slot"}
-                  {step === 3 && "Step 3: Review Booking Details"}
+              {/* ── Header — salon context + step indicator, on a rose-gold
+                   panel so the flow reads as a dedicated luxury experience
+                   rather than a generic form ── */}
+              <div className="relative shrink-0 bg-gradient-to-br from-[#B76E79] to-[#A05A65] px-6 pb-6 pt-6 sm:px-8">
+                <Dialog.Close
+                  className="absolute right-4 top-4 rounded-full p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </Dialog.Close>
+
+                <div className="flex items-center gap-3 pr-8">
+                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl ring-2 ring-white/30">
+                    <Image src={salonCoverImage(salon)} alt={salon.name} fill sizes="44px" className="object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
+                      Booking at
+                    </p>
+                    <p className="truncate text-sm font-bold text-white">{salon.name}</p>
+                  </div>
+                </div>
+
+                <Dialog.Title className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  {STEP_TITLES[stepNumber]}
                 </Dialog.Title>
-                <div className="mt-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
-                  <span className="text-gray-400">Progress</span>
-                  <span className="text-brand-purple-700">{stepNumber} of 3</span>
-                </div>
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className="h-full rounded-full bg-brand-purple-600 transition-all duration-300"
-                    style={{ width: `${(stepNumber / 3) * 100}%` }}
-                  />
-                </div>
+
+                <StepIndicator current={stepNumber} />
               </div>
 
-              <Dialog.Close
-                className="absolute right-4 top-4 rounded-full p-1.5 text-gray-400 hover:bg-gray-100"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </Dialog.Close>
-
               {/* ── Body ── */}
-              <div className="flex-1 overflow-y-auto px-8 py-6">
+              <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8">
                 {/* ── STEP 1 ── */}
                 {step === 1 && (
                   <div className="space-y-5">
                     <div>
-                      <label className="text-sm font-semibold text-gray-800">
-                        Selected Services
-                      </label>
+                      <div className="flex items-baseline justify-between">
+                        <label className="text-sm font-semibold text-gray-800">
+                          Select Services
+                        </label>
+                        {draft.serviceIds.length > 0 && (
+                          <span className="text-xs font-medium text-[#B76E79]">
+                            {draft.serviceIds.length} selected
+                          </span>
+                        )}
+                      </div>
+
                       {servicesLoading ? (
-                        <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-brand-purple-50 ring-1 ring-brand-purple-100">
+                        <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-[#FDF2F4] ring-1 ring-[#B76E79]/10">
                           <LoadingSpinner size="sm" label="Loading services…" />
                         </div>
                       ) : services.length === 0 ? (
-                        <div className="mt-2 rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-500 ring-1 ring-brand-purple-100">
+                        <div className="mt-2 rounded-xl bg-[#FDF2F4] px-4 py-3.5 text-sm text-gray-500 ring-1 ring-[#B76E79]/10">
                           No services available for this parlour yet.
                         </div>
                       ) : (
-                        <select
-                          value=""
-                          onChange={(e) => e.target.value && toggleService(e.target.value)}
-                          className="mt-2 w-full rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-800 outline-none ring-1 ring-brand-purple-100 focus:ring-2 focus:ring-brand-purple-300"
-                        >
-                          <option value="">Choose a service to add…</option>
-                          {services
-                            .filter((s) => !draft.serviceIds.includes(s.id))
-                            .map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name} — {formatPrice(s.price)}
-                              </option>
-                            ))}
-                        </select>
+                        <div className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
+                          {services.map((s) => {
+                            const selected = draft.serviceIds.includes(s.id);
+                            return (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => toggleService(s.id)}
+                                aria-pressed={selected}
+                                className={cn(
+                                  "flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all",
+                                  selected
+                                    ? "border-[#B76E79] bg-[#FDF2F4] ring-1 ring-[#B76E79]"
+                                    : "border-gray-200 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]/40"
+                                )}
+                              >
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <div
+                                    className={cn(
+                                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
+                                      selected ? "border-[#B76E79] bg-[#B76E79]" : "border-gray-300"
+                                    )}
+                                  >
+                                    {selected && <Check className="h-3.5 w-3.5 text-white" />}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-gray-900">{s.name}</p>
+                                    <p className="flex items-center gap-1 text-xs text-gray-500">
+                                      <Clock className="h-3 w-3" />
+                                      {s.durationMins} mins
+                                    </p>
+                                  </div>
+                                </div>
+                                <span className="shrink-0 text-sm font-bold text-[#B76E79]">
+                                  {formatPrice(s.price)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
 
-                    {draft.serviceIds.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {draft.serviceIds.map((id) => (
-                          <span
-                            key={id}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple-100 px-3 py-1.5 text-xs font-semibold text-brand-purple-800"
-                          >
-                            {serviceById.get(id)?.name ?? id}
-                            <button
-                              onClick={() => toggleService(id)}
-                              aria-label="Remove service"
-                              className="rounded-full hover:text-brand-magenta-600"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
                     {/* Bridal toggle */}
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-brand-purple-50 px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 px-4 py-3.5">
                       <div>
                         <p className="text-sm font-bold text-gray-900">Bridal Makeover</p>
                         <p className="text-xs text-gray-600">
@@ -328,7 +398,7 @@ export function BookingWizard({
                         aria-label="Bridal makeover"
                         className={cn(
                           "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-                          draft.isBridal ? "bg-brand-purple-600" : "bg-gray-300"
+                          draft.isBridal ? "bg-[#B76E79]" : "bg-gray-300"
                         )}
                       >
                         <span
@@ -348,7 +418,7 @@ export function BookingWizard({
                       <select
                         value={draft.eventType}
                         onChange={(e) => setDraft((d) => ({ ...d, eventType: e.target.value }))}
-                        className="mt-2 w-full rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-800 outline-none ring-1 ring-brand-purple-100 focus:ring-2 focus:ring-brand-purple-300"
+                        className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B76E79] focus:ring-2 focus:ring-[#B76E79]/20"
                       >
                         {EVENT_TYPES.map((t) => (
                           <option key={t} value={t}>{t}</option>
@@ -357,8 +427,8 @@ export function BookingWizard({
                     </div>
 
                     {/* Info */}
-                    <div className="flex gap-3 rounded-xl bg-brand-purple-50/70 px-4 py-3.5">
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple-600" />
+                    <div className="flex gap-3 rounded-xl bg-[#FDF2F4] px-4 py-3.5">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B76E79]" />
                       <p className="text-xs leading-relaxed text-gray-600">
                         Premium bridal packages include a complimentary consultation and
                         personalized grooming kit. Selecting a wedding event unlocks exclusive
@@ -372,18 +442,22 @@ export function BookingWizard({
                 {step === 2 && (
                   <div className="space-y-6">
                     <div>
-                      <label className="text-sm font-semibold text-gray-800">Select Date</label>
+                      <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                        <Calendar className="h-4 w-4 text-[#B76E79]" />
+                        Select Date
+                      </label>
                       <input
                         type="date"
                         value={draft.date}
                         min={new Date().toISOString().slice(0, 10)}
                         onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
-                        className="mt-2 w-full rounded-xl bg-brand-purple-50 px-4 py-3.5 text-sm text-gray-800 outline-none ring-1 ring-brand-purple-100 focus:ring-2 focus:ring-brand-purple-300"
+                        className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B76E79] focus:ring-2 focus:ring-[#B76E79]/20"
                       />
                     </div>
 
                     <div>
-                      <label className="text-sm font-semibold text-gray-800">
+                      <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                        <Clock className="h-4 w-4 text-[#B76E79]" />
                         Available Slots
                       </label>
                       <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -394,10 +468,10 @@ export function BookingWizard({
                               key={slot}
                               onClick={() => setDraft((d) => ({ ...d, slot }))}
                               className={cn(
-                                "rounded-xl px-3 py-3 text-sm font-medium transition-colors ring-1",
+                                "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
                                 active
-                                  ? "bg-brand-purple-600 text-white ring-brand-purple-600"
-                                  : "bg-brand-purple-50 text-gray-700 ring-brand-purple-100 hover:bg-brand-purple-100"
+                                  ? "border-[#B76E79] bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-md shadow-[#B76E79]/20"
+                                  : "border-gray-200 bg-white text-gray-700 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]"
                               )}
                             >
                               {slot}
@@ -420,11 +494,13 @@ export function BookingWizard({
                     {people.map((person, i) => (
                       <div
                         key={person.id}
-                        className="rounded-2xl border border-gray-200 p-5"
+                        className="rounded-2xl border border-gray-200 p-5 transition-colors hover:border-[#B76E79]/30"
                       >
                         <div className="flex items-start justify-between">
                           <p className="flex items-center gap-2 font-bold text-gray-900">
-                            <User className="h-4 w-4 text-brand-purple-700" />
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FDF2F4] text-[#B76E79]">
+                              <User className="h-3.5 w-3.5" />
+                            </span>
                             Person {i + 1}
                           </p>
                           <div className="flex items-center gap-3">
@@ -434,7 +510,7 @@ export function BookingWizard({
                                 setEditingIndex(i);
                                 setStep(1);
                               }}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-purple-700 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#B76E79] hover:underline"
                             >
                               <Pencil className="h-3 w-3" />
                               Edit Details
@@ -454,7 +530,7 @@ export function BookingWizard({
                           {person.serviceIds.map((id) => (
                             <span
                               key={id}
-                              className="rounded-full bg-brand-purple-100 px-3 py-1 text-[11px] font-semibold text-brand-purple-800"
+                              className="rounded-full bg-[#FCE7EA] px-3 py-1 text-[11px] font-semibold text-[#8A4751]"
                             >
                               {serviceById.get(id)?.name ?? id}
                             </span>
@@ -481,7 +557,7 @@ export function BookingWizard({
                               Appointment
                             </p>
                             <p className="flex items-center gap-1.5 text-sm text-gray-800">
-                              <Calendar className="h-3.5 w-3.5 text-brand-purple-600" />
+                              <Calendar className="h-3.5 w-3.5 text-[#B76E79]" />
                               {formatAppointment(person.date, person.slot)}
                             </p>
                           </div>
@@ -489,7 +565,7 @@ export function BookingWizard({
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                               Subtotal
                             </p>
-                            <p className="text-sm font-semibold text-brand-purple-700">
+                            <p className="text-sm font-semibold text-[#B76E79]">
                               {formatPrice(priceOf(person))}
                             </p>
                           </div>
@@ -510,7 +586,7 @@ export function BookingWizard({
                         setEditingIndex(null);
                         setStep(1);
                       }}
-                      className="inline-flex items-center gap-2 rounded-xl border border-brand-purple-400 px-5 py-2.5 text-sm font-semibold text-brand-purple-700 hover:bg-brand-purple-50"
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#B76E79]/40 px-5 py-2.5 text-sm font-semibold text-[#B76E79] transition-colors hover:bg-[#FDF2F4]"
                     >
                       <UserPlus className="h-4 w-4" />
                       Add Another Person
@@ -519,10 +595,11 @@ export function BookingWizard({
                 )}
               </div>
 
-              {/* ── Footer ── */}
-              <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-8 py-5">
+              {/* ── Footer — stacks on mobile so the price block + buttons
+                   never fight for the same row and overflow the screen ── */}
+              <div className="flex shrink-0 flex-col gap-4 border-t border-gray-100 bg-gray-50/80 px-6 py-5 sm:px-8">
                 {step === 3 ? (
-                  <>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
                         Total Estimated Price
@@ -532,25 +609,25 @@ export function BookingWizard({
                         <span className="text-xs font-normal text-gray-500">incl. tax</span>
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <button
                         onClick={() => setStep(2)}
-                        className="rounded-xl border border-brand-purple-400 bg-white px-5 py-2.5 text-sm font-semibold text-brand-purple-700 hover:bg-brand-purple-50"
+                        className="w-full rounded-xl border border-[#B76E79]/40 bg-white px-5 py-2.5 text-sm font-semibold text-[#B76E79] transition-colors hover:bg-[#FDF2F4] sm:w-auto"
                       >
                         Back to Schedule
                       </button>
                       <button
                         onClick={handleSubmit}
                         disabled={submit.isPending || people.length === 0}
-                        className="inline-flex items-center gap-2 rounded-xl bg-brand-purple-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         {submit.isPending ? "Submitting…" : "Submit Booking"}
                         <Send className="h-4 w-4" />
                       </button>
                     </div>
-                  </>
+                  </div>
                 ) : (
-                  <>
+                  <div className="flex items-center justify-between">
                     <button
                       onClick={() => (step === 2 ? setStep(1) : handleClose())}
                       className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900"
@@ -561,12 +638,12 @@ export function BookingWizard({
                     <button
                       onClick={() => (step === 1 ? setStep(2) : commitDraft())}
                       disabled={step === 1 ? !canContinueStep1 || servicesLoading : !canContinueStep2}
-                      className="inline-flex items-center gap-2 rounded-full bg-brand-purple-700 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] px-7 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Next Step
                       <ArrowRight className="h-4 w-4" />
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             </>
