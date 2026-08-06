@@ -118,12 +118,14 @@ export function HeroSearch() {
               <ParlourDashboardButton />
             </div>
 
-            {/* Trust indicators */}
+            {/* Trust indicators — wraps on narrow screens instead of
+                overflowing; the "|" dividers only fit a guaranteed
+                single-row layout, so they're sm+ only. */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5, duration: 0.8 }}
-              className="mt-10 flex items-center gap-8 text-sm text-[#2C2C2C]/50"
+              className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-[#2C2C2C]/50 sm:gap-x-8"
             >
               <div className="flex items-center gap-2">
                 <div className="flex -space-x-2">
@@ -137,11 +139,11 @@ export function HeroSearch() {
                 <span>500+ salons</span>
               </div>
 
-              <div className="h-4 w-px bg-[#2C2C2C]/10" />
+              <div className="hidden h-4 w-px bg-[#2C2C2C]/10 sm:block" />
 
               <span>⭐ 4.8 avg rating</span>
 
-              <div className="h-4 w-px bg-[#2C2C2C]/10" />
+              <div className="hidden h-4 w-px bg-[#2C2C2C]/10 sm:block" />
 
               <div className="flex flex-row items-center gap-1">
 

@@ -6,92 +6,118 @@ import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Sparkles, Scissors, Sparkle } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 
+// w=900 (was 500) — cards used to always show 4-up, now show as few as 1-up
+// on mobile at a much larger rendered size, so the old width was soft/blurry
+// blown up that large.
 const CATEGORIES = [
   {
     label: "Bridal Makeovers",
-    image: "https://images.unsplash.com/photo-1519741497674-611481863552?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=85",
     icon: Sparkles,
     gradient: "from-rose-400/20 to-pink-600/20",
     description: "Complete bridal glam packages",
   },
   {
     label: "Hair Styling & Care",
-    image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=900&q=85",
     icon: Scissors,
     gradient: "from-amber-200/20 to-orange-400/20",
     description: "Cuts, colors & keratin treatments",
   },
   {
     label: "Manicure & Nail Art",
-    image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?w=900&q=85",
     icon: Sparkle,
     gradient: "from-pink-200/20 to-rose-400/20",
     description: "Gel, acrylic & artistic nails",
   },
   {
     label: "Facials & Esthetics",
-    image: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=900&q=85",
     icon: Sparkle,
     gradient: "from-sky-200/20 to-blue-400/20",
     description: "Hydra, gold & organic facials",
   },
   {
     label: "Massage Therapy",
-    image: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=900&q=85",
     icon: Sparkles,
     gradient: "from-green-200/20 to-emerald-400/20",
     description: "Swedish, deep tissue & hot stone",
   },
   {
     label: "Bridal Mehendi",
-    image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=900&q=85",
     icon: Sparkle,
     gradient: "from-orange-200/20 to-red-400/20",
     description: "Traditional & contemporary designs",
   },
   {
     label: "Waxing & Threading",
-    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=900&q=85",
     icon: Sparkle,
     gradient: "from-purple-200/20 to-violet-400/20",
     description: "Full body waxing & face threading",
   },
   {
     label: "Party Makeup",
-    image: "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=900&q=85",
     icon: Sparkles,
     gradient: "from-yellow-200/20 to-amber-400/20",
     description: "Glam & HD party looks",
   },
   {
     label: "Skin Treatments",
-    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=900&q=85",
     icon: Sparkle,
     gradient: "from-teal-200/20 to-cyan-400/20",
     description: "Laser, peeling & anti-aging",
   },
   {
     label: "Keratin & Smoothing",
-    image: "https://images.unsplash.com/photo-1526947425960-945c6e72858f?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1526947425960-945c6e72858f?w=900&q=85",
     icon: Scissors,
     gradient: "from-neutral-200/20 to-stone-400/20",
     description: "Protein & Botox hair treatments",
   },
   {
     label: "Spa Packages",
-    image: "https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=900&q=85",
     icon: Sparkles,
     gradient: "from-indigo-200/20 to-purple-400/20",
     description: "Luxury full-day spa experiences",
   },
   {
     label: "Kids Salon",
-    image: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=500&q=85",
+    image: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=900&q=85",
     icon: Sparkle,
     gradient: "from-pink-100/20 to-rose-300/20",
     description: "Gentle cuts & fun styling for kids",
   },
 ];
+
+// Matches the card width breakpoints below (sm/lg/xl) — kept as JS state
+// (not just CSS) because the drag-carousel's slide math (the `x` transform
+// percentage, how many slides exist) needs to know how many cards are
+// actually on screen at once.
+function useVisibleCount() {
+  const [visibleCount, setVisibleCount] = useState(4);
+  useEffect(() => {
+    const queries: [MediaQueryList, number][] = [
+      [window.matchMedia("(min-width: 1280px)"), 4],
+      [window.matchMedia("(min-width: 1024px)"), 3],
+      [window.matchMedia("(min-width: 640px)"), 2],
+    ];
+    function update() {
+      const match = queries.find(([mq]) => mq.matches);
+      setVisibleCount(match ? match[1] : 1);
+    }
+    update();
+    queries.forEach(([mq]) => mq.addEventListener("change", update));
+    return () => queries.forEach(([mq]) => mq.removeEventListener("change", update));
+  }, []);
+  return visibleCount;
+}
 
 const DURATION = 4; // seconds per slide
 
@@ -103,9 +129,17 @@ export function CategoryGrid() {
   const [isHovered, setIsHovered] = useState(false);
   const [direction, setDirection] = useState(1); // 1 = right, -1 = left
 
-  // Items to show: we show partial edges for "peek" effect
-  const visibleCount = 4; // on large screens
+  // Cards shown at once — 1 on mobile up to 4 on large desktop (see
+  // useVisibleCount). Previously hardcoded to 4 always, which crammed 4
+  // tiny images into a phone-width screen.
+  const visibleCount = useVisibleCount();
   const maxIndex = Math.max(0, CATEGORIES.length - visibleCount);
+
+  // Re-clamp whenever the viewport crosses a breakpoint (e.g. rotating a
+  // tablet) so the track can't be scrolled past its new, smaller end.
+  useEffect(() => {
+    setCurrentIndex((i) => Math.min(i, maxIndex));
+  }, [maxIndex]);
 
   // Clamp index
   const goTo = useCallback(
@@ -226,7 +260,7 @@ export function CategoryGrid() {
           <button
             onClick={prev}
             aria-label="Previous services"
-            className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 backdrop-blur-lg border border-[#B76E79]/10 shadow-lg shadow-[#B76E79]/10 text-[#B76E79] opacity-0 group-hover:opacity-100 transition-all duration-500 hover:bg-[#B76E79] hover:text-white hover:shadow-[#B76E79]/30 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#B76E79]/30"
+            className="absolute -left-2 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-lg border border-[#B76E79]/10 shadow-lg shadow-[#B76E79]/10 text-[#B76E79] opacity-100 transition-all duration-500 hover:bg-[#B76E79] hover:text-white hover:shadow-[#B76E79]/30 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#B76E79]/30 sm:-left-4 sm:h-12 sm:w-12 lg:opacity-0 lg:group-hover:opacity-100"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -234,7 +268,7 @@ export function CategoryGrid() {
           <button
             onClick={next}
             aria-label="Next services"
-            className="absolute -right-4 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 backdrop-blur-lg border border-[#B76E79]/10 shadow-lg shadow-[#B76E79]/10 text-[#B76E79] opacity-0 group-hover:opacity-100 transition-all duration-500 hover:bg-[#B76E79] hover:text-white hover:shadow-[#B76E79]/30 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#B76E79]/30"
+            className="absolute -right-2 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-lg border border-[#B76E79]/10 shadow-lg shadow-[#B76E79]/10 text-[#B76E79] opacity-100 transition-all duration-500 hover:bg-[#B76E79] hover:text-white hover:shadow-[#B76E79]/30 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#B76E79]/30 sm:-right-4 sm:h-12 sm:w-12 lg:opacity-0 lg:group-hover:opacity-100"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -276,7 +310,7 @@ export function CategoryGrid() {
                           )}`
                         );
                     }}
-                    className="relative min-w-[calc(25%-15px)] shrink-0 group/card focus:outline-none"
+                    className="relative min-w-full shrink-0 group/card focus:outline-none sm:min-w-[calc(50%-10px)] lg:min-w-[calc(33.333%-14px)] xl:min-w-[calc(25%-15px)]"
                     whileHover={{ y: -8 }}
                     transition={{ type: "spring", stiffness: 200, damping: 15 }}
                   >
@@ -286,7 +320,7 @@ export function CategoryGrid() {
                         src={cat.image}
                         alt={cat.label}
                         fill
-                        sizes="(max-width: 640px) 100vw, 25vw"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                         className="object-cover transition-all duration-700 group-hover/card:scale-110 group-hover/card:brightness-110"
                       />
 
