@@ -4,8 +4,23 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "http", hostname: "localhost" },
+      // Local backend's uploads/ fallback (used when Cloudinary isn't
+      // configured). A remotePattern with no `port` only matches the
+      // protocol's default port (80) — since the API runs on 3004, every
+      // salon photo uploaded locally was silently rejected by the image
+      // optimizer (400) and fell back to the browser's broken-image icon.
+      { protocol: "http", hostname: "localhost", port: "3004" },
+      // Cloudinary — where uploads actually live once CLOUDINARY_* env vars
+      // are set (real deployments). Missing this meant every real salon
+      // photo on the live site would 400 the same way.
+      { protocol: "https", hostname: "res.cloudinary.com" },
     ],
+    // Next 16 added SSRF protection that 400s any remote image URL
+    // resolving to a private/loopback IP — "localhost" is one — regardless
+    // of remotePatterns. Only matters for the local-disk uploads fallback
+    // above (dev only, when Cloudinary isn't configured); production
+    // images come from Cloudinary's public CDN and are unaffected either way.
+    dangerouslyAllowLocalIP: true,
   },
 
   /**
@@ -25,8 +40,9 @@ const nextConfig: NextConfig = {
   // Silence Turbopack warning when custom webpack config is present
   turbopack: {},
 
-  // Allow testing from local network IP
-  allowedDevOrigins: ["192.168.81.2"],
+  // Allow testing from local network IP (this machine's current LAN address —
+  // update if it changes, e.g. after a reconnect/DHCP renewal)
+  allowedDevOrigins: ["192.168.0.116"],
 
   // Speed up dev compilation by limiting what gets parsed
   serverExternalPackages: ["sharp", "three"],
