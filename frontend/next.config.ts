@@ -37,8 +37,16 @@ const nextConfig: NextConfig = {
     return config;
   },
 
-  // Silence Turbopack warning when custom webpack config is present
-  turbopack: {},
+  turbopack: {
+    // Pin the workspace root to this folder. Without this, Turbopack
+    // auto-detects the root by walking up for a lockfile — and since the
+    // new root-level `npm run dev` script added a package-lock.json one
+    // level up, it was picking THAT as the root instead of frontend/.
+    // That put the entire monorepo (including backend/node_modules and
+    // backend/uploads, ~500MB+ of unrelated files) inside Turbopack's
+    // watch/resolve scope, which is what was making dev compiles so slow.
+    root: __dirname,
+  },
 
   // Allow testing from local network IP (this machine's current LAN address —
   // update if it changes, e.g. after a reconnect/DHCP renewal)
