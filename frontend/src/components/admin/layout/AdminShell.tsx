@@ -13,14 +13,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   if (!hydrated || !allowed) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FAF7F2]">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#B76E79] border-t-transparent" />
+      <div className="flex h-screen items-center justify-center bg-[#FBF4F1]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#B8536B] border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#FAF7F2]">
+    <div className="flex h-screen overflow-hidden bg-[#FBF4F1]">
       <SidebarNav mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar onMenuClick={() => setMobileNavOpen(true)} />

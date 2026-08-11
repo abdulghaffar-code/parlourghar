@@ -35,22 +35,22 @@ export default function AdminNotificationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Notifications</h1>
-          <p className="text-sm text-gray-500">Real-time system activities &amp; platform alerts</p>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Notifications</h1>
+          <p className="mt-1 text-sm text-gray-500">Real-time system activities &amp; platform alerts</p>
         </div>
         <div className="flex items-center gap-3">
           {data.unreadPlatformAlerts > 0 && (
             <button
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
-              className="flex items-center gap-2 rounded-xl border border-brand-purple-200 bg-brand-purple-50 px-4 py-2 text-sm font-semibold text-brand-purple-700 hover:bg-brand-purple-100 disabled:opacity-60"
+              className="flex items-center gap-2 rounded-xl border border-brand-purple-200 bg-brand-purple-50 px-4 py-2 text-sm font-semibold text-brand-purple-700 shadow-sm transition-colors hover:bg-brand-purple-100 disabled:opacity-60"
             >
               <CheckCheck className="h-4 w-4" /> Mark all read
             </button>
           )}
           <Link
             href="/admin/notifications/broadcast"
-            className="flex items-center gap-2 rounded-xl bg-brand-magenta-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-magenta-600"
+            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-purple-600 to-brand-magenta-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-purple-600/20 transition-all hover:shadow-md hover:shadow-brand-purple-600/30"
           >
             <Megaphone className="h-4 w-4" /> Send Broadcast
           </Link>
@@ -59,28 +59,34 @@ export default function AdminNotificationsPage() {
 
       {/* Summary strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <Activity className="h-5 w-5 text-brand-purple-600" />
-          <p className="mt-2 text-2xl font-extrabold text-gray-900">{data.activities.length}</p>
-          <p className="text-xs font-medium text-gray-400">Recent system activities</p>
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-purple-50">
+            <Activity className="h-5 w-5 text-brand-purple-600" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">{data.activities.length}</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Recent system activities</p>
         </div>
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <Megaphone className="h-5 w-5 text-pink-600" />
-          <p className="mt-2 text-2xl font-extrabold text-gray-900">{data.broadcasts.length}</p>
-          <p className="text-xs font-medium text-gray-400">Broadcasts sent</p>
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50">
+            <Megaphone className="h-5 w-5 text-pink-600" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">{data.broadcasts.length}</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Broadcasts sent</p>
         </div>
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <BellRing className="h-5 w-5 text-amber-600" />
-          <p className="mt-2 text-2xl font-extrabold text-gray-900">{data.unreadPlatformAlerts}</p>
-          <p className="text-xs font-medium text-gray-400">Unread platform alerts</p>
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50">
+            <BellRing className="h-5 w-5 text-amber-600" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">{data.unreadPlatformAlerts}</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Unread platform alerts</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* System activity feed */}
-        <div className="rounded-2xl border bg-white">
-          <div className="border-b px-5 py-4">
-            <h3 className="text-sm font-bold text-gray-800">System Activity Feed</h3>
+        <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+          <div className="border-b border-gray-100 px-5 py-4">
+            <h3 className="text-sm font-bold text-gray-900">System Activity Feed</h3>
           </div>
           {data.activities.length === 0 ? (
             <div className="p-6">
@@ -89,9 +95,9 @@ export default function AdminNotificationsPage() {
           ) : (
             <ul className="divide-y divide-gray-50 max-h-[560px] overflow-y-auto">
               {data.activities.map((a: any) => (
-                <li key={a.id} className="flex items-start gap-3 px-5 py-3.5">
+                <li key={a.id} className="flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-brand-purple-50/30">
                   <span
-                    className={`mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${CATEGORY_COLOR[a.actionCategory] ?? "bg-gray-100 text-gray-500"}`}
+                    className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset ring-black/5 ${CATEGORY_COLOR[a.actionCategory] ?? "bg-gray-100 text-gray-500"}`}
                   >
                     {a.actionCategory}
                   </span>
@@ -108,9 +114,9 @@ export default function AdminNotificationsPage() {
         </div>
 
         {/* Broadcast history */}
-        <div className="rounded-2xl border bg-white">
-          <div className="border-b px-5 py-4">
-            <h3 className="text-sm font-bold text-gray-800">Broadcast History</h3>
+        <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+          <div className="border-b border-gray-100 px-5 py-4">
+            <h3 className="text-sm font-bold text-gray-900">Broadcast History</h3>
           </div>
           {data.broadcasts.length === 0 ? (
             <div className="p-6">
@@ -119,9 +125,9 @@ export default function AdminNotificationsPage() {
           ) : (
             <ul className="divide-y divide-gray-50 max-h-[560px] overflow-y-auto">
               {data.broadcasts.map((b: any) => (
-                <li key={b.id} className="px-5 py-3.5">
+                <li key={b.id} className="px-5 py-3.5 transition-colors hover:bg-brand-purple-50/30">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-semibold text-pink-600">
+                    <span className="rounded-full bg-pink-50 px-2.5 py-1 text-[10px] font-bold text-pink-600 ring-1 ring-inset ring-pink-100">
                       {b.urgencyLevel}
                     </span>
                     <span className="text-[11px] text-gray-400">{formatDateTime(b.createdAt)}</span>
@@ -129,7 +135,7 @@ export default function AdminNotificationsPage() {
                   <p className="mt-1.5 text-sm text-gray-700">{b.messageBody}</p>
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400">
                     <ShieldCheck className="h-3 w-3" />
-                    → {b.targetAudience} {b.geoFocus ? `· ${b.geoFocus}` : ""} · by {b.sentByAdmin?.name ?? "Admin"}
+                    {b.targetAudience} {b.geoFocus ? `· ${b.geoFocus}` : ""} · by {b.sentByAdmin?.name ?? "Admin"}
                   </p>
                 </li>
               ))}

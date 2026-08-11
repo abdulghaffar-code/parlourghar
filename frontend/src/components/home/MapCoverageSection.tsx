@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import { MapPin, CheckCircle } from "lucide-react";
@@ -15,8 +15,8 @@ export function MapCoverageSection() {
   return (
     <section className="relative py-24 overflow-hidden bg-white">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-0 left-1/3 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F4E1D2]/40 blur-[120px]" />
-        <div className="absolute bottom-0 right-1/3 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-[#B76E79]/5 blur-[120px]" />
+        <div className="absolute top-0 left-1/3 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F6D6DB]/40 blur-[120px]" />
+        <div className="absolute bottom-0 right-1/3 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-[#B8536B]/5 blur-[120px]" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
@@ -25,11 +25,11 @@ export function MapCoverageSection() {
           <StaggerReveal direction="left">
             <div className="relative">
               {/* Stylized map area */}
-              <div className="aspect-square max-w-md mx-auto rounded-[2rem] bg-gradient-to-br from-[#F4E1D2]/30 to-[#B76E79]/10 p-6 border border-[#F4E1D2]/30">
+              <div className="aspect-square max-w-md mx-auto rounded-[2rem] bg-gradient-to-br from-[#F6D6DB]/30 to-[#B8536B]/10 p-6 border border-[#F6D6DB]/30">
                 <div className="relative h-full w-full rounded-xl overflow-hidden">
                   {/* Abstract map */}
-                  <div className="absolute inset-0 bg-gradient-to-tl from-[#B76E79]/10 to-transparent" />
-                  
+                  <div className="absolute inset-0 bg-gradient-to-tl from-[#B8536B]/10 to-transparent" />
+
                   {/* Map dots - representing areas */}
                   {[
                     { top: "15%", left: "30%" },
@@ -51,10 +51,10 @@ export function MapCoverageSection() {
                       whileInView={{ scale: 1, opacity: 1 }}
                       viewport={{ once: true }}
                       transition={{ delay: i * 0.08 }}
-                      className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B76E79] shadow-lg shadow-[#B76E79]/30"
+                      className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B8536B] shadow-lg shadow-[#B8536B]/30"
                       style={{ top: pos.top, left: pos.left }}
                     >
-                      <div className="absolute inset-0 animate-ping rounded-full bg-[#B76E79]/40" />
+                      <div className="absolute inset-0 animate-ping rounded-full bg-[#B8536B]/40" />
                     </motion.div>
                   ))}
 
@@ -89,10 +89,10 @@ export function MapCoverageSection() {
                     viewport={{ once: true }}
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
                   >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-xl shadow-[#B76E79]/30">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white shadow-xl shadow-[#B8536B]/30">
                       <MapPin className="h-6 w-6" />
                     </div>
-                    <div className="mt-2 whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-bold text-[#B76E79] shadow-sm">
+                    <div className="mt-2 whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-bold text-[#B8536B] shadow-sm">
                       Karachi Coverage
                     </div>
                   </motion.div>
@@ -107,15 +107,15 @@ export function MapCoverageSection() {
               initial={{ opacity: 0, scale: 0.8 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              className="inline-block rounded-full bg-[#B76E79]/10 px-4 py-1.5 text-xs font-semibold text-[#B76E79] mb-3"
+              className="inline-block rounded-full bg-[#B8536B]/10 px-4 py-1.5 text-xs font-semibold text-[#B8536B] mb-3"
             >
               City-Wide Coverage
             </motion.span>
-            <h2 className="text-3xl font-extrabold text-[#2C2C2C] tracking-tight sm:text-5xl">
+            <h2 className="text-3xl font-extrabold text-[#2B1E20] tracking-tight sm:text-5xl">
               Serving All of <br />
               <span className="text-gradient-rose">Karachi</span>
             </h2>
-            <p className="mt-4 text-lg text-[#2C2C2C]/60 leading-relaxed">
+            <p className="mt-4 text-lg text-[#2B1E20]/60 leading-relaxed">
               From Clifton to Gulshan, we connect you with the best beauty
               professionals in your neighborhood. Our coverage spans across
               all major areas of Karachi.
@@ -129,10 +129,10 @@ export function MapCoverageSection() {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.05 }}
-                  className="flex items-center gap-2 rounded-xl bg-[#FAF7F2] px-3 py-2 border border-[#F4E1D2]/20"
+                  className="flex items-center gap-2 rounded-xl bg-[#FBF4F1] px-3 py-2 border border-[#F6D6DB]/20"
                 >
-                  <CheckCircle className="h-3.5 w-3.5 shrink-0 text-[#B76E79]" />
-                  <span className="text-xs font-medium text-[#2C2C2C]/70">{area}</span>
+                  <CheckCircle className="h-3.5 w-3.5 shrink-0 text-[#B8536B]" />
+                  <span className="text-xs font-medium text-[#2B1E20]/70">{area}</span>
                 </motion.div>
               ))}
             </div>
@@ -140,7 +140,7 @@ export function MapCoverageSection() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="mt-8 inline-flex items-center gap-2 rounded-full border-2 border-[#B76E79] px-6 py-3 text-sm font-semibold text-[#B76E79] hover:bg-[#B76E79] hover:text-white transition-all"
+              className="mt-8 inline-flex items-center gap-2 rounded-full border-2 border-[#B8536B] px-6 py-3 text-sm font-semibold text-[#B8536B] hover:bg-[#B8536B] hover:text-white transition-all"
             >
               <MapPin className="h-4 w-4" />
               Find Parlours Near Me

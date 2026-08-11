@@ -19,7 +19,7 @@ export default function ErrorPage({
   // Note: error.tsx renders inside the layout's <main>, so use a <div> here
   // to avoid invalid nested <main> elements.
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#FBF4F1] px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
           <AlertTriangle className="h-7 w-7 text-red-500" />

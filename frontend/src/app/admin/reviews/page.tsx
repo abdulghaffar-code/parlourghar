@@ -31,12 +31,12 @@ interface SalonReviews {
 
 function ReviewCard({ review }: { review: ReviewItem }) {
   return (
-    <div className="rounded-xl border border-gray-100 bg-[#FAF7F2] p-4">
+    <div className="rounded-2xl border border-gray-100 bg-[#FBF4F1] p-4 transition-shadow hover:shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-purple-100 text-xs font-bold text-brand-purple-700">
-            {review.client.name?.charAt(0) ?? "C"}
-          </div>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-xs font-extrabold text-white shadow-sm">
+            {(review.client.name?.charAt(0) ?? "C").toUpperCase()}
+          </span>
           <div>
             <p className="text-sm font-semibold text-gray-800">{review.client.name}</p>
             <p className="text-xs text-gray-400">{review.client.email}</p>
@@ -50,7 +50,7 @@ function ReviewCard({ review }: { review: ReviewItem }) {
       <p className="mt-3 text-sm leading-relaxed text-gray-700">“{review.comment}”</p>
       {review.merchantReply && (
         <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-600">Parlour reply</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-600">Parlour reply</p>
           <p className="mt-0.5 text-sm text-emerald-800">{review.merchantReply}</p>
         </div>
       )}
@@ -77,34 +77,40 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Reviews Management</h1>
-        <p className="text-sm text-gray-500">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Reviews Management</h1>
+        <p className="mt-1 text-sm text-gray-500">
           Client reviews by parlour — rating and feedback for every booking experience
         </p>
       </div>
 
       {/* Summary strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <Star className="h-5 w-5 text-amber-500" />
-          <p className="mt-2 text-2xl font-extrabold text-gray-900">{all.length}</p>
-          <p className="text-xs font-medium text-gray-400">Parlours with reviews</p>
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50">
+            <Star className="h-5 w-5 text-amber-500" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">{all.length}</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Parlours with reviews</p>
         </div>
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <MessageSquareQuote className="h-5 w-5 text-brand-purple-600" />
-          <p className="mt-2 text-2xl font-extrabold text-gray-900">
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-purple-50">
+            <MessageSquareQuote className="h-5 w-5 text-brand-purple-600" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">
             {all.reduce((a, s) => a + s.totalReviews, 0)}
           </p>
-          <p className="text-xs font-medium text-gray-400">Total reviews submitted</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Total reviews submitted</p>
         </div>
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <Store className="h-5 w-5 text-emerald-600" />
-          <p className="mt-2 text-2xl font-extrabold text-gray-900">
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50">
+            <Store className="h-5 w-5 text-emerald-600" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">
             {all.length
               ? (all.reduce((a, s) => a + s.averageRating * s.totalReviews, 0) / all.reduce((a, s) => a + s.totalReviews, 0)).toFixed(1)
               : "—"}
           </p>
-          <p className="text-xs font-medium text-gray-400">Platform average rating</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Platform average rating</p>
         </div>
       </div>
 
@@ -120,7 +126,7 @@ export default function AdminReviewsPage() {
       </div>
 
       {salons.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-200 bg-white">
+        <div className="rounded-3xl border border-dashed border-gray-200 bg-white">
           <EmptyState
             icon={Star}
             title="No client reviews yet"
@@ -132,13 +138,19 @@ export default function AdminReviewsPage() {
           {salons.map((s) => {
             const isOpen = expanded === s.salonId;
             return (
-              <div key={s.salonId} className="overflow-hidden rounded-2xl border bg-white">
+              <div
+                key={s.salonId}
+                className={cn(
+                  "overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-shadow",
+                  isOpen && "shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]"
+                )}
+              >
                 <button
                   onClick={() => setExpanded(isOpen ? null : s.salonId)}
-                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-gray-50/60"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-brand-purple-50/40"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-white shadow-sm">
                       <Store className="h-4 w-4" />
                     </span>
                     <div>

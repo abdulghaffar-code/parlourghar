@@ -11,8 +11,8 @@ export function FloatingParticlesWrapper() {
   return (
     <FloatingParticles
       count={60}
-      color1="#B76E79"
-      color2="#E88292"
+      color1="#B8536B"
+      color2="#E8A5AE"
       speed={0.15}
     />
   );

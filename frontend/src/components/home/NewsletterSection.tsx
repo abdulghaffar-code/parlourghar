@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -21,7 +21,7 @@ export function NewsletterSection() {
   return (
     <section className="relative py-24 overflow-hidden">
       {/* Background with rose gold gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#B76E79] via-[#A05A65] to-[#8A4751]" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#B8536B] via-[#A05A65] to-[#8A4751]" />
 
       {/* Animated decorative blobs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -72,7 +72,7 @@ export function NewsletterSection() {
             >
               <Bell className="h-5 w-5 text-white/80" />
               <span className="text-white/90 font-medium">
-                You&apos;re subscribed! Welcome to the ParlourGhar family 🎉
+                You&apos;re subscribed! Welcome to the ParlourGhar family ðŸŽ‰
               </span>
             </motion.div>
           ) : (
@@ -89,7 +89,7 @@ export function NewsletterSection() {
                 <MagneticButton as="div" strength={0.2}>
                   <button
                     type="submit"
-                    className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#B76E79] hover:bg-white/90 transition-all"
+                    className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#B8536B] hover:bg-white/90 transition-all"
                   >
                     <ArrowRight className="h-4 w-4" />
                   </button>

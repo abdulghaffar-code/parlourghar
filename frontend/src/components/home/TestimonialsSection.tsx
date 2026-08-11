@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
@@ -66,7 +66,7 @@ export function TestimonialsSection() {
   const [current, setCurrent] = useState(0);
   const [direction, setDirection] = useState(0);
 
-  // Real client reviews from GET /reviews/latest — fall back to curated content
+  // Real client reviews from GET /reviews/latest â€” fall back to curated content
   // if the API is down or there are no reviews yet.
   const [liveReviews, setLiveReviews] = useState<LiveReview[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -120,11 +120,11 @@ export function TestimonialsSection() {
   };
 
   return (
-    <section className="relative py-24 overflow-hidden bg-gradient-to-b from-[#FAF7F2] to-white">
+    <section className="relative py-24 overflow-hidden bg-gradient-to-b from-[#FBF4F1] to-white">
       {/* Background decorations */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-20 right-[20%] h-60 w-60 rounded-full bg-[#B76E79]/5 blur-[80px]" />
-        <div className="absolute bottom-20 left-[20%] h-60 w-60 rounded-full bg-[#F4E1D2]/30 blur-[80px]" />
+        <div className="absolute top-20 right-[20%] h-60 w-60 rounded-full bg-[#B8536B]/5 blur-[80px]" />
+        <div className="absolute bottom-20 left-[20%] h-60 w-60 rounded-full bg-[#F6D6DB]/30 blur-[80px]" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
@@ -133,14 +133,14 @@ export function TestimonialsSection() {
             initial={{ opacity: 0, scale: 0.8 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="inline-block rounded-full bg-[#B76E79]/10 px-4 py-1.5 text-xs font-semibold text-[#B76E79] mb-3"
+            className="inline-block rounded-full bg-[#B8536B]/10 px-4 py-1.5 text-xs font-semibold text-[#B8536B] mb-3"
           >
             Client Love
           </motion.span>
-          <h2 className="text-3xl font-extrabold text-[#2C2C2C] tracking-tight sm:text-5xl">
+          <h2 className="text-3xl font-extrabold text-[#2B1E20] tracking-tight sm:text-5xl">
             What Our Clients Say
           </h2>
-          <p className="mt-3 text-[#2C2C2C]/60 text-lg max-w-2xl mx-auto">
+          <p className="mt-3 text-[#2B1E20]/60 text-lg max-w-2xl mx-auto">
             {liveReviews && liveReviews.length > 0
               ? "Real reviews from verified clients across Karachi."
               : "Real reviews from real clients across Karachi."}
@@ -158,10 +158,10 @@ export function TestimonialsSection() {
                 animate="center"
                 exit="exit"
                 transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-3xl bg-white p-8 md:p-10 shadow-md border border-[#F4E1D2]/20"
+                className="rounded-3xl bg-white p-8 md:p-10 shadow-md border border-[#F6D6DB]/20"
               >
-                <Quote className="h-8 w-8 text-[#B76E79]/20 mb-4" />
-                <p className="text-lg leading-relaxed text-[#2C2C2C]/80 italic">
+                <Quote className="h-8 w-8 text-[#B8536B]/20 mb-4" />
+                <p className="text-lg leading-relaxed text-[#2B1E20]/80 italic">
                   &ldquo;{slides[current]?.text || FALLBACK[0].text}&rdquo;
                 </p>
 
@@ -171,7 +171,7 @@ export function TestimonialsSection() {
                       key={i}
                       className={`h-4 w-4 ${
                         i < (slides[current]?.rating ?? 0)
-                          ? "fill-[#E88292] text-[#E88292]"
+                          ? "fill-[#E8A5AE] text-[#E8A5AE]"
                           : "text-gray-300"
                       }`}
                     />
@@ -179,7 +179,7 @@ export function TestimonialsSection() {
                 </div>
 
                 <div className="mt-6 flex items-center gap-4">
-                  <div className="relative h-12 w-12 overflow-hidden rounded-full ring-2 ring-[#F4E1D2]">
+                  <div className="relative h-12 w-12 overflow-hidden rounded-full ring-2 ring-[#F6D6DB]">
                     <Image
                       src={slides[current]?.avatar ?? FALLBACK[0].avatar}
                       alt={slides[current]?.name ?? FALLBACK[0].name}
@@ -189,10 +189,10 @@ export function TestimonialsSection() {
                     />
                   </div>
                   <div>
-                    <p className="font-semibold text-[#2C2C2C]">
+                    <p className="font-semibold text-[#2B1E20]">
                       {slides[current]?.name ?? FALLBACK[0].name}
                     </p>
-                    <p className="text-xs text-[#2C2C2C]/50">
+                    <p className="text-xs text-[#2B1E20]/50">
                       {slides[current]?.location ?? FALLBACK[0].location} &middot; {slides[current]?.service ?? FALLBACK[0].service}
                     </p>
                   </div>
@@ -204,7 +204,7 @@ export function TestimonialsSection() {
             <div className="mt-8 flex items-center justify-center gap-4">
               <button
                 onClick={() => paginate(-1)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#F4E1D2]/40 text-[#B76E79] hover:bg-[#B76E79] hover:text-white transition-all shadow-sm"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#F6D6DB]/40 text-[#B8536B] hover:bg-[#B8536B] hover:text-white transition-all shadow-sm"
                 aria-label="Previous testimonial"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -217,8 +217,8 @@ export function TestimonialsSection() {
                     onClick={() => { setDirection(i > current ? 1 : -1); setCurrent(i); }}
                     className={`h-2 rounded-full transition-all duration-300 ${
                       i === current
-                        ? "w-8 bg-[#B76E79]"
-                        : "w-2 bg-[#F4E1D2]"
+                        ? "w-8 bg-[#B8536B]"
+                        : "w-2 bg-[#F6D6DB]"
                     }`}
                     aria-label={`Go to testimonial ${i + 1}`}
                   />
@@ -227,7 +227,7 @@ export function TestimonialsSection() {
 
               <button
                 onClick={() => paginate(1)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#F4E1D2]/40 text-[#B76E79] hover:bg-[#B76E79] hover:text-white transition-all shadow-sm"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#F6D6DB]/40 text-[#B8536B] hover:bg-[#B8536B] hover:text-white transition-all shadow-sm"
                 aria-label="Next testimonial"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -237,7 +237,7 @@ export function TestimonialsSection() {
 
           {loading && liveReviews === null && (
             <p className="mt-6 text-center text-xs text-gray-400">
-              Loading latest reviews…
+              Loading latest reviewsâ€¦
             </p>
           )}
         </div>

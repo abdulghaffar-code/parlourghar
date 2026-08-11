@@ -48,19 +48,20 @@ export default function AdminProfilePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Admin Profile</h1>
-        <p className="text-sm text-gray-500">View and update your administrator credentials and settings</p>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Admin Profile</h1>
+        <p className="mt-1 text-sm text-gray-500">View and update your administrator credentials and settings</p>
       </div>
 
       {/* Identity card */}
-      <div className="rounded-2xl border bg-white p-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-xl font-bold text-white">
+      <div className="relative overflow-hidden rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-brand-purple-100 opacity-40 blur-3xl" />
+        <div className="relative flex items-center gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-xl font-extrabold text-white shadow-lg shadow-brand-purple-600/20">
             {name.charAt(0) || "A"}
           </div>
           <div>
             <p className="text-lg font-bold text-gray-900">{name || "Admin"}</p>
-            <p className="flex items-center gap-1.5 text-sm text-gray-500">
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-500">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> {user?.role ?? "ADMIN"}
             </p>
           </div>
@@ -69,8 +70,8 @@ export default function AdminProfilePage() {
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Account details */}
-        <div className="rounded-2xl border bg-white p-6 space-y-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+        <div className="space-y-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-gray-900">
             <User className="h-4 w-4 text-brand-purple-600" /> Account Details
           </h3>
 
@@ -111,8 +112,8 @@ export default function AdminProfilePage() {
         </div>
 
         {/* Password change */}
-        <div className="rounded-2xl border bg-white p-6 space-y-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+        <div className="space-y-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-gray-900">
             <KeyRound className="h-4 w-4 text-amber-600" /> Change Password
           </h3>
           <p className="text-xs text-gray-400">Leave blank to keep your current password.</p>

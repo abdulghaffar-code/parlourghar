@@ -12,8 +12,8 @@ export function QuickAccessConsole() {
   const router = useRouter();
 
   return (
-    <div className="rounded-2xl border bg-white p-6">
-      <h2 className="mb-4 font-semibold text-gray-900">Quick Access Operational Console</h2>
+    <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
+      <h2 className="mb-4 font-display font-semibold text-gray-900">Quick Access Operational Console</h2>
       <div className="space-y-2">
         {ACTIONS.map(({ icon: Icon, label, href, color }) => (
           <button

@@ -38,13 +38,13 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
   const sidebarContent = (
     <>
       {/* Logo */}
-      <div className="flex items-center gap-2.5 border-b border-[#F4E1D2]/20 px-6 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B76E79] to-[#E88292]">
+      <div className="flex items-center gap-2.5 border-b border-[#F6D6DB]/20 px-6 py-5">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B8536B] to-[#E8A5AE]">
           <Shield className="h-4 w-4 text-white" />
         </div>
         <div>
-          <p className="text-sm font-extrabold text-[#2C2C2C] leading-tight">ParlourGhar</p>
-          <p className="text-[10px] font-medium text-[#B76E79]/60 uppercase tracking-wider">Control Room</p>
+          <p className="font-display text-sm font-extrabold text-[#2B1E20] leading-tight">ParlourGhar</p>
+          <p className="text-[10px] font-medium text-[#B8536B]/60 uppercase tracking-wider">Control Room</p>
         </div>
       </div>
 
@@ -60,11 +60,11 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
               className={cn(
                 "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 active
-                  ? "bg-[#B76E79] text-white shadow-sm shadow-[#B76E79]/20"
-                  : "text-[#2C2C2C]/60 hover:bg-[#B76E79]/5 hover:text-[#2C2C2C]"
+                  ? "bg-[#B8536B] text-white shadow-sm shadow-[#B8536B]/20"
+                  : "text-[#2B1E20]/60 hover:bg-[#B8536B]/5 hover:text-[#2B1E20]"
               )}
             >
-              <Icon className={cn("h-4 w-4", active ? "text-white" : "text-[#2C2C2C]/40")} />
+              <Icon className={cn("h-4 w-4", active ? "text-white" : "text-[#2B1E20]/40")} />
               {label}
             </Link>
           );
@@ -72,14 +72,14 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
       </nav>
 
       {/* User footer */}
-      <div className="border-t border-[#F4E1D2]/20 px-4 py-4">
+      <div className="border-t border-[#F6D6DB]/20 px-4 py-4">
         <div className="flex items-center gap-3 mb-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white text-xs font-bold">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white text-xs font-bold">
             {user?.name?.charAt(0) ?? "A"}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#2C2C2C]">{user?.name ?? "Admin"}</p>
-            <p className="truncate text-xs text-[#2C2C2C]/50">{user?.role ?? "ADMIN"}</p>
+            <p className="truncate text-sm font-semibold text-[#2B1E20]">{user?.name ?? "Admin"}</p>
+            <p className="truncate text-xs text-[#2B1E20]/50">{user?.role ?? "ADMIN"}</p>
           </div>
         </div>
         <button
@@ -115,7 +115,7 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
       )}
 
       {/* Desktop + tablet sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-60 border-r border-[#F4E1D2]/20 bg-white">
+      <aside className="hidden lg:flex lg:flex-col w-60 border-r border-[#F6D6DB]/20 bg-white">
         {sidebarContent}
       </aside>
     </>

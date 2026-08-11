@@ -49,7 +49,7 @@ export default function NotificationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-purple-700">Notification Center</h1>
+          <h1 className="font-display text-2xl font-bold text-brand-purple-700">Notification Center</h1>
           <p className="text-sm text-gray-500">
             {unreadCount > 0 ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}` : "All caught up — no unread notifications"}
           </p>

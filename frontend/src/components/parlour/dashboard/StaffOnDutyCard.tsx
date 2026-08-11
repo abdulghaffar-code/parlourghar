@@ -16,7 +16,7 @@ export function StaffOnDutyCard({ staff }: StaffOnDutyCardProps) {
   const cfg = STATUS_CONFIG[staff.status];
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border bg-white p-4">
+    <div className="flex items-center gap-3 rounded-xl border border-brand-magenta-100 bg-white shadow-soft p-4">
       {staff.avatarUrl ? (
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full">
           <Image src={staff.avatarUrl} alt={staff.name} fill sizes="40px" className="object-cover" />

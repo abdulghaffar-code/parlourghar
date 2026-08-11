@@ -64,7 +64,7 @@ const PARTNER_STEPS = [
 
 export default function HowToUsePage() {
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-[#FBF4F1]">
       {/* ── Hero ── */}
       <div className="bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 py-20 text-center">
         <span className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">

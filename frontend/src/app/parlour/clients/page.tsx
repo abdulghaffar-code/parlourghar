@@ -55,7 +55,7 @@ export default function ClientsPage() {
       {/* Header */}
       <div className="mb-5 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Customer Directory</h1>
+          <h1 className="font-display text-2xl font-bold text-gray-900">Customer Directory</h1>
           <p className="text-sm text-gray-500">Manage and audit centralized client records and financial standing.</p>
         </div>
         <Button variant="outline" size="sm" className="gap-2" onClick={() => exportClientsCsv(list)}>
@@ -65,7 +65,7 @@ export default function ClientsPage() {
 
       {/* Filters */}
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border bg-white px-4 py-2.5 max-w-sm">
+        <div className="flex flex-1 items-center gap-2 rounded-xl border border-brand-magenta-100 bg-white shadow-soft px-4 py-2.5 max-w-sm">
           <Search className="h-4 w-4 text-gray-400" />
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}
@@ -83,7 +83,7 @@ export default function ClientsPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border bg-white overflow-hidden">
+      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b bg-gray-50">
@@ -134,7 +134,7 @@ export default function ClientsPage() {
           { label: "ACTIVE ENTRIES", value: activeEntries.toString(), sub: "", color: "" },
           { label: "FLAGGED / SUSPENDED", value: flaggedSuspended.toString(), sub: "", color: "text-red-500" },
         ].map(({ label, value, sub, color }) => (
-          <div key={label} className="rounded-2xl border bg-white p-5">
+          <div key={label} className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
             <p className="text-[10px] uppercase font-semibold tracking-wider text-gray-400">{label}</p>
             <p className={cn("mt-1 text-2xl font-bold", color || "text-gray-900")}>{value}</p>
             {sub && <p className="text-xs text-green-600">{sub}</p>}

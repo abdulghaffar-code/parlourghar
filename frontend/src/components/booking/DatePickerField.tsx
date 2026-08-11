@@ -73,10 +73,10 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
         aria-expanded={open}
         className={cn(
           "flex w-full items-center gap-3 rounded-xl border bg-white px-4 py-3.5 text-left text-sm transition-colors",
-          open ? "border-[#B76E79] ring-2 ring-[#B76E79]/20" : "border-gray-200 hover:border-[#B76E79]/40"
+          open ? "border-[#B8536B] ring-2 ring-[#B8536B]/20" : "border-gray-200 hover:border-[#B8536B]/40"
         )}
       >
-        <Calendar className="h-4 w-4 shrink-0 text-[#B76E79]" />
+        <Calendar className="h-4 w-4 shrink-0 text-[#B8536B]" />
         <span className={value ? "font-semibold text-gray-900" : "text-gray-400"}>{label}</span>
       </button>
 
@@ -127,10 +127,10 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
                     className={cn(
                       "flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors",
                       isPast && "cursor-not-allowed text-gray-300 line-through",
-                      !isPast && !isSelected && "text-gray-700 hover:bg-[#FDF2F4]",
-                      isToday && !isSelected && "font-semibold text-[#B76E79] ring-1 ring-[#B76E79]/50",
+                      !isPast && !isSelected && "text-gray-700 hover:bg-[#FBF1F3]",
+                      isToday && !isSelected && "font-semibold text-[#B8536B] ring-1 ring-[#B8536B]/50",
                       isSelected &&
-                        "bg-gradient-to-br from-[#B76E79] to-[#E88292] font-bold text-white shadow-md shadow-[#B76E79]/30"
+                        "bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] font-bold text-white shadow-md shadow-[#B8536B]/30"
                     )}
                   >
                     {d.getDate()}

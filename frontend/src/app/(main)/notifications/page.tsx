@@ -131,7 +131,7 @@ export default function NotificationsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8">
+    <div className="min-h-screen bg-[#FBF4F1] py-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex items-center justify-between gap-4">

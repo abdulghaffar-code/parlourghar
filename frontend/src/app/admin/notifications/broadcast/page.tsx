@@ -2,7 +2,7 @@
 import { useAdminUiStore } from "@/store/adminUiStore";
 import { useSendBroadcast } from "@/hooks/useBroadcast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Bell, Smartphone, Send, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Smartphone, Send, Clock, AlertTriangle, AlertCircle, Megaphone, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -41,17 +41,18 @@ export default function BroadcastPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Link href="/admin/notifications" className="rounded-xl border p-2 hover:bg-gray-100">
+        <Link href="/admin/notifications" className="rounded-xl border border-gray-200 bg-white p-2 shadow-sm transition-colors hover:bg-gray-50">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Dispatch Room</h1>
-          <p className="text-sm text-gray-500">Send Notification Broadcast to Platform Users</p>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Dispatch Room</h1>
+          <p className="mt-1 text-sm text-gray-500">Send Notification Broadcast to Platform Users</p>
         </div>
       </div>
 
       {sent && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700 font-medium">
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           Broadcast transmitted successfully!
         </div>
       )}
@@ -59,8 +60,8 @@ export default function BroadcastPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left: form */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="rounded-2xl border bg-white p-6 space-y-4">
-            <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
+          <div className="space-y-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-gray-900">
               <Bell className="h-4 w-4 text-brand-purple-600" /> Broadcast Configuration
             </h3>
 
@@ -71,10 +72,10 @@ export default function BroadcastPage() {
                   <button
                     key={opt.value}
                     onClick={() => updateBroadcastDraft({ targetAudience: opt.value })}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
                       d.targetAudience === opt.value
-                        ? "border-brand-purple-500 bg-brand-purple-50 text-brand-purple-700"
-                        : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                        ? "border-transparent bg-gradient-to-r from-brand-purple-600 to-brand-magenta-500 text-white shadow-sm shadow-brand-purple-600/25"
+                        : "border-gray-200 text-gray-600 hover:border-brand-purple-200 hover:bg-brand-purple-50/50"
                     }`}
                   >
                     {opt.label}
@@ -139,8 +140,8 @@ export default function BroadcastPage() {
 
         {/* Right: mobile preview */}
         <div>
-          <div className="rounded-2xl border bg-white p-6">
-            <h3 className="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
+          <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900">
               <Smartphone className="h-4 w-4" /> Live Alert Preview
             </h3>
             <div className="mx-auto w-48 rounded-[28px] border-4 border-gray-800 bg-gray-900 p-2 shadow-xl">
@@ -151,21 +152,31 @@ export default function BroadcastPage() {
                   <span className="ml-auto text-[8px] text-gray-400">now</span>
                 </div>
                 <div className="px-3 py-3">
-                  <p className="text-[10px] font-bold text-gray-900 mb-1">
-                    {d.urgencyLevel === "CRITICAL" ? "🚨 " : d.urgencyLevel === "HIGH" ? "⚠️ " : "📢 "}
+                  <p className="flex items-center gap-1 text-[10px] font-bold text-gray-900 mb-1">
+                    {d.urgencyLevel === "CRITICAL" ? (
+                      <AlertTriangle className="h-3 w-3 text-red-500" />
+                    ) : d.urgencyLevel === "HIGH" ? (
+                      <AlertCircle className="h-3 w-3 text-amber-500" />
+                    ) : (
+                      <Megaphone className="h-3 w-3 text-brand-purple-500" />
+                    )}
                     {d.urgencyLevel} Alert
                   </p>
                   <p className="text-[9px] text-gray-600 leading-relaxed">
                     {d.messageBody || "Your broadcast message preview will appear here..."}
                   </p>
                   {d.geoFocus && (
-                    <p className="mt-1.5 text-[8px] text-brand-purple-600 font-medium">📍 {d.geoFocus}</p>
+                    <p className="mt-1.5 flex items-center gap-1 text-[8px] text-brand-purple-600 font-medium">
+                      <MapPin className="h-2.5 w-2.5" />
+                      {d.geoFocus}
+                    </p>
                   )}
                 </div>
               </div>
             </div>
-            <p className="mt-3 text-center text-xs text-gray-400">
-              → {AUDIENCE_OPTIONS.find((a) => a.value === d.targetAudience)?.label}
+            <p className="mt-3 flex items-center justify-center gap-1 text-center text-xs text-gray-400">
+              <ArrowRight className="h-3 w-3" />
+              {AUDIENCE_OPTIONS.find((a) => a.value === d.targetAudience)?.label}
             </p>
           </div>
         </div>

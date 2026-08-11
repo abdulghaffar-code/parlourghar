@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  MailCheck, ShieldCheck, Loader2, RefreshCw, XCircle, CheckCircle2, Sparkles,
+  MailCheck, ShieldCheck, Loader2, RefreshCw, XCircle, CheckCircle2, Sparkles, ArrowLeft,
 } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
@@ -114,7 +114,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
         });
       }
 
-      pushToast({ variant: "success", title: "Email verified", description: "Welcome to ParlourGhar! 🎉" });
+      pushToast({ variant: "success", title: "Email verified", description: "Welcome to ParlourGhar!" });
       // Requirement: redirect to the home page upon entering a valid OTP.
       router.push(safeNext !== "/login" && safeNext !== "/register" ? safeNext : "/");
     } catch (err: any) {
@@ -145,7 +145,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#FDF2F4] via-[#FAF7F2] to-[#F4E1D2]/40 px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#FBF1F3] via-[#FBF4F1] to-[#F6D6DB]/40 px-4 py-10">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -154,7 +154,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
       >
         <div className="overflow-hidden rounded-2xl bg-white shadow-2xl">
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-7 text-center">
+          <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-7 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
               <MailCheck className="h-7 w-7 text-white" />
             </div>
@@ -193,8 +193,8 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
                   disabled={verifying}
                   className={cn(
                     "h-14 w-11 rounded-xl border-2 bg-gray-50 text-center text-xl font-bold text-gray-900 outline-none transition-all",
-                    digit ? "border-[#B76E79] bg-white" : "border-gray-200",
-                    "focus:border-[#B76E79] focus:ring-2 focus:ring-[#B76E79]/15",
+                    digit ? "border-[#B8536B] bg-white" : "border-gray-200",
+                    "focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/15",
                     expired && "opacity-50"
                   )}
                 />
@@ -215,7 +215,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
               <button
                 onClick={handleResend}
                 disabled={resending || resendDisabled}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B76E79] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B8536B] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {resending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                 {resendDisabled ? "Resend in 5s" : "Resend OTP"}
@@ -226,7 +226,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
             <button
               onClick={handleVerify}
               disabled={!isComplete || verifying || expired}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-[#B76E79]/20"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-[#B8536B]/20"
             >
               {verifying ? (
                 <>
@@ -244,8 +244,11 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
             </button>
 
             <div className="mt-5 flex items-center justify-between text-xs text-gray-400">
-              <Link href="/register" className="hover:text-[#B76E79]">← Back to sign up</Link>
-              <Link href="/login" className="hover:text-[#B76E79]">Sign in instead</Link>
+              <Link href="/register" className="inline-flex items-center gap-1 hover:text-[#B8536B]">
+                <ArrowLeft className="h-3 w-3" />
+                Back to sign up
+              </Link>
+              <Link href="/login" className="hover:text-[#B8536B]">Sign in instead</Link>
             </div>
           </div>
         </div>

@@ -10,7 +10,7 @@ import { useAdminStats, useWeeklyVelocity, useTopLocations, useRecentEvents } fr
 // recharts is heavy — keep it out of the initial admin dashboard bundle.
 const BookingVelocityChart = dynamic(
   () => import("@/components/admin/dashboard/BookingVelocityChart").then((m) => m.BookingVelocityChart),
-  { ssr: false, loading: () => <div className="h-[244px] rounded-2xl border bg-white" /> }
+  { ssr: false, loading: () => <div className="h-[244px] rounded-3xl border border-gray-100 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]" /> }
 );
 
 export default function DashboardPage() {
@@ -26,8 +26,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Platform Overview</h1>
-        <p className="text-sm text-gray-500">Real-time marketplace intelligence dashboard</p>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Platform Overview</h1>
+        <p className="mt-1 text-sm text-gray-500">Real-time marketplace intelligence dashboard</p>
       </div>
 
       {/* Stat cards */}

@@ -68,6 +68,7 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
         coverBannerUrl: s.brandAssets.coverBannerUrl || progress.coverBannerUrl || "",
         logoUrl: s.brandAssets.logoUrl || progress.logoUrl || "",
         videoTourUrl: s.brandAssets.videoTourUrl || progress.videoTourUrl || "",
+        about: s.brandAssets.about || progress.about || "",
       },
       workingHours: s.workingHours.length ? s.workingHours : progress.workingHours ?? [],
       amenities: s.amenities.length ? s.amenities : progress.amenities ?? [],

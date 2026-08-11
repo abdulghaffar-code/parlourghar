@@ -25,6 +25,7 @@ import {
   CreditCard,
   User,
   BookOpen,
+  X,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -120,7 +121,7 @@ const CONTACT_CHANNELS = [
     label: "Email Support",
     description: "Get a reply within 24 hours",
     action: "Send Email",
-    href: "mailto:abdulhgaffar15a@gmail.com",
+    href: "mailto:abdulghaffar15a@gmail.com",
     variant: "email",
   },
   {
@@ -158,14 +159,14 @@ const CHANNEL_STYLES: Record<string, { gradient: string; iconBg: string; btnClas
     btnClass: "bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/25",
   },
   email: {
-    gradient: "from-[#B76E79] to-[#E88292]",
-    iconBg: "bg-[#B76E79]/10 text-[#B76E79]",
-    btnClass: "bg-[#B76E79] hover:bg-[#A05A65] text-white shadow-[#B76E79]/25",
+    gradient: "from-[#B8536B] to-[#E8A5AE]",
+    iconBg: "bg-[#B8536B]/10 text-[#B8536B]",
+    btnClass: "bg-[#B8536B] hover:bg-[#A05A65] text-white shadow-[#B8536B]/25",
   },
   ticket: {
-    gradient: "from-[#F4E1D2] to-[#E8C9B2]",
-    iconBg: "bg-[#F4E1D2]/40 text-[#C08A68]",
-    btnClass: "bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white shadow-[#2C2C2C]/25",
+    gradient: "from-[#F6D6DB] to-[#E8C9B2]",
+    iconBg: "bg-[#F6D6DB]/40 text-[#C08A68]",
+    btnClass: "bg-[#2B1E20] hover:bg-[#1A1A1A] text-white shadow-[#2B1E20]/25",
   },
   phone: {
     gradient: "from-[#6B7280] to-[#9CA3AF]",
@@ -226,16 +227,16 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-[#FBF4F1]">
       {/* ═══════════════════════════════════════════════════════════════════
           HERO SECTION
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#B76E79] via-[#A05A65] to-[#8A4751] pb-32 pt-20">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#B8536B] via-[#A05A65] to-[#8A4751] pb-32 pt-20">
         {/* Decorative background elements */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-white/5 blur-[100px]" />
-          <div className="absolute -bottom-40 -left-40 h-[400px] w-[400px] rounded-full bg-[#F4E1D2]/10 blur-[100px]" />
-          <div className="absolute top-1/3 left-1/4 h-[200px] w-[200px] rounded-full bg-[#E88292]/20 blur-[80px]" />
+          <div className="absolute -bottom-40 -left-40 h-[400px] w-[400px] rounded-full bg-[#F6D6DB]/10 blur-[100px]" />
+          <div className="absolute top-1/3 left-1/4 h-[200px] w-[200px] rounded-full bg-[#E8A5AE]/20 blur-[80px]" />
           <motion.div
             animate={{ y: [0, -15, 0], opacity: [0.3, 0.8, 0.3] }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
@@ -244,7 +245,7 @@ export default function SupportPage() {
           <motion.div
             animate={{ y: [0, -10, 0], opacity: [0.2, 0.6, 0.2] }}
             transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            className="absolute top-40 left-[10%] h-3 w-3 rounded-full bg-[#F4E1D2]/40 blur-sm"
+            className="absolute top-40 left-[10%] h-3 w-3 rounded-full bg-[#F6D6DB]/40 blur-sm"
           />
           <motion.div
             animate={{ y: [0, -12, 0], opacity: [0.2, 0.7, 0.2] }}
@@ -274,7 +275,7 @@ export default function SupportPage() {
               className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl"
             >
               Contact{" "}
-              <span className="bg-gradient-to-r from-[#F4E1D2] via-white to-[#F4E1D2] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#F6D6DB] via-white to-[#F6D6DB] bg-clip-text text-transparent">
                 Us
               </span>
             </motion.h1>
@@ -312,7 +313,7 @@ export default function SupportPage() {
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
                     aria-label="Clear search"
                   >
-                    ✕
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -328,7 +329,7 @@ export default function SupportPage() {
               {SUPPORT_STATS.map((stat) => (
                 <div key={stat.label} className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm">
-                    <stat.icon className="h-5 w-5 text-[#F4E1D2]" />
+                    <stat.icon className="h-5 w-5 text-[#F6D6DB]" />
                   </div>
                   <div className="text-left">
                     <p className="text-lg font-bold text-white">{stat.value}</p>
@@ -341,7 +342,7 @@ export default function SupportPage() {
         </div>
 
         {/* Bottom fade */}
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#FAF7F2] to-transparent" />
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#FBF4F1] to-transparent" />
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
@@ -386,7 +387,7 @@ export default function SupportPage() {
                   <ExternalLink className="h-4 w-4 text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
 
-                <h3 className="mt-4 font-bold text-[#2C2C2C]">{channel.label}</h3>
+                <h3 className="mt-4 font-bold text-[#2B1E20]">{channel.label}</h3>
                 <p className="mt-1 text-sm text-gray-500">{channel.description}</p>
 
                 <div className="mt-4">
@@ -415,7 +416,7 @@ export default function SupportPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
             >
-              <h2 className="text-2xl font-bold text-[#2C2C2C]">
+              <h2 className="text-2xl font-bold text-[#2B1E20]">
                 Frequently Asked Questions
               </h2>
               <p className="mt-1 text-sm text-gray-500">
@@ -435,8 +436,8 @@ export default function SupportPage() {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200",
                         isActive
-                          ? "bg-[#B76E79] text-white shadow-md shadow-[#B76E79]/20"
-                          : "bg-white text-gray-600 hover:bg-[#F4E1D2]/30 hover:text-[#B76E79] border border-gray-200"
+                          ? "bg-[#B8536B] text-white shadow-md shadow-[#B8536B]/20"
+                          : "bg-white text-gray-600 hover:bg-[#F6D6DB]/30 hover:text-[#B8536B] border border-gray-200"
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -466,7 +467,7 @@ export default function SupportPage() {
                       setSearchQuery("");
                       setActiveCategory("all");
                     }}
-                    className="mt-4 text-sm font-medium text-[#B76E79] underline underline-offset-2 hover:text-[#A05A65]"
+                    className="mt-4 text-sm font-medium text-[#B8536B] underline underline-offset-2 hover:text-[#A05A65]"
                   >
                     Clear filters
                   </button>
@@ -480,7 +481,7 @@ export default function SupportPage() {
                       className={cn(
                         "overflow-hidden rounded-xl border bg-white transition-all duration-300",
                         isOpen
-                          ? "border-[#B76E79]/30 shadow-md shadow-[#B76E79]/5"
+                          ? "border-[#B8536B]/30 shadow-md shadow-[#B8536B]/5"
                           : "border-gray-100 hover:border-gray-200 hover:shadow-sm"
                       )}
                     >
@@ -494,7 +495,7 @@ export default function SupportPage() {
                           <span
                             className={cn(
                               "mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white",
-                              isOpen ? "bg-[#B76E79]" : "bg-gray-200 text-gray-500"
+                              isOpen ? "bg-[#B8536B]" : "bg-gray-200 text-gray-500"
                             )}
                           >
                             ?
@@ -502,7 +503,7 @@ export default function SupportPage() {
                           <span
                             className={cn(
                               "text-sm font-medium leading-relaxed transition-colors",
-                              isOpen ? "text-[#B76E79]" : "text-gray-800"
+                              isOpen ? "text-[#B8536B]" : "text-gray-800"
                             )}
                           >
                             {faq.q}
@@ -514,7 +515,7 @@ export default function SupportPage() {
                           className={cn(
                             "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors",
                             isOpen
-                              ? "bg-[#B76E79]/10 text-[#B76E79]"
+                              ? "bg-[#B8536B]/10 text-[#B8536B]"
                               : "bg-gray-100 text-gray-400"
                           )}
                         >
@@ -536,7 +537,7 @@ export default function SupportPage() {
                               className="border-t border-gray-100 px-6 pb-5 pt-4"
                             >
                               <div className="flex gap-3">
-                                <div className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#B76E79]/40 shrink-0" />
+                                <div className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#B8536B]/40 shrink-0" />
                                 <p className="text-sm leading-relaxed text-gray-600">{faq.a}</p>
                               </div>
                             </div>
@@ -554,9 +555,9 @@ export default function SupportPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
-              className="mt-8 rounded-2xl border border-[#F4E1D2]/40 bg-gradient-to-br from-[#F4E1D2]/20 to-white p-6 text-center"
+              className="mt-8 rounded-2xl border border-[#F6D6DB]/40 bg-gradient-to-br from-[#F6D6DB]/20 to-white p-6 text-center"
             >
-              <HelpCircle className="mx-auto h-8 w-8 text-[#B76E79]/40" />
+              <HelpCircle className="mx-auto h-8 w-8 text-[#B8536B]/40" />
               <p className="mt-2 font-semibold text-gray-800">Still need help?</p>
               <p className="mt-1 text-sm text-gray-500">
                 Our support team is just a message away
@@ -572,8 +573,8 @@ export default function SupportPage() {
                   WhatsApp Chat
                 </a>
                 <a
-                  href="mailto:abdulhgaffar15a@gmail.com"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#B76E79]/30 bg-white px-5 py-2.5 text-sm font-semibold text-[#B76E79] transition-all hover:bg-[#B76E79]/5 hover:border-[#B76E79]/50"
+                  href="mailto:abdulghaffar15a@gmail.com"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#B8536B]/30 bg-white px-5 py-2.5 text-sm font-semibold text-[#B8536B] transition-all hover:bg-[#B8536B]/5 hover:border-[#B8536B]/50"
                 >
                   <Mail className="h-4 w-4" />
                   Email Us
@@ -592,11 +593,11 @@ export default function SupportPage() {
               className="rounded-2xl bg-white p-6 shadow-lg shadow-black/5 border border-gray-100"
             >
               <div className="flex items-center gap-3 mb-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#B76E79]/10 to-[#E88292]/10">
-                  <Send className="h-5 w-5 text-[#E88292]" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#B8536B]/10 to-[#E8A5AE]/10">
+                  <Send className="h-5 w-5 text-[#E8A5AE]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#2C2C2C]">Send Us a Message</h3>
+                  <h3 className="font-bold text-[#2B1E20]">Send Us a Message</h3>
                   <p className="text-xs text-gray-500">
                     We'll get back to you within 24 hours
                   </p>
@@ -612,7 +613,7 @@ export default function SupportPage() {
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
                     <CheckCircle className="h-7 w-7 text-emerald-600" />
                   </div>
-                  <p className="mt-3 font-bold text-emerald-800">Message Sent! 🎉</p>
+                  <p className="mt-3 font-bold text-emerald-800">Message Sent!</p>
                   <p className="mt-1 text-sm text-emerald-600">
                     Our team will reach out to you shortly.
                   </p>
@@ -633,7 +634,7 @@ export default function SupportPage() {
                     <input
                       {...register("subject")}
                       placeholder="e.g. Help with my booking"
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700 transition-all focus:border-[#B76E79]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B76E79]/10"
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700 transition-all focus:border-[#B8536B]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B8536B]/10"
                     />
                     {errors.subject && (
                       <p className="mt-1 text-xs text-red-500">{errors.subject.message}</p>
@@ -648,7 +649,7 @@ export default function SupportPage() {
                       {...register("message")}
                       rows={5}
                       placeholder="How can we help you? Tell us a little about your issue or question..."
-                      className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm transition-all focus:border-[#B76E79]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B76E79]/10 placeholder:text-gray-400"
+                      className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm transition-all focus:border-[#B8536B]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B8536B]/10 placeholder:text-gray-400"
                     />
                     {errors.message && (
                       <p className="mt-1 text-xs text-red-500">{errors.message.message}</p>
@@ -658,7 +659,7 @@ export default function SupportPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B76E79] hover:shadow-lg hover:shadow-[#B76E79]/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-6 py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B8536B] hover:shadow-lg hover:shadow-[#B8536B]/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
                       <>
@@ -687,20 +688,20 @@ export default function SupportPage() {
               className="rounded-2xl bg-white p-6 shadow-lg shadow-black/5 border border-gray-100"
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4E1D2]/40">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6D6DB]/40">
                   <MapPin className="h-5 w-5 text-[#C08A68]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#2C2C2C]">Visit Our Office</h3>
+                  <h3 className="font-bold text-[#2B1E20]">Visit Our Office</h3>
                   <p className="text-xs text-gray-500">We'd love to hear from you</p>
                 </div>
               </div>
 
               {/* Map placeholder */}
-              <div className="relative mb-4 h-36 w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#F4E1D2]/30 to-[#B76E79]/10">
+              <div className="relative mb-4 h-36 w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#F6D6DB]/30 to-[#B8536B]/10">
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="text-center">
-                    <MapPin className="mx-auto h-8 w-8 text-[#B76E79]/60" />
+                    <MapPin className="mx-auto h-8 w-8 text-[#B8536B]/60" />
                     <p className="mt-1 text-xs font-medium text-gray-500">
                       Clifton Block 4, Karachi
                     </p>
@@ -709,7 +710,7 @@ export default function SupportPage() {
                 {/* Decorative grid lines */}
                 <div className="absolute inset-0 opacity-[0.04]">
                   <div className="h-full w-full" style={{
-                    backgroundImage: `linear-gradient(#2C2C2C 1px, transparent 1px), linear-gradient(90deg, #2C2C2C 1px, transparent 1px)`,
+                    backgroundImage: `linear-gradient(#2B1E20 1px, transparent 1px), linear-gradient(90deg, #2B1E20 1px, transparent 1px)`,
                     backgroundSize: '30px 30px'
                   }} />
                 </div>
@@ -717,31 +718,31 @@ export default function SupportPage() {
 
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3 text-sm">
-                  <MapPin className="h-4 w-4 text-[#B76E79]" />
+                  <MapPin className="h-4 w-4 text-[#B8536B]" />
                   <span className="text-gray-600">
                     Suite 201, Business Bay, <br />
                     Clifton Block 4, Karachi
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
-                  <Clock className="h-4 w-4 text-[#B76E79]" />
+                  <Clock className="h-4 w-4 text-[#B8536B]" />
                   <span className="text-gray-600">
                     Mon – Sun: 9:00 AM – 9:00 PM
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
-                  <Mail className="h-4 w-4 text-[#B76E79]" />
+                  <Mail className="h-4 w-4 text-[#B8536B]" />
                   <a
-                    href="mailto:abdulhgaffar15a@gmail.com"
-                    className="text-gray-600 hover:text-[#B76E79] transition-colors"
+                    href="mailto:abdulghaffar15a@gmail.com"
+                    className="text-gray-600 hover:text-[#B8536B] transition-colors"
                   >
-                    abdulhgaffar15a@gmail.com
+                    abdulghaffar15a@gmail.com
                   </a>
                 </div>
               </div>
 
               {/* Trust badge */}
-              <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#FAF7F2] px-4 py-3">
+              <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#FBF4F1] px-4 py-3">
                 <Shield className="h-5 w-5 text-emerald-500" />
                 <div>
                   <p className="text-xs font-semibold text-gray-700">Verified Support</p>

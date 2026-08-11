@@ -16,6 +16,7 @@ export const basicInfoSchema = z.object({
 export const portfolioSchema = z.object({
   coverBannerUrl: z.string().optional(),
   logoUrl: z.string().optional(),
+  about: z.string().max(600, "Keep it under 600 characters").optional(),
   videoTourUrl: z
     .string()
     .optional()

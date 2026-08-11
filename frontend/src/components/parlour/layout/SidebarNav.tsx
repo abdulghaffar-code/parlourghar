@@ -46,7 +46,7 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
           <Scissors className="h-4 w-4 text-white" />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-extrabold text-brand-dark-800 leading-tight">ParlourGhar</p>
+          <p className="font-display text-sm font-extrabold text-brand-dark-800 leading-tight">ParlourGhar</p>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-purple-500">
             Partner Dashboard
           </p>

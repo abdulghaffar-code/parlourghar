@@ -1,408 +1,264 @@
-"use client";
+﻿"use client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { useRef, useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Sparkles, Scissors, Sparkle } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Sparkles, Scissors, Sparkle } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 
-// w=900 (was 500) — cards used to always show 4-up, now show as few as 1-up
-// on mobile at a much larger rendered size, so the old width was soft/blurry
-// blown up that large.
 const CATEGORIES = [
   {
     label: "Bridal Makeovers",
-    image: "https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=85",
+    image: "/element5-digital-ooPx1bxmTc4-unsplash.jpg",
     icon: Sparkles,
-    gradient: "from-rose-400/20 to-pink-600/20",
-    description: "Complete bridal glam packages",
   },
   {
     label: "Hair Styling & Care",
-    image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=900&q=85",
+    image: "/freestocks-AFvUO61NlOU-unsplash.jpg",
     icon: Scissors,
-    gradient: "from-amber-200/20 to-orange-400/20",
-    description: "Cuts, colors & keratin treatments",
   },
   {
     label: "Manicure & Nail Art",
-    image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?w=900&q=85",
+    image: "/jake-peterson-VJ4pn_PSBLo-unsplash.jpg",
     icon: Sparkle,
-    gradient: "from-pink-200/20 to-rose-400/20",
-    description: "Gel, acrylic & artistic nails",
   },
   {
     label: "Facials & Esthetics",
-    image: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=900&q=85",
+    image: "/jazmin-quaynor-FoeIOgztCXo-unsplash.jpg",
     icon: Sparkle,
-    gradient: "from-sky-200/20 to-blue-400/20",
-    description: "Hydra, gold & organic facials",
   },
   {
     label: "Massage Therapy",
-    image: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=900&q=85",
+    image: "/shamblen-studios-xwM61TPMlYk-unsplash.jpg",
     icon: Sparkles,
-    gradient: "from-green-200/20 to-emerald-400/20",
-    description: "Swedish, deep tissue & hot stone",
   },
   {
     label: "Bridal Mehendi",
-    image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=900&q=85",
+    image: "/xi-yang-C7jOc6bM2uI-unsplash.jpg",
     icon: Sparkle,
-    gradient: "from-orange-200/20 to-red-400/20",
-    description: "Traditional & contemporary designs",
   },
   {
     label: "Waxing & Threading",
-    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=900&q=85",
+    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=1200&q=90",
     icon: Sparkle,
-    gradient: "from-purple-200/20 to-violet-400/20",
-    description: "Full body waxing & face threading",
   },
   {
     label: "Party Makeup",
-    image: "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=900&q=85",
+    image: "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=1200&q=90",
     icon: Sparkles,
-    gradient: "from-yellow-200/20 to-amber-400/20",
-    description: "Glam & HD party looks",
   },
   {
     label: "Skin Treatments",
-    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=900&q=85",
+    image: "https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?w=1200&q=90",
     icon: Sparkle,
-    gradient: "from-teal-200/20 to-cyan-400/20",
-    description: "Laser, peeling & anti-aging",
   },
   {
     label: "Keratin & Smoothing",
-    image: "https://images.unsplash.com/photo-1526947425960-945c6e72858f?w=900&q=85",
+    image: "https://images.unsplash.com/photo-1526947425960-945c6e72858f?w=1200&q=90",
     icon: Scissors,
-    gradient: "from-neutral-200/20 to-stone-400/20",
-    description: "Protein & Botox hair treatments",
   },
   {
     label: "Spa Packages",
-    image: "https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=900&q=85",
+    image: "https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=1200&q=90",
     icon: Sparkles,
-    gradient: "from-indigo-200/20 to-purple-400/20",
-    description: "Luxury full-day spa experiences",
   },
   {
     label: "Kids Salon",
-    image: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=900&q=85",
+    image: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=1200&q=90",
     icon: Sparkle,
-    gradient: "from-pink-100/20 to-rose-300/20",
-    description: "Gentle cuts & fun styling for kids",
   },
 ];
 
-// Matches the card width breakpoints below (sm/lg/xl) — kept as JS state
-// (not just CSS) because the drag-carousel's slide math (the `x` transform
-// percentage, how many slides exist) needs to know how many cards are
-// actually on screen at once.
-function useVisibleCount() {
-  const [visibleCount, setVisibleCount] = useState(4);
-  useEffect(() => {
-    const queries: [MediaQueryList, number][] = [
-      [window.matchMedia("(min-width: 1280px)"), 4],
-      [window.matchMedia("(min-width: 1024px)"), 3],
-      [window.matchMedia("(min-width: 640px)"), 2],
-    ];
-    function update() {
-      const match = queries.find(([mq]) => mq.matches);
-      setVisibleCount(match ? match[1] : 1);
-    }
-    update();
-    queries.forEach(([mq]) => mq.addEventListener("change", update));
-    return () => queries.forEach(([mq]) => mq.removeEventListener("change", update));
-  }, []);
-  return visibleCount;
-}
-
-const DURATION = 4; // seconds per slide
+const SPEED = 48; // px/second - approx. the reference's 0.8px/frame at 60fps
 
 export function CategoryGrid() {
   const router = useRouter();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const [direction, setDirection] = useState(1); // 1 = right, -1 = left
+  const trackRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const currentX = useRef(0);
+  const isHovered = useRef(false);
+  // Cached geometry for the ambient tilt calc below — computed once (and on
+  // resize), never inside the per-frame loop. Reading getBoundingClientRect()
+  // on every card every frame forces a layout read 60x/sec across ~36
+  // elements, which is real jank on its own; precomputing each card's
+  // position relative to the track (which doesn't change except on resize)
+  // lets the hot loop do pure arithmetic instead.
+  const trackBaseLeft = useRef(0);
+  const cardCenters = useRef<number[]>([]);
+  // Pending "re-arm ambient transition" timers, keyed by card index — see
+  // the hover handlers below for why this exists.
+  const leaveTimers = useRef<(ReturnType<typeof setTimeout> | null)[]>([]);
 
-  // Cards shown at once — 1 on mobile up to 4 on large desktop (see
-  // useVisibleCount). Previously hardcoded to 4 always, which crammed 4
-  // tiny images into a phone-width screen.
-  const visibleCount = useVisibleCount();
-  const maxIndex = Math.max(0, CATEGORIES.length - visibleCount);
+  // Three back-to-back copies, not two — with only two, the reset (jumping
+  // back to x:0 the instant the belt has scrolled one copy-width) can land
+  // visibly inside the viewport on very wide screens, which read as the
+  // cards abruptly "running out" mid-scroll. A third copy keeps the reset
+  // point comfortably off-screen at any width, so the belt truly never
+  // runs out — it's always got more cards queued up on the right.
+  const belt = [...CATEGORIES, ...CATEGORIES, ...CATEGORIES];
 
-  // Re-clamp whenever the viewport crosses a breakpoint (e.g. rotating a
-  // tablet) so the track can't be scrolled past its new, smaller end.
+  // Direct DOM writes every frame (no React state), exactly like the
+  // reference: the belt slides left continuously and resets seamlessly
+  // once it has scrolled exactly one copy-width; each card that ISN'T
+  // currently under the cursor also gets a small ambient rotate/lift
+  // based on its distance from the screen's horizontal center, so cards
+  // drift/tilt slightly as they cross the middle. The hovered card is
+  // left alone here — CSS (`hover:` below) handles its own scale/lift.
   useEffect(() => {
-    setCurrentIndex((i) => Math.min(i, maxIndex));
-  }, [maxIndex]);
+    let raf = 0;
+    let last = performance.now();
 
-  // Clamp index
-  const goTo = useCallback(
-    (idx: number) => {
-      setDirection(idx > currentIndex ? 1 : -1);
-      setCurrentIndex(Math.max(0, Math.min(idx, maxIndex)));
-    },
-    [currentIndex, maxIndex]
-  );
-
-  const next = useCallback(() => {
-    if (currentIndex >= maxIndex) {
-      setDirection(1);
-      setCurrentIndex(0);
-    } else {
-      setDirection(1);
-      setCurrentIndex((i) => i + 1);
-    }
-  }, [currentIndex, maxIndex]);
-
-  const prev = useCallback(() => {
-    if (currentIndex <= 0) {
-      setDirection(-1);
-      setCurrentIndex(maxIndex);
-    } else {
-      setDirection(-1);
-      setCurrentIndex((i) => i - 1);
-    }
-  }, [currentIndex, maxIndex]);
-
-  // Auto-play
-  useEffect(() => {
-    if (isHovered) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      return;
-    }
-    intervalRef.current = setInterval(next, DURATION * 1000);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+    // Measured once (and on resize) instead of every frame — re-reading
+    // scrollWidth on every tick forces a synchronous layout each time,
+    // which on a slower device can make a frame land past the wrap point
+    // by a visible amount. Caching it removes that as a source of any
+    // stutter at the loop boundary.
+    let singleSetWidth = trackRef.current ? trackRef.current.scrollWidth / 3 : 0;
+    const measure = () => {
+      if (!trackRef.current) return;
+      singleSetWidth = trackRef.current.scrollWidth / 3;
+      // trackBaseLeft is the track's viewport-left position with the
+      // translateX backed out, so it stays constant regardless of scroll
+      // position — re-derive it here (rather than reading it every frame)
+      // so a resize still keeps the ambient-tilt math correct.
+      const rect = trackRef.current.getBoundingClientRect();
+      trackBaseLeft.current = rect.left - currentX.current;
+      cardCenters.current = cardRefs.current.map((el) =>
+        el ? el.offsetLeft + el.offsetWidth / 2 : 0
+      );
     };
-  }, [isHovered, next]);
+    measure();
+    window.addEventListener("resize", measure);
 
-  // Drag
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStartX = useRef(0);
+    function tick(now: number) {
+      const delta = now - last;
+      last = now;
 
-  function handleDragStart() {
-    setIsDragging(true);
-    dragStartX.current = 0;
-  }
+      if (!isHovered.current && trackRef.current && singleSetWidth > 0) {
+        currentX.current -= (SPEED * delta) / 1000;
+        // Wrap by adding back exactly one copy-width, not snapping to 0 —
+        // this preserves whatever fraction of a pixel the belt had
+        // already traveled past the boundary, so the wrap is exactly
+        // continuous instead of a tiny (but potentially visible) reset.
+        if (Math.abs(currentX.current) >= singleSetWidth) {
+          currentX.current += singleSetWidth;
+        }
+        trackRef.current.style.transform = `translateX(${currentX.current}px)`;
+      }
 
-  function handleDragEnd(_: any, info: any) {
-    setIsDragging(false);
-    const threshold = 60;
-    if (info.offset.x < -threshold) next();
-    else if (info.offset.x > threshold) prev();
-  }
+      const screenCenter = window.innerWidth / 2;
+      const trackLeft = trackBaseLeft.current + currentX.current;
+      for (let i = 0; i < cardRefs.current.length; i++) {
+        const card = cardRefs.current[i];
+        if (!card || card.matches(":hover")) continue;
+        const cardCenter = trackLeft + cardCenters.current[i];
+        const distance = (cardCenter - screenCenter) / 30;
+        const rotation = distance * 2;
+        const translateY = Math.abs(distance) * 2.5;
+        card.style.transform = `translateY(${translateY}px) rotate(${rotation}deg)`;
+      }
 
-  // Pagination dots count
-  const dotCount = maxIndex + 1;
+      raf = requestAnimationFrame(tick);
+    }
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      for (const t of leaveTimers.current) if (t) clearTimeout(t);
+    };
+  }, []);
 
   return (
-    <section className="py-24 relative overflow-hidden bg-gradient-to-b from-[#FAF7F2] via-white to-[#FAF7F2]">
-      {/* ── Premium background ornaments ── */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-0 right-0 h-[500px] w-[500px] translate-x-1/3 -translate-y-1/3 rounded-full bg-gradient-to-br from-[#B76E79]/8 to-[#E88292]/5 blur-[120px]" />
-        <div className="absolute bottom-0 left-0 h-[400px] w-[400px] -translate-x-1/3 translate-y-1/3 rounded-full bg-gradient-to-tr from-[#F4E1D2]/40 to-[#F4E1D2]/10 blur-[120px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[600px] w-[600px] rounded-full bg-gradient-to-r from-[#B76E79]/3 to-transparent blur-[150px]" />
-
-        {/* Subtle grid pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.015]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, #2C2C2C 1px, transparent 0)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* ── Header ── */}
-        <StaggerReveal className="flex flex-col items-center justify-center text-center mb-14">
-          <motion.span
-            initial={{ opacity: 0, scale: 0.8, y: 10 }}
-            whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B76E79]/10 to-[#E88292]/10 px-5 py-1.5 text-xs font-semibold text-[#B76E79] ring-1 ring-[#B76E79]/20 backdrop-blur-sm mb-4"
-          >
+    <section className="relative bg-[#FAF8F7] py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <StaggerReveal className="mb-14 flex flex-col items-center text-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B8536B]/10 to-[#E8A5AE]/10 px-5 py-1.5 text-xs font-semibold text-[#B8536B] ring-1 ring-[#B8536B]/20">
             <Sparkles className="h-3.5 w-3.5" />
             Browse by Service
-            <Sparkles className="h-3.5 w-3.5" />
-          </motion.span>
-
-          <h2 className="text-4xl font-extrabold text-[#2C2C2C] tracking-tight sm:text-5xl lg:text-6xl">
+          </span>
+          <h2 className="mt-4 text-4xl font-extrabold tracking-tight text-[#2B1E20] sm:text-5xl lg:text-6xl">
             Explore{" "}
-            <span className="bg-gradient-to-r from-[#B76E79] to-[#E88292] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] bg-clip-text text-transparent">
               Premium Services
             </span>
           </h2>
-
-          <p className="mt-3 text-base text-[#2C2C2C]/60 font-medium max-w-xl">
+          <p className="mt-3 max-w-xl text-base font-medium text-[#2B1E20]/60">
             Discover Karachi&apos;s finest beauty &amp; wellness treatments curated just for you
           </p>
-
-          <div className="mt-5 h-1 w-24 bg-gradient-to-r from-[#B76E79] via-[#E88292] to-[#F4E1D2] rounded-full" />
         </StaggerReveal>
+      </div>
 
-        {/* ── Carousel ── */}
-        <div
-          ref={containerRef}
-          className="relative group"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          {/* Navigation Arrows */}
-          <button
-            onClick={prev}
-            aria-label="Previous services"
-            className="absolute -left-2 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-lg border border-[#B76E79]/10 shadow-lg shadow-[#B76E79]/10 text-[#B76E79] opacity-100 transition-all duration-500 hover:bg-[#B76E79] hover:text-white hover:shadow-[#B76E79]/30 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#B76E79]/30 sm:-left-4 sm:h-12 sm:w-12 lg:opacity-0 lg:group-hover:opacity-100"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-
-          <button
-            onClick={next}
-            aria-label="Next services"
-            className="absolute -right-2 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-lg border border-[#B76E79]/10 shadow-lg shadow-[#B76E79]/10 text-[#B76E79] opacity-100 transition-all duration-500 hover:bg-[#B76E79] hover:text-white hover:shadow-[#B76E79]/30 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#B76E79]/30 sm:-right-4 sm:h-12 sm:w-12 lg:opacity-0 lg:group-hover:opacity-100"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-
-          {/* Gradient fade on edges */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-20 z-10 bg-gradient-to-r from-[#FAF7F2] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-20 z-10 bg-gradient-to-l from-[#FAF7F2] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-          {/* ── Cards Track ── */}
-          <div className="overflow-hidden rounded-3xl">
-            <motion.div
-              drag="x"
-              dragConstraints={containerRef}
-              dragElastic={0.05}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              className="flex gap-5 cursor-grab active:cursor-grabbing select-none"
-              animate={{
-                x: `-${currentIndex * (100 / visibleCount)}%`,
-              }}
-              transition={{
-                type: "spring",
-                stiffness: 150,
-                damping: 30,
-                mass: 1,
-              }}
-            >
-              {CATEGORIES.map((cat, index) => {
-                const Icon = cat.icon;
-                return (
-                  <motion.button
-                    key={cat.label}
-                    layout
-                    onClick={() => {
-                      if (!isDragging)
-                        router.push(
-                          `/find-parlour?service=${encodeURIComponent(
-                            cat.label
-                          )}`
-                        );
-                    }}
-                    className="relative min-w-full shrink-0 group/card focus:outline-none sm:min-w-[calc(50%-10px)] lg:min-w-[calc(33.333%-14px)] xl:min-w-[calc(25%-15px)]"
-                    whileHover={{ y: -8 }}
-                    transition={{ type: "spring", stiffness: 200, damping: 15 }}
-                  >
-                    <div className="relative aspect-[3/4] overflow-hidden rounded-[1.75rem] bg-white shadow-lg shadow-black/5 ring-1 ring-black/5 transition-all duration-500 group-hover/card:shadow-xl group-hover/card:shadow-[#B76E79]/15 group-hover/card:ring-[#B76E79]/20">
-                      {/* Image */}
-                      <Image
-                        src={cat.image}
-                        alt={cat.label}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                        className="object-cover transition-all duration-700 group-hover/card:scale-110 group-hover/card:brightness-110"
-                      />
-
-                      {/* Gradient overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a]/95 via-[#1a1a1a]/30 to-transparent transition-all duration-500 group-hover/card:from-[#1a1a1a]/90" />
-
-                      {/* Colored accent gradient */}
-                      <div
-                        className={`absolute inset-0 ${cat.gradient} mix-blend-overlay transition-opacity duration-500 opacity-0 group-hover/card:opacity-100`}
-                      />
-
-                      {/* Glass badge */}
-                      <div className="absolute top-4 left-4 right-4 flex items-center gap-2">
-                        <span className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-white/20 backdrop-blur-md border border-white/20 text-white shadow-sm">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <span className="text-[10px] font-medium text-white/60 uppercase tracking-widest bg-white/10 backdrop-blur-sm px-2 py-1 rounded-full">
-                          Service
-                        </span>
-                      </div>
-
-                      {/* Content */}
-                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                        <motion.span
-                          initial={false}
-                          className="block text-lg sm:text-xl font-bold text-white drop-shadow-lg transition-all duration-300 group-hover/card:translate-y-[-4px]"
-                        >
-                          {cat.label}
-                        </motion.span>
-
-                        <motion.span
-                          initial={{ opacity: 0, y: 10 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          className="block mt-1.5 text-xs text-white/60 font-medium transition-all duration-300 group-hover/card:translate-y-[-2px]"
-                        >
-                          {cat.description}
-                        </motion.span>
-
-                        {/* Shimmer underline on hover */}
-                        <div className="mt-2 h-[2px] w-0 bg-gradient-to-r from-[#B76E79] to-[#E88292] rounded-full transition-all duration-500 group-hover/card:w-1/3" />
-                      </div>
-
-                      {/* Rating chip */}
-                      <div className="absolute top-4 right-4 opacity-0 group-hover/card:opacity-100 transition-all duration-500 translate-x-4 group-hover/card:translate-x-0">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-semibold text-white">
-                          <Sparkles className="h-3 w-3 text-yellow-300" />
-                          Trending
-                        </span>
-                      </div>
-
-                      {/* Corner decorative spark */}
-                      <div className="absolute -top-6 -right-6 h-12 w-12 rounded-full bg-gradient-to-br from-[#B76E79]/30 to-transparent blur-xl opacity-0 group-hover/card:opacity-100 transition-all duration-700" />
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </motion.div>
-          </div>
-
-          {/* ── Pagination Dots ── */}
-          <div className="flex items-center justify-center gap-3 mt-10">
-            {Array.from({ length: dotCount }).map((_, i) => (
+      {/* ── Full-width stage (outside the max-w-7xl column above) — the
+           belt slides continuously; hovering the stage blurs/dims every
+           card, hovering one specific card un-blurs + scales + lifts
+           *that* card above the rest (the `!` = !important, matching the
+           reference — needed so the single-card hover styles win over the
+           stage-wide group-hover blur applying to the same element). */}
+      <div
+        onMouseEnter={() => (isHovered.current = true)}
+        onMouseLeave={() => (isHovered.current = false)}
+        className="group relative flex h-[22rem] w-full items-center justify-center overflow-hidden sm:h-[28rem] lg:h-[34rem]"
+      >
+        <div ref={trackRef} className="absolute flex gap-6 will-change-transform">
+          {belt.map((cat, i) => {
+            return (
               <button
                 key={i}
-                onClick={() => goTo(i)}
-                aria-label={`Go to slide ${i + 1}`}
-                className={`relative h-2.5 rounded-full transition-all duration-700 ease-out focus:outline-none ${
-                  i === currentIndex
-                    ? "w-10 bg-gradient-to-r from-[#B76E79] via-[#E88292] to-[#B76E79] shadow-sm shadow-[#B76E79]/30"
-                    : "w-2.5 bg-[#2C2C2C]/15 hover:bg-[#B76E79]/40"
-                }`}
-              />
-            ))}
-          </div>
+                ref={(el) => {
+                  cardRefs.current[i] = el;
+                }}
+                onClick={() =>
+                  router.push(`/find-parlour?service=${encodeURIComponent(cat.label)}`)
+                }
+                onMouseEnter={(e) => {
+                  // The base class below deliberately leaves `transform`
+                  // out of transition-property, so the per-frame ambient
+                  // writes above apply instantly (no stutter). That means
+                  // by default the hover pop wouldn't animate either — so
+                  // right as a hover starts, we arm `transform` back into
+                  // the transition for just this card, giving the
+                  // scale/lift its smooth 400ms motion.
+                  const t = leaveTimers.current[i];
+                  if (t) {
+                    clearTimeout(t);
+                    leaveTimers.current[i] = null;
+                  }
+                  e.currentTarget.style.transitionProperty = "transform, filter, box-shadow";
+                }}
+                onMouseLeave={(e) => {
+                  // Keep the transform transition armed just long enough
+                  // for the shrink-back-down animation to finish, then
+                  // disarm it so the resumed ambient JS writes go back to
+                  // being instant instead of fighting a lingering transition.
+                  const el = e.currentTarget;
+                  leaveTimers.current[i] = setTimeout(() => {
+                    el.style.transitionProperty = "filter, box-shadow";
+                    leaveTimers.current[i] = null;
+                  }, 420);
+                }}
+                className="relative h-[17rem] w-[11rem] shrink-0 cursor-pointer overflow-hidden rounded-[20px] shadow-[0_10px_30px_rgba(43,30,32,0.18)] transition-[filter,box-shadow] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:opacity-60 group-hover:blur-[6px] hover:!z-[100] hover:!scale-[1.15] hover:!-translate-y-6 hover:!rotate-0 hover:!opacity-100 hover:!blur-none hover:!shadow-[0_20px_40px_rgba(184,83,107,0.4)] sm:h-[22rem] sm:w-[14rem] lg:h-[26rem] lg:w-[17rem]"
+              >
+                <Image
+                  src={cat.image}
+                  alt={cat.label}
+                  fill
+                  sizes="(max-width: 640px) 176px, (max-width: 1024px) 224px, 272px"
+                  className="pointer-events-none object-cover"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                <span className="absolute inset-x-3 bottom-3 line-clamp-2 text-sm font-semibold leading-tight text-white sm:text-base">
+                  {cat.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        {/* ── Bottom scroll hint ── */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <StaggerReveal index={2} className="mt-8 text-center">
-          <p className="text-xs text-[#2C2C2C]/30 flex items-center justify-center gap-1.5">
-            <span className="inline-block h-px w-4 bg-[#2C2C2C]/20" />
-            Drag or use arrows to browse all services
-            <span className="inline-block h-px w-4 bg-[#2C2C2C]/20" />
+          <p className="flex items-center justify-center gap-1.5 text-xs text-[#2B1E20]/40">
+            Tap a card to explore that service
           </p>
         </StaggerReveal>
       </div>

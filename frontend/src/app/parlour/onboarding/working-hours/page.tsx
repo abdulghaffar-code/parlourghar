@@ -96,6 +96,27 @@ export default function WorkingHoursPage() {
     return () => window.removeEventListener("pg:save-progress", handleSaveProgress);
   }, [hours, amenities, hasGenerator, generatorType, setWorkingDetails, pushToast]);
 
+  // Auto-save, debounced 900ms after the last edit — mirrors "Save Progress"
+  // above but fires on its own so closing the tab mid-edit doesn't lose
+  // anything. Gated on touchedRef so the untouched defaults aren't written
+  // the instant the page mounts.
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!touchedRef.current) return;
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    autoSaveTimer.current = setTimeout(() => {
+      setWorkingDetails({
+        workingHours: hours.map((h, dayOfWeek) => ({ dayOfWeek, ...h })),
+        amenities,
+        hasBackupGenerator: hasGenerator,
+        generatorType: hasGenerator ? generatorType : undefined,
+      });
+    }, 900);
+    return () => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    };
+  }, [hours, amenities, hasGenerator, generatorType, setWorkingDetails]);
+
   function toggleAmenity(key: string) {
     touchedRef.current = true;
     setAmenities((prev) => prev.includes(key) ? prev.filter((a) => a !== key) : [...prev, key]);
@@ -117,11 +138,11 @@ export default function WorkingHoursPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Finalize Your Operational Setup</h1>
+      <h1 className="font-display text-2xl font-bold text-gray-900 mb-6">Finalize Your Operational Setup</h1>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Working Hours */}
-        <div className="rounded-2xl border bg-white p-6">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
           <div className="flex items-center gap-2 mb-4 pb-3 border-b">
             <Clock className="h-5 w-5 text-brand-purple-600" />
             <h2 className="font-bold text-gray-900">Working Hours</h2>
@@ -179,7 +200,7 @@ export default function WorkingHoursPage() {
         </div>
 
         {/* Customer Experience */}
-        <div className="rounded-2xl border bg-white p-6">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
           <div className="flex items-center gap-2 mb-4 pb-3 border-b">
             <ShieldCheck className="h-5 w-5 text-brand-purple-600" />
             <h2 className="font-bold text-gray-900">Customer Experience</h2>

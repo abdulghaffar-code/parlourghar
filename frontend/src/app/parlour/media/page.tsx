@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Images, Upload, Trash2, RefreshCw, ImagePlus, UserRound, FileText } from "lucide-react";
+import { Images, Upload, Trash2, RefreshCw, ImagePlus, UserRound, FileText, Check } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { dashboardApi, uploadsApi } from "@/lib/api-client";
 import { ImageUploadTile } from "@/components/parlour/onboarding/ImageUploadTile";
@@ -84,7 +84,7 @@ export default function MediaPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-purple-700">Media &amp; Gallery Management</h1>
+          <h1 className="font-display text-2xl font-bold text-brand-purple-700">Media &amp; Gallery Management</h1>
           <p className="text-sm text-gray-500">
             Upload, update, or replace your salon&apos;s brand images, banner, and portfolio gallery.
           </p>
@@ -111,7 +111,7 @@ export default function MediaPage() {
           and Portfolio Gallery. Optional; left blank, the section simply
           doesn't appear on the public salon page at all (no generic
           placeholder text shown in its place). */}
-      <div className="rounded-2xl border bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
@@ -137,7 +137,7 @@ export default function MediaPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Left — Brand Assets */}
         <div className="space-y-5 lg:col-span-2">
-          <div className="rounded-2xl border bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
                 <Images className="h-[18px] w-[18px]" />
@@ -175,25 +175,25 @@ export default function MediaPage() {
           </div>
 
           {/* Quick stats */}
-          <div className="rounded-2xl border bg-white p-5">
+          <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
             <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3">Media Summary</h3>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600">Cover Banner</span>
-                <span className={cn("font-medium", coverBanner ? "text-green-600" : "text-amber-500")}>
-                  {coverBanner ? "✓ Uploaded" : "Missing"}
+                <span className={cn("flex items-center gap-1 font-medium", coverBanner ? "text-green-600" : "text-amber-500")}>
+                  {coverBanner ? (<><Check className="h-3.5 w-3.5" /> Uploaded</>) : "Missing"}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600">Logo</span>
-                <span className={cn("font-medium", logo ? "text-green-600" : "text-amber-500")}>
-                  {logo ? "✓ Uploaded" : "Missing"}
+                <span className={cn("flex items-center gap-1 font-medium", logo ? "text-green-600" : "text-amber-500")}>
+                  {logo ? (<><Check className="h-3.5 w-3.5" /> Uploaded</>) : "Missing"}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600">About Section</span>
-                <span className={cn("font-medium", about ? "text-green-600" : "text-amber-500")}>
-                  {about ? "✓ Added" : "Not added"}
+                <span className={cn("flex items-center gap-1 font-medium", about ? "text-green-600" : "text-amber-500")}>
+                  {about ? (<><Check className="h-3.5 w-3.5" /> Added</>) : "Not added"}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
@@ -205,7 +205,7 @@ export default function MediaPage() {
         </div>
 
         {/* Right — Portfolio Gallery */}
-        <div className="rounded-2xl border bg-white p-6 shadow-sm lg:col-span-3">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">

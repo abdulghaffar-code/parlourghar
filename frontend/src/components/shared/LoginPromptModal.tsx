@@ -46,11 +46,11 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
             className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
             {/* Gradient header */}
-            <div className="relative bg-gradient-to-br from-[#B76E79] via-[#A05A65] to-[#8A4751] px-8 pb-12 pt-10 text-center">
+            <div className="relative bg-gradient-to-br from-[#B8536B] via-[#A05A65] to-[#8A4751] px-8 pb-12 pt-10 text-center">
               {/* Decorative circles */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute -top-10 -right-10 h-32 w-32 rounded-full bg-white/5 blur-[30px]" />
-                <div className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-[#F4E1D2]/10 blur-[20px]" />
+                <div className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-[#F6D6DB]/10 blur-[20px]" />
               </div>
 
               <button
@@ -68,7 +68,7 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
                   transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
                   className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm"
                 >
-                  <Sparkles className="h-8 w-8 text-[#F4E1D2]" />
+                  <Sparkles className="h-8 w-8 text-[#F6D6DB]" />
                 </motion.div>
 
                 <h2 className="mt-4 text-2xl font-extrabold text-white">
@@ -85,7 +85,7 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
             <div className="space-y-3 px-8 pb-8 pt-6">
               <button
                 onClick={handleLogin}
-                className="group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#B76E79]/20 transition-all hover:shadow-xl hover:shadow-[#B76E79]/30"
+                className="group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#B8536B]/20 transition-all hover:shadow-xl hover:shadow-[#B8536B]/30"
               >
                 <LogIn className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 Sign In to Your Account
@@ -93,7 +93,7 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
 
               <button
                 onClick={handleRegister}
-                className="group flex w-full items-center justify-center gap-2.5 rounded-xl border-2 border-[#B76E79]/20 bg-[#FAF7F2] px-6 py-3.5 text-sm font-bold text-[#B76E79] transition-all hover:border-[#B76E79]/40 hover:bg-[#B76E79]/5"
+                className="group flex w-full items-center justify-center gap-2.5 rounded-xl border-2 border-[#B8536B]/20 bg-[#FBF4F1] px-6 py-3.5 text-sm font-bold text-[#B8536B] transition-all hover:border-[#B8536B]/40 hover:bg-[#B8536B]/5"
               >
                 <UserPlus className="h-4 w-4" />
                 Create New Account
@@ -101,7 +101,7 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
 
               <p className="pt-1 text-center text-xs text-gray-400">
                 By continuing, you agree to our{" "}
-                <span className="cursor-pointer font-medium text-gray-500 hover:text-[#B76E79] underline underline-offset-2">
+                <span className="cursor-pointer font-medium text-gray-500 hover:text-[#B8536B] underline underline-offset-2">
                   Terms of Service
                 </span>
               </p>

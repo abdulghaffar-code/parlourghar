@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useEffect, useState } from "react";
 import { motion, useInView } from "framer-motion";
@@ -51,8 +51,8 @@ export function StatsSection() {
     <section className="relative py-20 overflow-hidden">
       {/* Background decoration */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-1/2 left-1/4 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B76E79]/5 blur-[100px]" />
-        <div className="absolute top-1/2 right-1/4 h-80 w-80 translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F4E1D2]/30 blur-[100px]" />
+        <div className="absolute top-1/2 left-1/4 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B8536B]/5 blur-[100px]" />
+        <div className="absolute top-1/2 right-1/4 h-80 w-80 translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F6D6DB]/30 blur-[100px]" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
@@ -61,14 +61,14 @@ export function StatsSection() {
             initial={{ opacity: 0, scale: 0.8 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="inline-block rounded-full bg-[#B76E79]/10 px-4 py-1.5 text-xs font-semibold text-[#B76E79] mb-3"
+            className="inline-block rounded-full bg-[#B8536B]/10 px-4 py-1.5 text-xs font-semibold text-[#B8536B] mb-3"
           >
             Our Numbers Speak
           </motion.span>
-          <h2 className="text-3xl font-extrabold text-[#2C2C2C] tracking-tight sm:text-5xl">
+          <h2 className="text-3xl font-extrabold text-[#2B1E20] tracking-tight sm:text-5xl">
             Karachi Trusts Us
           </h2>
-          <p className="mt-3 text-[#2C2C2C]/60 text-lg max-w-2xl mx-auto">
+          <p className="mt-3 text-[#2B1E20]/60 text-lg max-w-2xl mx-auto">
             We&apos;ve built the largest beauty marketplace in Pakistan through
             quality, transparency, and trust.
           </p>
@@ -79,12 +79,12 @@ export function StatsSection() {
             <StaggerReveal key={stat.label} index={i}>
               <motion.div
                 whileHover={{ y: -5 }}
-                className="group text-center p-6 rounded-2xl bg-white/50 backdrop-blur-sm border border-[#F4E1D2]/30 transition-all duration-300 hover:bg-white hover:shadow-lg hover:shadow-[#B76E79]/10"
+                className="group text-center p-6 rounded-2xl bg-white/50 backdrop-blur-sm border border-[#F6D6DB]/30 transition-all duration-300 hover:bg-white hover:shadow-lg hover:shadow-[#B8536B]/10"
               >
-                <div className="text-4xl font-extrabold text-[#B76E79] md:text-5xl">
+                <div className="text-4xl font-extrabold text-[#B8536B] md:text-5xl">
                   <AnimatedCounter value={stat.value} suffix={stat.suffix} />
                 </div>
-                <p className="mt-1.5 text-sm font-medium text-[#2C2C2C]/60">
+                <p className="mt-1.5 text-sm font-medium text-[#2B1E20]/60">
                   {stat.label}
                 </p>
               </motion.div>

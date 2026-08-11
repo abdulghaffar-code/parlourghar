@@ -3,7 +3,7 @@ import { SearchX } from "lucide-react";
 
 export default function NotFoundPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4">
+    <main className="flex min-h-screen items-center justify-center bg-[#FBF4F1] px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-10 text-center shadow-xl">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-purple-50">
           <SearchX className="h-8 w-8 text-brand-purple-600" />

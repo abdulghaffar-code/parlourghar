@@ -50,7 +50,7 @@ const nextConfig: NextConfig = {
 
   // Allow testing from local network IP (this machine's current LAN address —
   // update if it changes, e.g. after a reconnect/DHCP renewal)
-  allowedDevOrigins: ["192.168.0.116"],
+  allowedDevOrigins: ["192.168.81.2"],
 
   // Speed up dev compilation by limiting what gets parsed
   serverExternalPackages: ["sharp", "three"],

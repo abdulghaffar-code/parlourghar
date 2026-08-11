@@ -20,9 +20,9 @@ export function ClientDetailDrawer({ clientId, onClose }: Props) {
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl animate-in slide-in-from-right">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-[#F4E1D2]/30 px-6 py-5">
+        <div className="flex items-start justify-between border-b border-[#F6D6DB]/30 px-6 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79] to-[#E88292] text-sm font-bold text-white">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-sm font-bold text-white">
               {data?.name?.charAt(0) ?? "C"}
             </div>
             <div>
@@ -41,22 +41,22 @@ export function ClientDetailDrawer({ clientId, onClose }: Props) {
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {/* Snapshot stats */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-2xl border bg-[#FAF7F2] p-4">
+              <div className="rounded-2xl border bg-[#FBF4F1] p-4">
                 <ClipboardList className="h-4 w-4 text-brand-purple-600" />
                 <p className="mt-2 text-2xl font-bold text-gray-900">{data.totalBookings}</p>
                 <p className="text-xs text-gray-400">Bookings</p>
               </div>
-              <div className="rounded-2xl border bg-[#FAF7F2] p-4">
+              <div className="rounded-2xl border bg-[#FBF4F1] p-4">
                 <Star className="h-4 w-4 text-pink-600" />
                 <p className="mt-2 text-2xl font-bold text-gray-900">{data.totalReviews}</p>
                 <p className="text-xs text-gray-400">Reviews</p>
               </div>
-              <div className="rounded-2xl border bg-[#FAF7F2] p-4">
+              <div className="rounded-2xl border bg-[#FBF4F1] p-4">
                 <Heart className="h-4 w-4 text-red-500" />
                 <p className="mt-2 text-2xl font-bold text-gray-900">{data.totalFavorites}</p>
                 <p className="text-xs text-gray-400">Saved Salons</p>
               </div>
-              <div className="rounded-2xl border bg-[#FAF7F2] p-4">
+              <div className="rounded-2xl border bg-[#FBF4F1] p-4">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 <p className="mt-2 text-2xl font-bold text-gray-900">{data.isEmailVerified ? "Yes" : "No"}</p>
                 <p className="text-xs text-gray-400">Email Verified</p>
@@ -64,7 +64,7 @@ export function ClientDetailDrawer({ clientId, onClose }: Props) {
             </div>
 
             {/* Contact details */}
-            <div className="rounded-2xl border bg-white p-5">
+            <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
               <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-gray-800">
                 <User className="h-4 w-4 text-brand-purple-600" /> Client Information
               </h3>
@@ -93,7 +93,7 @@ export function ClientDetailDrawer({ clientId, onClose }: Props) {
             </div>
 
             {/* Order history */}
-            <div className="rounded-2xl border bg-white p-5">
+            <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
               <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-gray-800">
                 <Building2 className="h-4 w-4 text-amber-600" /> Order History
               </h3>

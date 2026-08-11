@@ -23,7 +23,7 @@ const TASK_COLORS: Record<string, string> = {
   "Styling & Bridal": "bg-brand-purple-500",
   "Technical (Color/Skin)": "bg-pink-500",
   "Unavailable": "bg-amber-500",
-  "Simple Mehndi": "bg-purple-400",
+  "Simple Mehndi": "bg-brand-gold-500",
 };
 
 const DEFAULT_TASK_COLOR = "bg-brand-magenta-500";
@@ -116,7 +116,7 @@ function ServiceMultiSelect({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border bg-white shadow-xl">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-brand-magenta-100 bg-white shadow-xl">
           {/* Custom role input */}
           <div className="sticky top-0 border-b bg-white p-2">
             <div className="flex items-center gap-2">
@@ -260,7 +260,7 @@ export default function StaffPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-purple-700">Stylists &amp; Assistant Rosters</h1>
+          <h1 className="font-display text-2xl font-bold text-brand-purple-700">Stylists &amp; Assistant Rosters</h1>
           <p className="text-sm text-gray-500">Manage workloads, prevent over-scheduling, and optimize salon floor efficiency.</p>
         </div>
         <Button variant="default" className="gap-2" onClick={() => setAddOpen(true)}>
@@ -270,19 +270,19 @@ export default function StaffPage() {
 
       {/* Efficiency stats — computed from live roster */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border bg-white p-5">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Total Staff</p>
           <p className="mt-1 text-3xl font-bold text-gray-900">{stats.total}</p>
         </div>
-        <div className="rounded-2xl border bg-white p-5">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Available</p>
           <p className="mt-1 text-3xl font-bold text-green-600">{stats.available}</p>
         </div>
-        <div className="rounded-2xl border bg-white p-5">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">On Duty (Busy)</p>
           <p className="mt-1 text-3xl font-bold text-brand-purple-600">{stats.occupied}</p>
         </div>
-        <div className="rounded-2xl border bg-white p-5">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">On Break</p>
           <p className="mt-1 text-3xl font-bold text-amber-600">{stats.onBreak}</p>
         </div>
@@ -316,7 +316,7 @@ export default function StaffPage() {
             {list.map((s) => {
               const cfg = STATUS_CONFIG[s.status];
               return (
-                <div key={s.id} className="rounded-2xl border bg-white p-5 transition-shadow hover:shadow-md">
+                <div key={s.id} className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5 transition-shadow hover:shadow-md">
                   <div className="flex items-center gap-3 mb-3">
                     <div className="h-12 w-12 rounded-full bg-brand-purple-100 flex items-center justify-center text-sm font-bold text-brand-purple-700">
                       {getInitials(s.name)}
@@ -340,7 +340,7 @@ export default function StaffPage() {
       </div>
 
       {/* Resource Timeline — real schedule data */}
-      <div className="rounded-2xl border bg-white p-6">
+      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2 text-brand-purple-600">
             <CalendarDays className="h-4 w-4" />

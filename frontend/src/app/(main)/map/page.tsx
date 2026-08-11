@@ -365,7 +365,10 @@ function MapPageContent() {
             </button>
           </div>
           {geoHint && (
-            <p className="mt-1.5 truncate text-[11px] text-brand-purple-700">📍 {geoHint}</p>
+            <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-brand-purple-700">
+              <MapPin className="h-3 w-3 shrink-0" />
+              {geoHint}
+            </p>
           )}
 
           {/* Map label language */}
@@ -478,7 +481,7 @@ function MapPageContent() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#FAF7F2]">
+    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#FBF4F1]">
       {/* Mobile/tablet drawer */}
       {filtersOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">

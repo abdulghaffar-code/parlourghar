@@ -3,13 +3,13 @@ import { Sparkles } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#F4E1D2]/20 bg-[#2C2C2C] text-gray-400">
+    <footer className="border-t border-[#F6D6DB]/20 bg-[#2B1E20] text-gray-400">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>
             <p className="flex items-center gap-2 text-xl font-extrabold text-white">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white text-sm">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white text-sm">
                 PG
               </span>
               ParlourGhar
@@ -20,15 +20,15 @@ export function Footer() {
               professionals across Karachi.
             </p>
             <div className="mt-4 flex gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#B76E79] hover:text-[#B76E79] cursor-pointer transition-colors">f</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#B76E79] hover:text-[#B76E79] cursor-pointer transition-colors">in</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#E88292] hover:text-[#E88292] cursor-pointer transition-colors">ig</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#B8536B] hover:text-[#B8536B] cursor-pointer transition-colors">f</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#B8536B] hover:text-[#B8536B] cursor-pointer transition-colors">in</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#E8A5AE] hover:text-[#E8A5AE] cursor-pointer transition-colors">ig</span>
             </div>
           </div>
 
           {/* For Users */}
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B76E79]">
+            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
               <Sparkles className="h-3.5 w-3.5" />
               For Users
             </p>
@@ -50,7 +50,7 @@ export function Footer() {
 
           {/* For Partners */}
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B76E79]">
+            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
               <Sparkles className="h-3.5 w-3.5" />
               For Partners
             </p>
@@ -72,7 +72,7 @@ export function Footer() {
 
           {/* Connect */}
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B76E79]">
+            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
               <Sparkles className="h-3.5 w-3.5" />
               Connect
             </p>
@@ -86,10 +86,10 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="mailto:abdulhgaffar15a@gmail.com"
+                  href="mailto:abdulghaffar15a@gmail.com"
                   className="hover:text-white transition-colors"
                 >
-                  abdulhgaffar15a@gmail.com
+                  abdulghaffar15a@gmail.com
                 </a>
               </li>
             </ul>
@@ -102,9 +102,9 @@ export function Footer() {
             Professional Beauty Marketplace.
           </p>
           <div className="flex gap-4 text-xs text-gray-500">
-            <Link href="#" className="hover:text-[#B76E79] transition-colors">Privacy Policy</Link>
-            <Link href="#" className="hover:text-[#B76E79] transition-colors">Terms of Service</Link>
-            <Link href="#" className="hover:text-[#E88292] transition-colors">Cookie Policy</Link>
+            <Link href="#" className="hover:text-[#B8536B] transition-colors">Privacy Policy</Link>
+            <Link href="#" className="hover:text-[#B8536B] transition-colors">Terms of Service</Link>
+            <Link href="#" className="hover:text-[#E8A5AE] transition-colors">Cookie Policy</Link>
           </div>
         </div>
       </div>

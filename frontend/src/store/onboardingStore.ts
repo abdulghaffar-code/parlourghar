@@ -10,6 +10,8 @@ interface BrandAssets {
   coverBannerUrl: string;
   logoUrl: string;
   videoTourUrl: string;
+  /** Owner-written blurb — shown as "About the Salon" on the public page. */
+  about: string;
 }
 
 interface WorkingHoursRow {
@@ -63,6 +65,7 @@ const INITIAL_BRAND_ASSETS: BrandAssets = {
   coverBannerUrl: "",
   logoUrl: "",
   videoTourUrl: "",
+  about: "",
 };
 
 const INITIAL_WORKING_HOURS: WorkingHoursRow[] = [

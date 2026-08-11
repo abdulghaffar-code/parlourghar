@@ -83,7 +83,7 @@ export default function SalonDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-16">
+    <div className="min-h-screen bg-[#FBF4F1] pb-16">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* ── Breadcrumb ── */}
         <nav className="flex items-center gap-1 text-xs text-gray-500">
@@ -246,9 +246,9 @@ export default function SalonDetailPage() {
 
             {/* Book Slot CTA — sticky so it stays reachable while scrolling
                 through a long service menu */}
-            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FDF2F4] to-[#F4E1D2]/30 px-6 py-5 sm:flex-row sm:items-center lg:sticky lg:bottom-6">
+            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#FBF1F3] to-[#F6D6DB]/30 px-6 py-5 sm:flex-row sm:items-center lg:sticky lg:bottom-6">
               <div>
-                <p className="font-semibold text-[#B76E79]">
+                <p className="font-semibold text-[#B8536B]">
                   Ready to transform your look?
                 </p>
                 <p className="mt-0.5 text-sm text-gray-600">
@@ -260,7 +260,7 @@ export default function SalonDetailPage() {
               <button
                 onClick={handleBook}
                 disabled={items.length === 0}
-                className="shrink-0 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Book Your Slot
               </button>

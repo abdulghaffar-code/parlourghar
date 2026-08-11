@@ -54,9 +54,20 @@ function createApiClient(): AxiosInstance {
           // The refresh token lives in the httpOnly cookie; on success the
           // server rotates BOTH cookies. Raw axios so this can't recurse.
           await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
+          // eslint-disable-next-line no-console
+          console.warn(`[auth] Access token expired on ${original.url} — refreshed OK, retrying.`);
           return client(original);
-        } catch {
+        } catch (refreshErr: any) {
           // Session ended (e.g. 24h cap) or refresh failed → full logout.
+          // Logged plainly so a "why did my request just fail" report can
+          // immediately tell "refresh itself failed" (and why) apart from
+          // any other cause — this used to fail silently into a redirect.
+          // eslint-disable-next-line no-console
+          console.warn(
+            `[auth] Access token expired on ${original.url} — refresh also failed` +
+              (refreshErr?.response ? ` (${refreshErr.response.status}: ${refreshErr.response.data?.message ?? "no message"})` : " (no response — server unreachable?)") +
+              ". Logging out."
+          );
           // Wipe the persisted auth cache (v2 + legacy v1) and any locally-
           // cached draft state so it can't leak into whoever logs in next.
           sessionStorage.removeItem("parlourghar-auth");
@@ -225,7 +236,12 @@ export const uploadsApi = {
   uploadFile: (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return api.post<{ url: string }>("/uploads/file", form);
+    // Files go up to 5MB (see ImageUploadTile's maxSizeMB) and this round-trips
+    // through Cloudinary, not just our own API — the client's default 15s
+    // timeout (fine for ordinary JSON calls) was cutting off legitimate
+    // uploads on real-world upload speeds well before they'd have finished,
+    // surfacing as a generic "Upload failed" with no clue it was just slow.
+    return api.post<{ url: string }>("/uploads/file", form, { timeout: 60_000 });
   },
 };
 

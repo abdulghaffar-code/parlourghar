@@ -3,7 +3,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, MapPin, Star, Navigation, ArrowRight, ChevronDown, Clock } from "lucide-react";
+import { Heart, Star, Navigation, ArrowRight, ChevronDown, Clock } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { BookingWizard } from "@/components/booking/BookingWizard";
@@ -47,11 +47,17 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
     }
   }
 
+  // Fresha-style card (matches the "Venues nearby" cards on a Fresha salon
+  // page): photo on top with a featured badge top-left + favorite heart
+  // top-right, then name/rating, area, and category · reviews as plain text
+  // below the photo. The Book Now / View Parlour actions are kept — this
+  // grid lets people book straight from the listing, which the reference
+  // card (a simple nav link) doesn't need to support.
   return (
     <>
       <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md">
-        {/* Cover + favorite */}
-        <div className="relative h-44 w-full shrink-0">
+        {/* Cover + badge + favorite */}
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
           <Image
             src={salonCoverImage(salon)}
             alt={salon.name}
@@ -59,6 +65,13 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover"
           />
+
+          {salon.rating >= 4.8 && (
+            <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-brand-purple-700 shadow-sm">
+              Featured
+            </span>
+          )}
+
           <button
             onClick={toggleFavorite}
             aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
@@ -76,18 +89,18 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
         {/* Body */}
         <div className="flex flex-1 flex-col p-4">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-lg font-bold leading-tight text-brand-purple-700">
+            <h3 className="truncate text-lg font-bold leading-tight text-brand-purple-700">
               {salon.name}
             </h3>
-            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-brand-purple-50 px-2 py-1 text-xs font-semibold text-gray-700">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              {salon.rating}
+            <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-purple-700">
+              <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
+              {salon.rating.toFixed(1)}
             </span>
           </div>
 
-          <p className="mt-1.5 flex items-center gap-1 text-sm text-gray-500">
-            <MapPin className="h-3.5 w-3.5 shrink-0" />
-            {salon.area}, Karachi
+          <p className="mt-1 truncate text-sm text-gray-500">{salon.area}, Karachi</p>
+          <p className="mt-0.5 truncate text-sm text-gray-500">
+            {salon.tags[0] ?? "Salon"} · {salon.totalReviews.toLocaleString()} reviews
           </p>
 
           {salon.distanceKm !== undefined && (
@@ -98,31 +111,18 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
             </p>
           )}
 
-          {salon.tags.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {salon.tags.slice(0, 2).map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-brand-purple-50 px-3 py-1 text-[11px] font-medium text-brand-purple-700"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-
           {/* Actions pinned to the bottom so cards line up */}
           <div className="mt-auto space-y-2 pt-4">
             <button
               onClick={handleBookNow}
-              className="block w-full rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] py-2.5 text-center text-sm font-semibold text-white shadow-md shadow-[#B76E79]/15 transition-all hover:from-[#A05A65] hover:to-[#B76E79]"
+              className="block w-full rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] py-2.5 text-center text-sm font-semibold text-white shadow-md shadow-[#B8536B]/15 transition-all hover:from-[#A05A65] hover:to-[#B8536B]"
             >
               Book Now
             </button>
             <Link
               href={`/salon/${salon.slug}`}
               onClick={handleViewParlour}
-              className="block w-full rounded-xl border border-[#B76E79]/30 bg-white py-2.5 text-center text-sm font-semibold text-[#B76E79] transition-all hover:bg-[#B76E79]/5"
+              className="block w-full rounded-xl border border-[#B8536B]/30 bg-white py-2.5 text-center text-sm font-semibold text-[#B8536B] transition-all hover:bg-[#B8536B]/5"
             >
               View Parlour
             </Link>
@@ -193,7 +193,7 @@ function FindParlourContent() {
   const bookingServices: Service[] = bookingServicesData ?? [];
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-[#FBF4F1]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Heading */}
         <h1 className="text-4xl font-extrabold tracking-tight text-brand-purple-700 sm:text-5xl">

@@ -66,8 +66,24 @@ export function ImageUploadTile({
     try {
       const res = await uploadsApi.uploadFile(file);
       onChange(res.data.url);
-    } catch {
-      pushToast({ variant: "error", title: "Upload failed", description: "Please try again." });
+    } catch (err: any) {
+      // Surface the *actual* reason instead of a blanket "try again" — a
+      // 401 (session expired mid-onboarding), a server-side error, and the
+      // backend being unreachable all need different next steps from the
+      // user, and were previously indistinguishable from this toast alone.
+      let description = "Please try again.";
+      if (err?.code === "ECONNABORTED") {
+        description = "The upload took too long — try a smaller image or a faster connection.";
+      } else if (!err?.response) {
+        description = "Can't reach the server — check your connection and try again.";
+      } else if (err.response.status === 401) {
+        description = "Your session expired — please log in again and retry.";
+      } else if (err.response.data?.message) {
+        description = err.response.data.message;
+      }
+      pushToast({ variant: "error", title: "Upload failed", description });
+      // eslint-disable-next-line no-console
+      console.error("Image upload failed:", err?.response?.status, err?.response?.data ?? err);
     } finally {
       setUploading(false);
     }

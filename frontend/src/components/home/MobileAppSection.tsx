@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import { Smartphone, Apple, Download } from "lucide-react";
@@ -6,9 +6,9 @@ import { StaggerReveal } from "@/components/effects/TextReveal";
 
 export function MobileAppSection() {
   return (
-    <section className="relative py-24 overflow-hidden bg-[#FAF7F2]">
+    <section className="relative py-24 overflow-hidden bg-[#FBF4F1]">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-1/2 right-0 h-80 w-80 translate-x-1/3 -translate-y-1/2 rounded-full bg-[#F4E1D2]/30 blur-[100px]" />
+        <div className="absolute top-1/2 right-0 h-80 w-80 translate-x-1/3 -translate-y-1/2 rounded-full bg-[#F6D6DB]/30 blur-[100px]" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
@@ -19,18 +19,18 @@ export function MobileAppSection() {
               initial={{ opacity: 0, scale: 0.8 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#B76E79]/10 px-4 py-1.5 text-xs font-semibold text-[#B76E79] mb-3"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#B8536B]/10 px-4 py-1.5 text-xs font-semibold text-[#B8536B] mb-3"
             >
               <Smartphone className="h-3.5 w-3.5" />
               Mobile App
             </motion.span>
 
-            <h2 className="text-3xl font-extrabold text-[#2C2C2C] tracking-tight sm:text-5xl">
+            <h2 className="text-3xl font-extrabold text-[#2B1E20] tracking-tight sm:text-5xl">
               Coming Soon on{" "}
               <span className="text-gradient-rose">iOS & Android</span>
             </h2>
 
-            <p className="mt-4 text-lg text-[#2C2C2C]/60 leading-relaxed">
+            <p className="mt-4 text-lg text-[#2B1E20]/60 leading-relaxed">
               Take ParlourGhar on the go! Our mobile app will let you book
               appointments, track your favorites, and get exclusive push
               notifications for deals — all from your phone.
@@ -40,7 +40,7 @@ export function MobileAppSection() {
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-3 rounded-2xl bg-[#2C2C2C] px-6 py-3.5 text-white transition-all hover:bg-[#2C2C2C]/90 shadow-lg"
+                className="inline-flex items-center gap-3 rounded-2xl bg-[#2B1E20] px-6 py-3.5 text-white transition-all hover:bg-[#2B1E20]/90 shadow-lg"
               >
                 <Apple className="h-6 w-6" />
                 <div className="text-left">
@@ -52,7 +52,7 @@ export function MobileAppSection() {
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-3 rounded-2xl bg-[#2C2C2C] px-6 py-3.5 text-white transition-all hover:bg-[#2C2C2C]/90 shadow-lg"
+                className="inline-flex items-center gap-3 rounded-2xl bg-[#2B1E20] px-6 py-3.5 text-white transition-all hover:bg-[#2B1E20]/90 shadow-lg"
               >
                 <Download className="h-6 w-6" />
                 <div className="text-left">
@@ -62,12 +62,12 @@ export function MobileAppSection() {
               </motion.button>
             </div>
 
-            <div className="mt-8 flex items-center gap-6 text-sm text-[#2C2C2C]/50">
+            <div className="mt-8 flex items-center gap-6 text-sm text-[#2B1E20]/50">
               <div className="flex -space-x-2">
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-8 w-8 rounded-full border-2 border-white bg-gradient-to-br from-[#F4E1D2] to-[#E88292]"
+                    className="h-8 w-8 rounded-full border-2 border-white bg-gradient-to-br from-[#F6D6DB] to-[#E8A5AE]"
                   />
                 ))}
               </div>
@@ -83,11 +83,11 @@ export function MobileAppSection() {
               className="relative"
             >
               {/* Phone frame */}
-              <div className="relative h-[500px] w-[250px] rounded-[3rem] bg-[#2C2C2C] p-3 shadow-2xl shadow-[#2C2C2C]/20">
+              <div className="relative h-[500px] w-[250px] rounded-[3rem] bg-[#2B1E20] p-3 shadow-2xl shadow-[#2B1E20]/20">
                 {/* Screen */}
-                <div className="h-full w-full overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-[#B76E79] via-[#A05A65] to-[#2C2C2C] p-4">
+                <div className="h-full w-full overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-[#B8536B] via-[#A05A65] to-[#2B1E20] p-4">
                   {/* Notch */}
-                  <div className="mx-auto mb-4 h-5 w-20 rounded-full bg-[#2C2C2C]" />
+                  <div className="mx-auto mb-4 h-5 w-20 rounded-full bg-[#2B1E20]" />
 
                   {/* App content preview */}
                   <div className="space-y-3">
@@ -126,9 +126,9 @@ export function MobileAppSection() {
                 initial={{ opacity: 0, scale: 0 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
-                className="absolute -bottom-4 -right-6 rounded-2xl bg-white px-4 py-2 shadow-lg border border-[#F4E1D2]/30"
+                className="absolute -bottom-4 -right-6 rounded-2xl bg-white px-4 py-2 shadow-lg border border-[#F6D6DB]/30"
               >
-                <p className="text-xs font-bold text-[#B76E79]">Coming Soon</p>
+                <p className="text-xs font-bold text-[#B8536B]">Coming Soon</p>
               </motion.div>
             </motion.div>
           </StaggerReveal>

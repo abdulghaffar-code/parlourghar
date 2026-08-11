@@ -165,7 +165,7 @@ function WriteReviewForm({ completedSalons }: { completedSalons: { id: string; n
                   className={cn(
                     "h-7 w-7 transition-colors",
                     star <= (hovered || rating)
-                      ? "fill-[#E88292] text-[#E88292]"
+                      ? "fill-[#E8A5AE] text-[#E8A5AE]"
                       : "text-gray-300"
                   )}
                 />
@@ -197,7 +197,7 @@ function WriteReviewForm({ completedSalons }: { completedSalons: { id: string; n
         <button
           type="submit"
           disabled={!canSubmit}
-          className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B76E79] hover:shadow-lg hover:shadow-[#B76E79]/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-6 py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B8536B] hover:shadow-lg hover:shadow-[#B8536B]/20 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submit.isPending ? (
             <>
@@ -278,7 +278,7 @@ export default function ReviewsPage() {
   const list = myReviews ?? [];
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8">
+    <div className="min-h-screen bg-[#FBF4F1] py-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import {
   BadgeCheck, Smartphone, LogOut, Info, ChevronDown, LocateFixed,
-  Bell, Globe, Moon, RefreshCw,
+  Bell, Globe, Moon, RefreshCw, Camera, Loader2,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useLogout } from "@/hooks/useAuth";
@@ -14,6 +15,7 @@ import { useToastStore } from "@/store/toastStore";
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { getInitials } from "@/lib/utils";
 import { reverseGeocode } from "@/lib/geocode";
+import { authApi, uploadsApi } from "@/lib/api-client";
 
 const PREFERENCES = [
   { icon: Bell, title: "App Notifications", sub: "Always On" },
@@ -47,6 +49,51 @@ export default function ProfilePage() {
   // Location input mode: pick from list, type a custom address, or auto-detect
   const [locMode, setLocMode] = useState<"select" | "custom">("select");
   const [locating, setLocating] = useState(false);
+
+  // Avatar upload
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const saveMutation = useMutation({
+    mutationFn: (body: Record<string, unknown>) => authApi.updateProfile(body).then((r) => r.data),
+    onSuccess: (data) => {
+      updateUser({ name: data.name, phone: data.phone, area: data.area, avatarUrl: data.avatarUrl });
+      pushToast({ variant: "success", title: "Profile updated", description: "Your changes have been saved." });
+    },
+    onError: (err: any) => {
+      pushToast({
+        variant: "error",
+        title: "Update failed",
+        description: err?.response?.data?.message ?? "Please try again.",
+      });
+    },
+  });
+
+  async function handleAvatarChange(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      pushToast({ variant: "error", title: "Invalid file", description: "Please choose an image file." });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      pushToast({ variant: "error", title: "File too large", description: "Please choose an image under 5MB." });
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const { data: uploaded } = await uploadsApi.uploadFile(file);
+      const { data } = await authApi.updateProfile({ avatarUrl: uploaded.url });
+      updateUser({ avatarUrl: data.avatarUrl });
+      pushToast({ variant: "success", title: "Profile photo updated" });
+    } catch {
+      pushToast({ variant: "error", title: "Upload failed", description: "Please try again." });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
 
   function detectCurrentLocation() {
     if (!navigator.geolocation) {
@@ -93,25 +140,48 @@ export default function ProfilePage() {
     form.area !== initial.area;
 
   function handleSave() {
-    updateUser({ name: form.fullName.trim(), phone: form.phone, area: form.area });
-    pushToast({ variant: "success", title: "Profile updated", description: "Your changes have been saved." });
+    saveMutation.mutate({ name: form.fullName.trim(), phone: form.phone || undefined, area: form.area || undefined });
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8">
+    <div className="min-h-screen bg-[#FBF4F1] py-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
           {/* ── Left card ── */}
           <aside className="flex flex-col">
             <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
-              <div className="relative mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ring-4 ring-brand-purple-100">
-                {user.avatarUrl ? (
-                  <Image src={user.avatarUrl} alt={user.name} fill sizes="112px" className="object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-brand-purple-100 text-2xl font-bold text-brand-purple-700">
-                    {getInitials(user.name)}
-                  </div>
-                )}
+              <div className="relative mx-auto h-28 w-28">
+                <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full ring-4 ring-brand-purple-100">
+                  {user.avatarUrl ? (
+                    <Image src={user.avatarUrl} alt={user.name} fill sizes="112px" className="object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-brand-purple-100 text-2xl font-bold text-brand-purple-700">
+                      {getInitials(user.name) || <Camera className="h-8 w-8 text-brand-purple-400" />}
+                    </div>
+                  )}
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                      <Loader2 className="h-6 w-6 animate-spin text-white" />
+                    </div>
+                  )}
+                </div>
+
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleAvatarChange(e.target.files)}
+                />
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  aria-label="Change profile photo"
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-brand-purple-700 text-white shadow-md ring-2 ring-white transition-colors hover:bg-brand-purple-800 disabled:opacity-60"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </button>
               </div>
               <h2 className="mt-4 text-xl font-bold text-gray-900">{user.name}</h2>
               <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-purple-700 px-3 py-1 text-xs font-semibold text-white">
@@ -262,7 +332,7 @@ export default function ProfilePage() {
                         <option value="">
                           {form.area && !KARACHI_AREAS.includes(form.area) ? form.area : "Select your area"}
                         </option>
-                        <option value="__custom__">✏️ Enter a custom location…</option>
+                        <option value="__custom__">Enter a custom location…</option>
                         {KARACHI_AREAS.map((a) => (
                           <option key={a} value={a}>{a}, Karachi</option>
                         ))}
@@ -290,16 +360,17 @@ export default function ProfilePage() {
             <div className="mt-8 flex items-center justify-end gap-3">
               <button
                 onClick={() => setForm(initial)}
-                disabled={!dirty}
+                disabled={!dirty || saveMutation.isPending}
                 className="rounded-xl border border-brand-purple-500 px-6 py-2.5 text-sm font-semibold text-brand-purple-700 hover:bg-brand-purple-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Discard Changes
               </button>
               <button
                 onClick={handleSave}
-                disabled={!dirty}
-                className="rounded-xl bg-brand-purple-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!dirty || saveMutation.isPending}
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-purple-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-purple-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
+                {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 Save Changes
               </button>
             </div>
@@ -318,7 +389,7 @@ export default function ProfilePage() {
           background: white;
         }
         .input:focus {
-          border-color: #B76E79;
+          border-color: #B8536B;
           box-shadow: 0 0 0 2px rgba(183, 110, 121, 0.15);
         }
       `}</style>

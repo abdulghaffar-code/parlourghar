@@ -46,7 +46,7 @@ function Field({ icon: Icon, label, value }: { icon: any; label: string; value: 
 
 function SectionCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+    <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
       <h4 className="text-sm font-bold text-gray-900">{title}</h4>
       {subtitle && <p className="mt-0.5 text-xs text-gray-400">{subtitle}</p>}
       <div className="mt-4">{children}</div>
@@ -71,27 +71,33 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
   return (
     <div className="space-y-5">
       {/* ── Hero ── */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-        <div className="relative h-36 w-full bg-gradient-to-r from-brand-purple-700 via-brand-purple-600 to-brand-magenta-500">
-          {salon.coverBannerUrl && (
+      <div className="relative overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+        <div className="relative h-40 w-full bg-gradient-to-br from-brand-purple-600 via-brand-purple-500 to-brand-magenta-500">
+          {salon.coverBannerUrl ? (
             <Image src={salon.coverBannerUrl} alt="" fill sizes="(max-width: 1024px) 100vw, 900px" className="object-cover" />
+          ) : (
+            <Store className="absolute -right-4 -bottom-6 h-32 w-32 text-white/10" strokeWidth={1} />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
           <div className="absolute right-4 top-4">
             <StatusBadge status={salon.onboardingStatus as any} />
           </div>
         </div>
         <div className="px-5 pb-5">
-          <div className="-mt-10 flex items-end gap-4">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl font-extrabold text-brand-purple-700 shadow-md ring-4 ring-white">
-              {getInitials(salon.name)}
-            </div>
-            <div className="min-w-0 pb-1">
-              <h2 className="truncate text-xl font-extrabold text-gray-900">{salon.name}</h2>
-              <p className="flex items-center gap-1 text-xs text-gray-400">
-                <MapPin className="h-3 w-3" /> {salon.area} · {salon.address || "No address"}
-              </p>
-            </div>
+          {/* Only the avatar floats over the image seam — it carries its own
+              opaque gradient + white ring so it stays legible regardless of
+              what the banner looks like. The name sits in its own row below
+              with real clearance, so a two-line name+address block (taller
+              than the avatar's overlap) can never get pulled up into the
+              image the way it did when both shared one `items-end` row. */}
+          <div className="-mt-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-2xl font-extrabold text-white shadow-lg ring-4 ring-white">
+            {getInitials(salon.name)}
+          </div>
+          <div className="mt-3 min-w-0">
+            <h2 className="truncate text-xl font-extrabold text-gray-900">{salon.name}</h2>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-400">
+              <MapPin className="h-3 w-3 shrink-0" /> {salon.area} · {salon.address || "No address"}
+            </p>
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
             <CalendarDays className="h-3.5 w-3.5" /> Applied {formatDate(salon.createdAt)} · ID {salon.id.slice(-8).toUpperCase()}
@@ -174,7 +180,7 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
 
       {/* ── Resolution / Actions ── */}
       {isResolved ? (
-        <div className={`flex items-center gap-3 rounded-2xl border p-5 ${isApproved ? "border-emerald-100 bg-emerald-50/70" : "border-red-100 bg-red-50/70"}`}>
+        <div className={`flex items-center gap-3 rounded-3xl border p-5 ${isApproved ? "border-emerald-100 bg-emerald-50/70" : "border-red-100 bg-red-50/70"}`}>
           {isApproved ? (
             <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
           ) : (
@@ -192,7 +198,7 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
           {rejecting ? (
             <div className="space-y-3">
               <p className="text-sm font-bold text-red-700">Reject application</p>

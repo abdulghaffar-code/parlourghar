@@ -115,9 +115,9 @@ function StepIndicator({ current }: { current: 1 | 2 | 3 }) {
               className={cn(
                 "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
                 n < current
-                  ? "bg-white text-[#B76E79]"
+                  ? "bg-white text-[#B8536B]"
                   : n === current
-                    ? "bg-white text-[#B76E79] ring-4 ring-white/30"
+                    ? "bg-white text-[#B8536B] ring-4 ring-white/30"
                     : "bg-white/15 text-white/60"
               )}
             >
@@ -292,15 +292,15 @@ export function BookingWizard({
             /* ── Success ── */
             <div className="flex flex-col items-center justify-center px-8 py-20 text-center">
               <Dialog.Title className="sr-only">Booking request sent</Dialog.Title>
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#B76E79]/10 to-[#E88292]/10">
-                <CheckCircle2 className="h-11 w-11 fill-[#B76E79] text-white" />
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#B8536B]/10 to-[#E8A5AE]/10">
+                <CheckCircle2 className="h-11 w-11 fill-[#B8536B] text-white" />
               </div>
               <h2 className="mt-6 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
                 Booking Request Sent!
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-gray-600">
                 Your booking request has been submitted to{" "}
-                <span className="font-semibold text-[#B76E79]">{salon.name}</span>. You&apos;ll
+                <span className="font-semibold text-[#B8536B]">{salon.name}</span>. You&apos;ll
                 be notified as soon as they confirm your appointment.
               </p>
               <div className="mt-8 flex gap-3">
@@ -315,7 +315,7 @@ export function BookingWizard({
                     handleClose();
                     router.push("/appointments");
                   }}
-                  className="rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79]"
+                  className="rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 transition-all hover:from-[#A05A65] hover:to-[#B8536B]"
                 >
                   View My Bookings
                 </button>
@@ -326,7 +326,7 @@ export function BookingWizard({
               {/* ── Header — salon context + step indicator, on a rose-gold
                    panel so the flow reads as a dedicated luxury experience
                    rather than a generic form ── */}
-              <div className="relative shrink-0 bg-gradient-to-br from-[#B76E79] to-[#A05A65] px-6 pb-6 pt-6 sm:px-8">
+              <div className="relative shrink-0 bg-gradient-to-br from-[#B8536B] to-[#A05A65] px-6 pb-6 pt-6 sm:px-8">
                 <Dialog.Close
                   className="absolute right-4 top-4 rounded-full p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                   aria-label="Close"
@@ -380,18 +380,18 @@ export function BookingWizard({
                           Select Services
                         </label>
                         {draft.serviceIds.length > 0 && (
-                          <span className="text-xs font-medium text-[#B76E79]">
+                          <span className="text-xs font-medium text-[#B8536B]">
                             {draft.serviceIds.length} selected
                           </span>
                         )}
                       </div>
 
                       {servicesLoading ? (
-                        <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-[#FDF2F4] ring-1 ring-[#B76E79]/10">
+                        <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-[#FBF1F3] ring-1 ring-[#B8536B]/10">
                           <LoadingSpinner size="sm" label="Loading services…" />
                         </div>
                       ) : services.length === 0 ? (
-                        <div className="mt-2 rounded-xl bg-[#FDF2F4] px-4 py-3.5 text-sm text-gray-500 ring-1 ring-[#B76E79]/10">
+                        <div className="mt-2 rounded-xl bg-[#FBF1F3] px-4 py-3.5 text-sm text-gray-500 ring-1 ring-[#B8536B]/10">
                           No services available for this parlour yet.
                         </div>
                       ) : (
@@ -410,8 +410,8 @@ export function BookingWizard({
                                   className={cn(
                                     "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
                                     cat === activeCategory
-                                      ? "border-[#B76E79] bg-[#B76E79] text-white"
-                                      : "border-gray-200 text-gray-600 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]"
+                                      ? "border-[#B8536B] bg-[#B8536B] text-white"
+                                      : "border-gray-200 text-gray-600 hover:border-[#B8536B]/40 hover:bg-[#FBF1F3]"
                                   )}
                                 >
                                   {cat}
@@ -431,15 +431,15 @@ export function BookingWizard({
                                 className={cn(
                                   "flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all",
                                   selected
-                                    ? "border-[#B76E79] bg-[#FDF2F4] ring-1 ring-[#B76E79]"
-                                    : "border-gray-200 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]/40"
+                                    ? "border-[#B8536B] bg-[#FBF1F3] ring-1 ring-[#B8536B]"
+                                    : "border-gray-200 hover:border-[#B8536B]/40 hover:bg-[#FBF1F3]/40"
                                 )}
                               >
                                 <div className="flex min-w-0 items-center gap-3">
                                   <div
                                     className={cn(
                                       "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
-                                      selected ? "border-[#B76E79] bg-[#B76E79]" : "border-gray-300"
+                                      selected ? "border-[#B8536B] bg-[#B8536B]" : "border-gray-300"
                                     )}
                                   >
                                     {selected && <Check className="h-3.5 w-3.5 text-white" />}
@@ -452,7 +452,7 @@ export function BookingWizard({
                                     </p>
                                   </div>
                                 </div>
-                                <span className="shrink-0 text-sm font-bold text-[#B76E79]">
+                                <span className="shrink-0 text-sm font-bold text-[#B8536B]">
                                   {formatPrice(s.price)}
                                 </span>
                               </button>
@@ -478,7 +478,7 @@ export function BookingWizard({
                         aria-label="Bridal makeover"
                         className={cn(
                           "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-                          draft.isBridal ? "bg-[#B76E79]" : "bg-gray-300"
+                          draft.isBridal ? "bg-[#B8536B]" : "bg-gray-300"
                         )}
                       >
                         <span
@@ -498,7 +498,7 @@ export function BookingWizard({
                       <select
                         value={draft.eventType}
                         onChange={(e) => setDraft((d) => ({ ...d, eventType: e.target.value }))}
-                        className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B76E79] focus:ring-2 focus:ring-[#B76E79]/20"
+                        className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
                       >
                         {EVENT_TYPES.map((t) => (
                           <option key={t} value={t}>{t}</option>
@@ -507,8 +507,8 @@ export function BookingWizard({
                     </div>
 
                     {/* Info */}
-                    <div className="flex gap-3 rounded-xl bg-[#FDF2F4] px-4 py-3.5">
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B76E79]" />
+                    <div className="flex gap-3 rounded-xl bg-[#FBF1F3] px-4 py-3.5">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B8536B]" />
                       <p className="text-xs leading-relaxed text-gray-600">
                         Premium bridal packages include a complimentary consultation and
                         personalized grooming kit. Selecting a wedding event unlocks exclusive
@@ -523,7 +523,7 @@ export function BookingWizard({
                   <div className="space-y-6">
                     <div>
                       <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-                        <Calendar className="h-4 w-4 text-[#B76E79]" />
+                        <Calendar className="h-4 w-4 text-[#B8536B]" />
                         Select Date
                       </label>
                       <div className="mt-2">
@@ -542,7 +542,7 @@ export function BookingWizard({
 
                     <div>
                       <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-                        <Clock className="h-4 w-4 text-[#B76E79]" />
+                        <Clock className="h-4 w-4 text-[#B8536B]" />
                         Available Slots
                       </label>
                       <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -561,8 +561,8 @@ export function BookingWizard({
                                 disabled
                                   ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
                                   : active
-                                    ? "border-[#B76E79] bg-gradient-to-br from-[#B76E79] to-[#E88292] text-white shadow-md shadow-[#B76E79]/20"
-                                    : "border-gray-200 bg-white text-gray-700 hover:border-[#B76E79]/40 hover:bg-[#FDF2F4]"
+                                    ? "border-[#B8536B] bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white shadow-md shadow-[#B8536B]/20"
+                                    : "border-gray-200 bg-white text-gray-700 hover:border-[#B8536B]/40 hover:bg-[#FBF1F3]"
                               )}
                             >
                               {slot}
@@ -571,7 +571,7 @@ export function BookingWizard({
                         })}
                       </div>
                       {draft.date && TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
-                        <p className="mt-3 text-xs font-medium text-[#B76E79]">
+                        <p className="mt-3 text-xs font-medium text-[#B8536B]">
                           No more slots left for today — please pick another date.
                         </p>
                       ) : (
@@ -591,11 +591,11 @@ export function BookingWizard({
                     {people.map((person, i) => (
                       <div
                         key={person.id}
-                        className="rounded-2xl border border-gray-200 p-5 transition-colors hover:border-[#B76E79]/30"
+                        className="rounded-2xl border border-gray-200 p-5 transition-colors hover:border-[#B8536B]/30"
                       >
                         <div className="flex items-start justify-between">
                           <p className="flex items-center gap-2 font-bold text-gray-900">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FDF2F4] text-[#B76E79]">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FBF1F3] text-[#B8536B]">
                               <User className="h-3.5 w-3.5" />
                             </span>
                             Person {i + 1}
@@ -607,7 +607,7 @@ export function BookingWizard({
                                 setEditingIndex(i);
                                 setStep(1);
                               }}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#B76E79] hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#B8536B] hover:underline"
                             >
                               <Pencil className="h-3 w-3" />
                               Edit Details
@@ -654,7 +654,7 @@ export function BookingWizard({
                               Appointment
                             </p>
                             <p className="flex items-center gap-1.5 text-sm text-gray-800">
-                              <Calendar className="h-3.5 w-3.5 text-[#B76E79]" />
+                              <Calendar className="h-3.5 w-3.5 text-[#B8536B]" />
                               {formatAppointment(person.date, person.slot)}
                             </p>
                           </div>
@@ -662,7 +662,7 @@ export function BookingWizard({
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                               Subtotal
                             </p>
-                            <p className="text-sm font-semibold text-[#B76E79]">
+                            <p className="text-sm font-semibold text-[#B8536B]">
                               {formatPrice(priceOf(person))}
                             </p>
                           </div>
@@ -683,7 +683,7 @@ export function BookingWizard({
                         setEditingIndex(null);
                         setStep(1);
                       }}
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#B76E79]/40 px-5 py-2.5 text-sm font-semibold text-[#B76E79] transition-colors hover:bg-[#FDF2F4]"
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#B8536B]/40 px-5 py-2.5 text-sm font-semibold text-[#B8536B] transition-colors hover:bg-[#FBF1F3]"
                     >
                       <UserPlus className="h-4 w-4" />
                       Add Another Person
@@ -709,14 +709,14 @@ export function BookingWizard({
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <button
                         onClick={() => setStep(2)}
-                        className="w-full rounded-xl border border-[#B76E79]/40 bg-white px-5 py-2.5 text-sm font-semibold text-[#B76E79] transition-colors hover:bg-[#FDF2F4] sm:w-auto"
+                        className="w-full rounded-xl border border-[#B8536B]/40 bg-white px-5 py-2.5 text-sm font-semibold text-[#B8536B] transition-colors hover:bg-[#FBF1F3] sm:w-auto"
                       >
                         Back to Schedule
                       </button>
                       <button
                         onClick={handleSubmit}
                         disabled={submit.isPending || people.length === 0}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B76E79] to-[#E88292] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         {submit.isPending ? "Submitting…" : "Submit Booking"}
                         <Send className="h-4 w-4" />
@@ -735,7 +735,7 @@ export function BookingWizard({
                     <button
                       onClick={() => (step === 1 ? setStep(2) : commitDraft())}
                       disabled={step === 1 ? !canContinueStep1 || servicesLoading : !canContinueStep2}
-                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B76E79] to-[#E88292] px-7 py-3 text-sm font-semibold text-white shadow-md shadow-[#B76E79]/20 transition-all hover:from-[#A05A65] hover:to-[#B76E79] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-7 py-3 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Next Step
                       <ArrowRight className="h-4 w-4" />

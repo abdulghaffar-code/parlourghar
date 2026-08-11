@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Images, Info, ArrowLeft, ArrowRight, Sparkles, UserRound } from "lucide-react";
+import { Images, Info, ArrowLeft, ArrowRight, Sparkles, UserRound, FileText } from "lucide-react";
 import { portfolioSchema, type PortfolioForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep2 } from "@/hooks/useOnboardingWizard";
 import { useOnboardingStore } from "@/store/onboardingStore";
@@ -17,33 +17,50 @@ import { useRouter } from "next/navigation";
 
 interface PortfolioSlot { imageUrl: string; category: string }
 
+const ABOUT_MAX = 600;
+
+/** Always returns a dense 6-length array of well-formed slots. Filling slots
+ * out of order (e.g. slot #4 before #1) via `next[idx] = …` on a shorter
+ * array otherwise leaves real `undefined` holes once spread (`[...prev]`)
+ * materializes them — which then crashes any `slots.filter(s => s.imageUrl)`. */
+function padSlots(images: PortfolioSlot[]): PortfolioSlot[] {
+  return Array.from({ length: 6 }, (_, i) => images[i] ?? { imageUrl: "", category: "Hair Art" });
+}
+
 export default function PortfolioPage() {
   const router = useRouter();
   const step2 = useOnboardingStep2();
   const hydrated = useHydration();
   const pushToast = useToastStore((s) => s.push);
   const { portfolioImages, setPortfolioImages, brandAssets, setBrandAssets } = useOnboardingStore();
-  const [slots, setSlots] = useState<PortfolioSlot[]>(portfolioImages.slice(0, 6));
+  const [slots, setSlots] = useState<PortfolioSlot[]>(() => padSlots(portfolioImages.slice(0, 6)));
 
   const { register, handleSubmit, setValue, watch, reset, formState: { errors, isDirty } } = useForm<PortfolioForm>({
     resolver: zodResolver(portfolioSchema),
-    defaultValues: { portfolioImages: slots, coverBannerUrl: brandAssets.coverBannerUrl, logoUrl: brandAssets.logoUrl },
+    defaultValues: {
+      portfolioImages: slots,
+      coverBannerUrl: brandAssets.coverBannerUrl,
+      logoUrl: brandAssets.logoUrl,
+      about: brandAssets.about,
+    },
   });
 
   const coverBannerUrl = watch("coverBannerUrl") ?? "";
   const logoUrl = watch("logoUrl") ?? "";
+  const about = watch("about") ?? "";
 
   // Restore the saved draft once the persisted store rehydrates — and again
   // when the DB sync (OnboardingShell) fills data on a fresh browser. Never
   // clobber what the user has already changed.
   useEffect(() => {
     if (!hydrated || isDirty) return;
-    if (portfolioImages.length || brandAssets.coverBannerUrl || brandAssets.logoUrl || brandAssets.videoTourUrl) {
-      setSlots(portfolioImages.slice(0, 6));
+    if (portfolioImages.length || brandAssets.coverBannerUrl || brandAssets.logoUrl || brandAssets.videoTourUrl || brandAssets.about) {
+      setSlots(padSlots(portfolioImages.slice(0, 6)));
       reset({
         portfolioImages: portfolioImages.slice(0, 6),
         coverBannerUrl: brandAssets.coverBannerUrl,
         logoUrl: brandAssets.logoUrl,
+        about: brandAssets.about,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -58,6 +75,7 @@ export default function PortfolioPage() {
         coverBannerUrl: watch("coverBannerUrl") ?? "",
         logoUrl: watch("logoUrl") ?? "",
         videoTourUrl: "",
+        about: watch("about") ?? "",
       });
       pushToast({
         variant: "success",
@@ -69,23 +87,54 @@ export default function PortfolioPage() {
     return () => window.removeEventListener("pg:save-progress", handleSaveProgress);
   }, [slots, setPortfolioImages, setBrandAssets, watch, pushToast]);
 
-  function updateSlot(idx: number, patch: Partial<PortfolioSlot>) {
-    setSlots((prev) => {
-      const next = [...prev];
-      const current = next[idx] ?? { imageUrl: "", category: "Hair Art" };
-      next[idx] = { ...current, ...patch };
-      setPortfolioImages(next);
-      return next;
+  // Auto-save the text/banner/logo fields, debounced 900ms after typing
+  // stops — image slots already persist immediately on every upload via
+  // updateSlot/removeSlot below, but "About", banner, and logo previously
+  // only made it into the (localStorage-backed) store on an explicit "Save
+  // Progress" click, so unsaved edits there were lost if the tab just closed.
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    const subscription = watch((values) => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+      autoSaveTimer.current = setTimeout(() => {
+        setBrandAssets({
+          coverBannerUrl: values.coverBannerUrl ?? "",
+          logoUrl: values.logoUrl ?? "",
+          about: values.about ?? "",
+        });
+      }, 900);
     });
+    return () => {
+      subscription.unsubscribe();
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    };
+  }, [hydrated, watch, setBrandAssets]);
+
+  // Note: setPortfolioImages (a different store's setter) is called as a
+  // sibling statement here, never from inside a setSlots() updater — calling
+  // it from within React's state-update computation triggers "Cannot update
+  // a component while rendering a different component" since it synchronously
+  // notifies this component's own useOnboardingStore() subscription.
+  function updateSlot(idx: number, patch: Partial<PortfolioSlot>) {
+    const current = slots[idx] ?? { imageUrl: "", category: "Hair Art" };
+    const next = [...slots];
+    next[idx] = { ...current, ...patch };
+    setSlots(next);
+    setPortfolioImages(next);
+    // Also route through react-hook-form so `isDirty` actually flips true —
+    // otherwise the restore-draft effect below (guarded on `isDirty`) never
+    // sees this page as touched and keeps resetting freshly uploaded images
+    // (and the banner/logo alongside them) back to the stale store snapshot.
+    setValue("portfolioImages", next, { shouldDirty: true });
   }
 
   function removeSlot(idx: number) {
-    setSlots((prev) => {
-      const next = [...prev];
-      next[idx] = { imageUrl: "", category: "Hair Art" };
-      setPortfolioImages(next);
-      return next;
-    });
+    const next = [...slots];
+    next[idx] = { imageUrl: "", category: "Hair Art" };
+    setSlots(next);
+    setPortfolioImages(next);
+    setValue("portfolioImages", next, { shouldDirty: true });
   }
 
   function onSubmit(data: PortfolioForm) {
@@ -108,9 +157,35 @@ export default function PortfolioPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        {/* About Your Salon — full width, own row. Optional; left blank, the
+            "About the Salon" section simply won't appear on the public page. */}
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm lg:col-span-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
+                <FileText className="h-[18px] w-[18px]" />
+              </span>
+              <h2 className="font-bold text-gray-900">About Your Salon</h2>
+            </div>
+            <span className="text-xs text-gray-400">{about.length} / {ABOUT_MAX}</span>
+          </div>
+          <textarea
+            {...register("about")}
+            maxLength={ABOUT_MAX}
+            rows={4}
+            placeholder="Tell clients what makes your salon special — your specialties, experience, and what to expect…"
+            className="w-full resize-none rounded-xl border border-input bg-white px-4 py-3 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+          />
+          {errors.about && <p className="mt-1 text-xs text-red-500">{errors.about.message}</p>}
+          <p className="mt-2 text-xs text-gray-400">
+            Optional — shown as &quot;About the Salon&quot; on your public profile. Leave it
+            blank and that section won&apos;t appear at all.
+          </p>
+        </div>
+
         {/* Left — brand assets */}
         <div className="space-y-5 lg:col-span-2">
-          <div className="rounded-2xl border bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
                 <Images className="h-[18px] w-[18px]" />
@@ -124,8 +199,8 @@ export default function PortfolioPage() {
               helperText="Recommended 1920×1080px · Max 5MB"
               aspect="banner"
               value={coverBannerUrl}
-              onChange={(url) => setValue("coverBannerUrl", url, { shouldValidate: true })}
-              onRemove={() => setValue("coverBannerUrl", "", { shouldValidate: true })}
+              onChange={(url) => setValue("coverBannerUrl", url, { shouldValidate: true, shouldDirty: true })}
+              onRemove={() => setValue("coverBannerUrl", "", { shouldValidate: true, shouldDirty: true })}
             />
 
             <p className="mb-2 mt-5 text-sm font-medium text-gray-700">Logo</p>
@@ -135,8 +210,8 @@ export default function PortfolioPage() {
                 aspect="circle"
                 className="h-20 w-20 shrink-0"
                 value={logoUrl}
-                onChange={(url) => setValue("logoUrl", url, { shouldValidate: true })}
-                onRemove={() => setValue("logoUrl", "", { shouldValidate: true })}
+                onChange={(url) => setValue("logoUrl", url, { shouldValidate: true, shouldDirty: true })}
+                onRemove={() => setValue("logoUrl", "", { shouldValidate: true, shouldDirty: true })}
               />
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-700">
@@ -150,7 +225,7 @@ export default function PortfolioPage() {
         </div>
 
         {/* Right — portfolio grid */}
-        <div className="rounded-2xl border bg-white p-6 shadow-sm lg:col-span-3">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">

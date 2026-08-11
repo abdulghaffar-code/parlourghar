@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,6 +12,7 @@ import { useHydration } from "@/hooks/useHydration";
 import { useToastStore } from "@/store/toastStore";
 import { authApi } from "@/lib/api-client";
 import { LocationPicker, type LocationValue } from "@/components/shared/LocationPicker";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,7 +34,7 @@ function SectionHeading({ icon: Icon, title, subtitle }: { icon: typeof Building
 
 export default function BasicInfoPage() {
   const router = useRouter();
-  const { basicInfo, setBasicInfo } = useOnboardingStore();
+  const { basicInfo, setBasicInfo, salonId } = useOnboardingStore();
   const step1 = useOnboardingStep1();
   const hydrated = useHydration();
   const { isAuthenticated, setAuth } = useAuthStore();
@@ -80,6 +81,33 @@ export default function BasicInfoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, isDirty, basicInfo]);
 
+  // Brand-new owners land back here after the OTP round-trip (see onSubmit
+  // below — account creation stops *short* of actually saving Step 1, so the
+  // salon record doesn't exist yet at that point). Rather than making them
+  // re-fill and resubmit a form they already completed, finish that save
+  // automatically the moment they're back and authenticated — step1's own
+  // onSuccess then carries them straight on to Portfolio & Media Gallery.
+  // Guarded on `!salonId`: a returning owner editing an *already-saved*
+  // Step 1 always has a salonId, so this never fires for them.
+  const hadUnsavedDraft = Boolean(
+    basicInfo.name || basicInfo.ownerName || basicInfo.area || basicInfo.contactEmail
+  );
+  const autoCompletingStep1 = hydrated && isAuthenticated && !salonId && hadUnsavedDraft;
+
+  useEffect(() => {
+    if (!autoCompletingStep1 || step1.isPending || step1.isError) return;
+    step1.mutate(basicInfo, {
+      onError: (err: any) => {
+        pushToast({
+          variant: "error",
+          title: "Couldn't save your salon details",
+          description: err?.response?.data?.message ?? "Please try again in a moment.",
+        });
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCompletingStep1]);
+
   // "Save Progress" (top bar) → persist the live form into the persisted store.
   useEffect(() => {
     function handleSaveProgress() {
@@ -103,6 +131,35 @@ export default function BasicInfoPage() {
     window.addEventListener("pg:save-progress", handleSaveProgress);
     return () => window.removeEventListener("pg:save-progress", handleSaveProgress);
   }, [watch, setBasicInfo, pushToast]);
+
+  // Auto-save — mirrors "Save Progress" above but fires on its own, debounced
+  // 900ms after the user stops typing, into the persisted (localStorage)
+  // store. Previously a field was only saved on an explicit click; closing
+  // the tab (or losing connectivity) before that click meant real, typed-in
+  // progress was silently gone. No toast here — it should be invisible.
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    const subscription = watch((values) => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+      autoSaveTimer.current = setTimeout(() => {
+        setBasicInfo({
+          name: values.name ?? "",
+          area: values.area ?? "",
+          ownerName: values.ownerName ?? "",
+          address: values.address ?? "",
+          whatsapp: values.whatsapp ?? "",
+          contactEmail: values.contactEmail ?? "",
+          lat: values.lat,
+          lng: values.lng,
+        });
+      }, 900);
+    });
+    return () => {
+      subscription.unsubscribe();
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    };
+  }, [hydrated, watch, setBasicInfo]);
 
   function handleLocationChange(value: LocationValue) {
     setLocation(value);
@@ -139,6 +196,15 @@ export default function BasicInfoPage() {
         // Email verification is required before the account can log in. Persist
         // the wizard form so it survives the OTP round-trip, then redirect.
         if (authData.requiresVerification) {
+          // This browser's onboarding draft (portfolio images, banner, logo,
+          // salonId) lives in localStorage and outlives the session, which is
+          // only sessionStorage. If it was left behind by a *different*
+          // email's earlier, unfinished registration, it must not leak into
+          // this brand-new signup — wipe it before writing the new email in.
+          const draftEmail = useOnboardingStore.getState().basicInfo.contactEmail.trim().toLowerCase();
+          if (draftEmail && draftEmail !== data.contactEmail.trim().toLowerCase()) {
+            useOnboardingStore.getState().reset();
+          }
           setBasicInfo({
             name: data.name,
             area: data.area,
@@ -196,6 +262,19 @@ export default function BasicInfoPage() {
 
   const submitting = creatingAccount || step1.isPending;
 
+  // While the auto-completion above is in flight, skip rendering the form
+  // entirely — the owner already filled it out once; showing it again here
+  // (even briefly) would look like their answers got lost. Falls through to
+  // the real form if the auto-save ends up failing (step1.isError), so they
+  // still have a way to finish manually.
+  if (autoCompletingStep1 && !step1.isError) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <LoadingSpinner size="lg" label="Finishing your signup…" />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-4xl">
       {/* Intro banner */}
@@ -221,7 +300,7 @@ export default function BasicInfoPage() {
         )}
 
         {/* Business Identity */}
-        <div className="rounded-2xl border bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
           <SectionHeading icon={Building2} title="Business Identity" subtitle="How clients will identify your salon" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
@@ -239,7 +318,7 @@ export default function BasicInfoPage() {
         </div>
 
         {/* Location */}
-        <div className="rounded-2xl border bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
           <SectionHeading icon={MapPin} title="Physical Location" subtitle="Where clients will find and visit you" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
@@ -265,7 +344,7 @@ export default function BasicInfoPage() {
         </div>
 
         {/* Contact */}
-        <div className="rounded-2xl border bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
           <SectionHeading icon={Phone} title="Contact Details" subtitle="How ParlourGhar and clients can reach you" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
@@ -275,16 +354,31 @@ export default function BasicInfoPage() {
             </div>
             <div>
               <Label>Primary Contact Email Address</Label>
-              <Input {...register("contactEmail")} type="email" autoComplete="off" placeholder="salon.owner@example.com" className="mt-1.5" />
+              {/* type="text", not "email" — type="email" makes the browser
+                  run its own native format check on submit, which (like the
+                  password `required` above) fires before React and blocks
+                  handleSubmit entirely, so the zod-driven inline error two
+                  lines down never gets a chance to render. inputMode still
+                  gives mobile browsers the @ -optimized keyboard without
+                  opting into native validation. */}
+              <Input {...register("contactEmail")} type="text" inputMode="email" autoComplete="off" placeholder="salon.owner@example.com" className="mt-1.5" />
               <p className="mt-1 text-xs text-gray-400">A real verification code will be emailed to this address.</p>
               {errors.contactEmail && <p className="mt-1 text-xs text-red-500">{errors.contactEmail.message}</p>}
             </div>
           </div>
         </div>
 
-        {/* Account — only for a brand-new, not-yet-registered owner */}
+        {/* Account — only for a brand-new, not-yet-registered owner. These two
+            inputs deliberately carry no `required`/`minLength` — those are
+            native HTML constraints that fire on submit *before* React ever
+            sees the event, short-circuiting react-hook-form's handleSubmit
+            (and therefore every other field's zod validation) behind an
+            unstyled browser tooltip stuck on whichever of these two is
+            empty. onSubmit below already checks password.length < 8 and the
+            confirm-match, surfaced the same way as every other field here —
+            adding native constraints on top just breaks that consistency. */}
         {isAnonymous && (
-          <div className="rounded-2xl border bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
             <SectionHeading icon={KeyRound} title="Create Your Login" subtitle="You'll use this to sign in and manage your salon" />
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
@@ -292,8 +386,6 @@ export default function BasicInfoPage() {
                 <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-input px-3 py-2 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
                   <input
                     type={showPassword ? "text" : "password"}
-                    required
-                    minLength={8}
                     name="new-password"
                     autoComplete="new-password"
                     value={password}
@@ -317,7 +409,6 @@ export default function BasicInfoPage() {
                 <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-input px-3 py-2 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100">
                   <input
                     type={showPassword ? "text" : "password"}
-                    required
                     name="confirm-password"
                     autoComplete="new-password"
                     value={confirmPassword}

@@ -32,3 +32,8 @@ backend/uploads/*
 Thumbs.db
 *.tsbuildinfo
 .vercel
+
+# ── Dev/test scratch — not part of the app ────────────────────────────────────
+.playwright-mcp/
+Stitch-img/
+frontend/public/fresha.com-*.jpeg

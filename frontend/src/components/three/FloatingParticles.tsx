@@ -18,7 +18,7 @@ interface FloatingParticlesProps {
 export function FloatingParticles({
   count = 30, // Reduced from 80 to 30 for better performance
   color1 = "#14B8A6",
-  color2 = "#B76E79",
+  color2 = "#B8536B",
   speed = 0.3,
   className = "",
 }: FloatingParticlesProps) {

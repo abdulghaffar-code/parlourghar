@@ -281,7 +281,7 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
               <option value="">
                 {value.label && !KARACHI_AREAS.includes(value.label) ? value.label : placeholder}
               </option>
-              <option value="__custom__">✏️ Add custom location…</option>
+              <option value="__custom__">Add custom location…</option>
               {KARACHI_AREAS.map((a) => (
                 <option key={a} value={a}>{a}</option>
               ))}

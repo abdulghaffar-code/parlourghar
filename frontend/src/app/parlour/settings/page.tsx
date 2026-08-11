@@ -111,7 +111,7 @@ export default function SettingsPage() {
     <div>
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-purple-700">Portal Settings</h1>
+          <h1 className="font-display text-2xl font-bold text-brand-purple-700">Portal Settings</h1>
           <p className="text-sm text-gray-500">Configure your working schedule and business contact details.</p>
         </div>
         <Button
@@ -127,7 +127,7 @@ export default function SettingsPage() {
 
       <div className="mx-auto max-w-3xl space-y-5">
         {/* Working Hours — per day */}
-        <div className="rounded-2xl border bg-white p-6">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
           <div className="flex items-center gap-2 mb-1">
             <Clock className="h-5 w-5 text-brand-purple-600" />
             <h2 className="font-bold text-gray-900">Working Hours</h2>
@@ -186,7 +186,7 @@ export default function SettingsPage() {
 
         {/* Contact Information — phone and WhatsApp kept as separate
             fields since salons often run them as different numbers. */}
-        <div className="rounded-2xl border bg-white p-6">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
           <div className="flex items-center gap-2 mb-4">
             <Phone className="h-5 w-5 text-brand-purple-600" />
             <h2 className="font-bold text-gray-900">Business Contact</h2>
@@ -220,7 +220,7 @@ export default function SettingsPage() {
         {/* Location — feeds the "Location" map pin on your public salon
             page. Onboarding only asks for this once; edit it here any
             time your address or map pin changes. */}
-        <div className="rounded-2xl border bg-white p-6">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
           <div className="flex items-center gap-2 mb-4">
             <MapPin className="h-5 w-5 text-brand-purple-600" />
             <h2 className="font-bold text-gray-900">Location</h2>

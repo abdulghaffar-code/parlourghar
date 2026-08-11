@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Star, Quote } from "lucide-react";
+import { ShieldCheck, Star, Quote, Check, CornerUpLeft } from "lucide-react";
 import { merchantReviewsApi } from "@/lib/api-client";
 import { cn, getInitials, timeAgo } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ function ReviewCard({ review }: { review: MerchantReview }) {
   });
 
   return (
-    <div className="rounded-2xl border bg-white p-5 transition-shadow hover:shadow-md">
+    <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5 transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple-500/15 to-brand-purple-400/15 text-sm font-bold text-brand-purple-700">
@@ -38,8 +38,9 @@ function ReviewCard({ review }: { review: MerchantReview }) {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-semibold text-gray-900">{review.clientName ?? "Verified Client"}</span>
-              <span className="rounded-full border border-brand-purple-300 px-2 py-0.5 text-[10px] font-semibold text-brand-purple-600">
-                ✓ VERIFIED BOOKING
+              <span className="inline-flex items-center gap-1 rounded-full border border-brand-purple-300 px-2 py-0.5 text-[10px] font-semibold text-brand-purple-600">
+                <Check className="h-3 w-3" />
+                VERIFIED BOOKING
               </span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
@@ -58,7 +59,10 @@ function ReviewCard({ review }: { review: MerchantReview }) {
       {review.merchantReply ? (
         <div className="ml-4 border-l-4 border-brand-purple-200 pl-4 py-2 rounded-r-xl bg-gray-50">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-brand-purple-500">↩ Merchant Reply</span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-brand-purple-500">
+              <CornerUpLeft className="h-3 w-3" />
+              Merchant Reply
+            </span>
             <button onClick={() => { setReply(review.merchantReply ?? ""); setReplying(true); }} className="text-xs text-brand-purple-600 hover:underline">
               Edit Reply
             </button>
@@ -119,13 +123,13 @@ export default function ReviewsPage() {
     <div>
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-purple-700">Client Reviews</h1>
+          <h1 className="font-display text-2xl font-bold text-brand-purple-700">Client Reviews</h1>
           <p className="text-sm text-gray-500">Manage your salon&apos;s reputation and engage with your community.</p>
         </div>
       </div>
 
       {/* Rating overview */}
-      <div className="mb-6 rounded-2xl border bg-white p-6">
+      <div className="mb-6 rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {/* Score */}
           <div className="flex flex-col items-center justify-center">

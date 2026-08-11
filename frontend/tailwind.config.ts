@@ -11,57 +11,74 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Rose Gold (#B76E79) — primary accent
+        // ── Rose Quartz Luxe ──────────────────────────────────────────────
+        // Deeper rose accent (was flat rose-gold #B76E79), warm plum ink,
+        // ivory-pink ground, and a new gold for premium highlights.
         brand: {
+          // Rose accent (#B8536B) — primary buttons, links, icons
           purple: {
-            DEFAULT: "#B76E79",
-            50:  "#FDF2F4",
-            100: "#FCE7EA",
-            200: "#F9D0D6",
-            300: "#F4A9B4",
-            400: "#E88292",
-            500: "#B76E79",
-            600: "#A05A65",
-            700: "#8A4751",
-            800: "#73353E",
-            900: "#5D242C",
+            DEFAULT: "#B8536B",
+            50:  "#FBF1F3",
+            100: "#F6E1E6",
+            200: "#EBC0CB",
+            300: "#DB96A7",
+            400: "#C66F85",
+            500: "#B8536B",
+            600: "#9C425A",
+            700: "#803349",
+            800: "#642638",
+            900: "#481A28",
           },
-          // Warm Beige/Champagne (#F4E1D2) — secondary
+          // Blush (#E8A5AE) — secondary surfaces, soft backgrounds
           magenta: {
-            DEFAULT: "#F4E1D2",
-            50:  "#FEFBF8",
-            100: "#FDF7F1",
-            200: "#FAF0E6",
-            300: "#F4E1D2",
-            400: "#E8C9B2",
-            500: "#E88292",
-            600: "#C08A68",
-            700: "#A87050",
-            800: "#8C6743",
-            900: "#6E4F32",
+            DEFAULT: "#E8A5AE",
+            50:  "#FEF7F7",
+            100: "#FCEBEA",
+            200: "#F6D6DB",
+            300: "#F1B3B6",
+            400: "#E68F98",
+            500: "#D66E7C",
+            600: "#B85566",
+            700: "#954258",
+            800: "#723347",
+            900: "#4F2434",
           },
-          // Dark Charcoal (#2C2C2C)
+          // Warm plum-black ink (was neutral charcoal #2C2C2C)
           dark: {
-            DEFAULT: "#2C2C2C",
-            50:  "#F2F2F2",
-            100: "#E6E6E6",
-            200: "#CCCCCC",
-            300: "#B3B3B3",
-            400: "#808080",
-            500: "#666666",
-            600: "#4D4D4D",
-            700: "#333333",
-            800: "#2C2C2C",
-            900: "#1A1A1A",
+            DEFAULT: "#2B1E20",
+            50:  "#F4F1F1",
+            100: "#E8E2E3",
+            200: "#CFC3C5",
+            300: "#A99699",
+            400: "#7A6265",
+            500: "#5C4548",
+            600: "#473436",
+            700: "#382A2C",
+            800: "#2B1E20",
+            900: "#1D1315",
           },
-          // Cream (#FAF7F2)
+          // Ivory-pink ground (was neutral cream #FAF7F2)
           cream: {
-            DEFAULT: "#FAF7F2",
-            50:  "#FEFDFB",
-            100: "#FCFAF6",
-            200: "#FAF7F2",
-            300: "#F5EFE5",
-            400: "#EDE3D3",
+            DEFAULT: "#FBF4F1",
+            50:  "#FFFDFC",
+            100: "#FEFAF8",
+            200: "#FBF4F1",
+            300: "#F5E8E2",
+            400: "#EDD9CF",
+          },
+          // Gold (#C9A26A) — new: premium highlights, CTA shimmer, badges
+          gold: {
+            DEFAULT: "#C9A26A",
+            50:  "#FBF7EF",
+            100: "#F6EDDA",
+            200: "#ECD9AF",
+            300: "#DFC084",
+            400: "#D2A96A",
+            500: "#C9A26A",
+            600: "#AD8752",
+            700: "#8C6B3F",
+            800: "#6B502F",
+            900: "#4A3720",
           },
         },
         // shadcn/ui semantic tokens
@@ -100,7 +117,8 @@ const config: Config = {
         ring: "hsl(var(--ring))",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -108,13 +126,13 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        'glass': '0 8px 32px 0 rgba(183, 110, 121, 0.08)',
+        'glass': '0 8px 32px 0 rgba(184, 83, 107, 0.08)',
         'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
-        'glow': '0 0 20px rgba(183, 110, 121, 0.3)',
-        'rose-glow': '0 0 30px rgba(183, 110, 121, 0.25)',
-        'warm-glow': '0 0 30px rgba(244, 225, 210, 0.3)',
-        'dark-lg': '0 20px 60px -15px rgba(44, 44, 44, 0.3)',
-        'cream': '0 4px 20px rgba(250, 247, 242, 0.5)',
+        'glow': '0 0 20px rgba(184, 83, 107, 0.3)',
+        'rose-glow': '0 0 30px rgba(184, 83, 107, 0.25)',
+        'warm-glow': '0 0 30px rgba(246, 214, 219, 0.3)',
+        'dark-lg': '0 20px 60px -15px rgba(43, 30, 32, 0.3)',
+        'cream': '0 4px 20px rgba(251, 244, 241, 0.5)',
       },
       keyframes: {
         "accordion-down": {
@@ -184,8 +202,25 @@ const config: Config = {
           "50%": { borderRadius: "30% 60% 70% 40%/50% 60% 30% 60%" },
         },
         "glow-pulse": {
-          "0%, 100%": { boxShadow: "0 0 20px rgba(183, 110, 121, 0.3)" },
-          "50%": { boxShadow: "0 0 40px rgba(183, 110, 121, 0.6)" },
+          "0%, 100%": { boxShadow: "0 0 20px rgba(184, 83, 107, 0.3)" },
+          "50%": { boxShadow: "0 0 40px rgba(184, 83, 107, 0.6)" },
+        },
+        // Hero visual — pure-CSS replacements for what used to be
+        // Framer-Motion-driven infinite loops (see HeroSearch.tsx). Each
+        // animates `transform`/`opacity` only (compositor-only properties,
+        // no layout/paint), and runs off the main thread, so it stays
+        // smooth even while React/Framer Motion is busy elsewhere.
+        "hero-card-float": {
+          "0%, 100%": { transform: "translate3d(0, 0, 0)" },
+          "50%": { transform: "translate3d(0, -10px, 0)" },
+        },
+        "hero-chip-float": {
+          "0%, 100%": { transform: "translate3d(0, 0, 0)" },
+          "50%": { transform: "translate3d(0, -10px, 0)" },
+        },
+        "hero-sparkle-float": {
+          "0%, 100%": { transform: "translate3d(0, 0, 0)", opacity: "0.25" },
+          "50%": { transform: "translate3d(8px, -14px, 0)", opacity: "0.9" },
         },
       },
       animation: {
@@ -205,6 +240,9 @@ const config: Config = {
         "gradient-xy": "gradient-xy 4s ease infinite",
         "morph": "morph 8s ease-in-out infinite",
         "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+        "hero-card-float": "hero-card-float 6s ease-in-out infinite",
+        "hero-chip-float": "hero-chip-float 4s ease-in-out infinite",
+        "hero-sparkle-float": "hero-sparkle-float var(--sparkle-duration, 5s) ease-in-out infinite",
       },
     },
   },

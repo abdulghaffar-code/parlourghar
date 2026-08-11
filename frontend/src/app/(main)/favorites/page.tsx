@@ -31,7 +31,7 @@ export default function FavoritesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-10">
+    <div className="min-h-screen bg-[#FBF4F1] py-10">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">My Favorites</h1>

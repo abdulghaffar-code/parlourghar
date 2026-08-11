@@ -1,204 +1,129 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Frown } from "lucide-react";
 import { SalonCard } from "@/components/salon/SalonCard";
 import type { Salon } from "@/types";
+
+export interface SalonCarouselHandle {
+  prev: () => void;
+  next: () => void;
+}
 
 interface SalonCarouselProps {
   salons: Salon[];
   isLoading?: boolean;
   isError?: boolean;
+  /** Fires whenever the at-start/at-end state changes, so a parent-rendered
+   *  header can disable its prev/next buttons appropriately. */
+  onStateChange?: (state: { canPrev: boolean; canNext: boolean }) => void;
 }
 
-function SlideCard({ salon, index }: { salon: Salon; index: number }) {
-  return (
-    <motion.div
-      data-slide={index === 0 ? "" : undefined}
-      className="min-w-[280px] w-[80vw] max-w-[320px] shrink-0 px-2 select-none md:min-w-[340px] md:w-[360px] md:max-w-none"
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: 0.5,
-        delay: index * 0.06,
-        ease: [0.16, 1, 0.3, 1],
-      }}
-    >
-      <SalonCard salon={salon} variant="grid" />
-    </motion.div>
-  );
+/** Fractional cards-per-view so the next card always peeks in at the edge —
+ *  1.15 on mobile, 2.1 on tablet, 3.15 on desktop — rather than a clean
+ *  integer count that would hide the "there's more to scroll" affordance. */
+function useVisibleCards() {
+  const [visible, setVisible] = useState(3.15);
+  useEffect(() => {
+    const queries: [MediaQueryList, number][] = [
+      [window.matchMedia("(min-width: 1024px)"), 3.15],
+      [window.matchMedia("(min-width: 640px)"), 2.1],
+    ];
+    function update() {
+      const match = queries.find(([mq]) => mq.matches);
+      setVisible(match ? match[1] : 1.15);
+    }
+    update();
+    queries.forEach(([mq]) => mq.addEventListener("change", update));
+    return () => queries.forEach(([mq]) => mq.removeEventListener("change", update));
+  }, []);
+  return visible;
 }
 
-export function SalonCarousel({ salons, isLoading, isError }: SalonCarouselProps) {
+const SalonCarousel = forwardRef<SalonCarouselHandle, SalonCarouselProps>(function SalonCarousel(
+  { salons, onStateChange },
+  ref
+) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [slideWidth, setSlideWidth] = useState(380);
-  const [isHovered, setIsHovered] = useState(false);
-  const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const slidesPerPage = 1;
-  const maxIndex = Math.max(0, salons.length - slidesPerPage);
+  const visibleCards = useVisibleCards();
+  const maxIndex = Math.max(0, salons.length - visibleCards);
+
+  useEffect(() => {
+    setCurrentIndex((i) => Math.min(i, maxIndex));
+  }, [maxIndex]);
+
+  useEffect(() => {
+    onStateChange?.({ canPrev: currentIndex > 0, canNext: currentIndex < maxIndex });
+  }, [currentIndex, maxIndex, onStateChange]);
 
   const goTo = useCallback(
-    (index: number) => {
-      const target = Math.max(0, Math.min(index, maxIndex));
-      setCurrentIndex(target);
-      if (containerRef.current) {
-        containerRef.current.scrollTo({
-          left: target * slideWidth,
-          behavior: "smooth",
-        });
-      }
-    },
-    [maxIndex, slideWidth]
+    (idx: number) => setCurrentIndex(Math.max(0, Math.min(idx, maxIndex))),
+    [maxIndex]
   );
 
-  const goNext = useCallback(() => goTo(currentIndex + 1), [goTo, currentIndex]);
-  const goPrev = useCallback(() => goTo(currentIndex - 1), [goTo, currentIndex]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      prev: () => goTo(currentIndex - 1),
+      next: () => goTo(currentIndex + 1),
+    }),
+    [goTo, currentIndex]
+  );
 
-  // Auto-play
-  useEffect(() => {
-    if (isHovered || isLoading || isError) return;
-    autoPlayRef.current = setInterval(() => {
-      setCurrentIndex((prev) => {
-        const next = prev + 1;
-        if (next > maxIndex) return 0;
-        return next;
-      });
-    }, 3500);
-    return () => {
-      if (autoPlayRef.current) clearInterval(autoPlayRef.current);
-    };
-  }, [isHovered, isLoading, isError, maxIndex]);
+  function handleDragEnd(_: unknown, info: { offset: { x: number } }) {
+    setIsDragging(false);
+    const threshold = 60;
+    if (info.offset.x < -threshold) goTo(currentIndex + 1);
+    else if (info.offset.x > threshold) goTo(currentIndex - 1);
+  }
 
-  // Sync scroll position when currentIndex changes via auto-play
-  useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({
-        left: currentIndex * slideWidth,
-        behavior: "smooth",
-      });
-    }
-  }, [currentIndex, slideWidth]);
-
-  const handleScroll = useCallback(() => {
-    if (containerRef.current) {
-      const idx = Math.round(containerRef.current.scrollLeft / slideWidth);
-      setCurrentIndex(Math.max(0, Math.min(idx, maxIndex)));
-    }
-  }, [maxIndex, slideWidth]);
-
-  // Measure actual slide width and re-sync on resize
-  useEffect(() => {
-    const measure = () => {
-      const container = containerRef.current;
-      if (container) {
-        const firstSlide = container.querySelector("[data-slide]");
-        if (firstSlide) {
-          const cardWidth = firstSlide.getBoundingClientRect().width;
-          const gap = 16; // px-2 on each side = 16px total
-          setSlideWidth(cardWidth + gap);
-        }
-      }
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
+  const cardWidthPct = 100 / visibleCards;
 
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Main carousel track */}
-      <div className="overflow-hidden rounded-2xl">
-        <div
-          ref={containerRef}
-          onScroll={handleScroll}
-          className="flex overflow-x-auto scroll-smooth py-4 px-1 -mx-2"
-          style={{
-            scrollbarWidth: "none",
-            msOverflowStyle: "none",
-            WebkitOverflowScrolling: "touch",
-          }}
-        >
-          {/* Hide scrollbar — scrollbar already styled in globals.css */}
-          {salons.map((salon, i) => (
-            <SlideCard key={salon.id} salon={salon} index={i} />
-          ))}
-        </div>
-      </div>
-
-      {/* Gradient fades on edges */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#FAF7F2] to-transparent z-10" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#FAF7F2] to-transparent z-10" />
-
-      {/* Controls row — arrows + dots grouped below the card (previously the
-          arrows floated on top of the card itself, vertically centered on
-          the whole card rather than the photo, so they landed in an
-          arbitrary spot over the text/price area instead of reading as
-          carousel navigation). */}
-      {salons.length > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-4">
-          <button
-            onClick={goPrev}
-            disabled={currentIndex === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md border border-[#F4E1D2]/40 text-[#2C2C2C] transition-all hover:bg-[#B76E79]/5 hover:border-[#B76E79]/30 disabled:opacity-30 disabled:pointer-events-none"
-            aria-label="Previous salons"
+    <div ref={containerRef} className="overflow-hidden">
+      <motion.div
+        drag="x"
+        dragConstraints={containerRef}
+        dragElastic={0.06}
+        onDragStart={() => setIsDragging(true)}
+        onDragEnd={handleDragEnd}
+        className="flex cursor-grab gap-4 active:cursor-grabbing sm:gap-5"
+        animate={{ x: `-${currentIndex * cardWidthPct}%` }}
+        transition={{ type: "spring", stiffness: 220, damping: 32, mass: 1 }}
+      >
+        {salons.map((salon) => (
+          <div
+            key={salon.id}
+            style={{ width: `calc(${cardWidthPct}% - ${((visibleCards - 1) / visibleCards) * 20}px)` }}
+            className="shrink-0 select-none"
+            onClickCapture={(e) => {
+              if (isDragging) e.preventDefault();
+            }}
           >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-
-          <div className="flex items-center gap-2">
-            {salons.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => goTo(i)}
-                className={`rounded-full transition-all duration-300 ${
-                  i === currentIndex
-                    ? "h-2.5 w-8 bg-gradient-to-r from-[#B76E79] to-[#E88292] shadow-sm shadow-[#B76E79]/25"
-                    : "h-2.5 w-2.5 bg-[#F4E1D2]/60 hover:bg-[#B76E79]/40"
-                }`}
-                aria-label={`Go to slide ${i + 1}`}
-              />
-            ))}
+            <SalonCard salon={salon} variant="grid" />
           </div>
-
-          <button
-            onClick={goNext}
-            disabled={currentIndex === maxIndex}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md border border-[#F4E1D2]/40 text-[#2C2C2C] transition-all hover:bg-[#B76E79]/5 hover:border-[#B76E79]/30 disabled:opacity-30 disabled:pointer-events-none"
-            aria-label="Next salons"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+        ))}
+      </motion.div>
     </div>
   );
-}
+});
+
+export { SalonCarousel };
 
 // ─── Loading skeleton ─────────────────────────────────────────────────────────
 
 function CarouselSkeleton() {
   return (
-    <div className="flex gap-4 overflow-hidden py-4">
+    <div className="flex gap-4 overflow-hidden sm:gap-5">
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="min-w-[280px] w-[80vw] max-w-[320px] md:min-w-[340px] md:w-[360px] md:max-w-none shrink-0 rounded-2xl bg-white border border-[#F4E1D2]/20 overflow-hidden"
-        >
-          <div className="h-44 w-full bg-gradient-to-r from-[#F4E1D2]/30 via-[#FAF7F2] to-[#F4E1D2]/30 animate-pulse" />
-          <div className="p-4 space-y-3">
-            <div className="h-5 w-3/4 rounded-full bg-[#F4E1D2]/40 animate-pulse" />
-            <div className="h-3 w-1/2 rounded-full bg-[#F4E1D2]/30 animate-pulse" />
-            <div className="h-3 w-2/3 rounded-full bg-[#F4E1D2]/30 animate-pulse" />
-            <div className="h-9 w-full rounded-lg bg-[#F4E1D2]/40 animate-pulse mt-4" />
-          </div>
-        </div>
+          className="aspect-[4/3] w-[87%] shrink-0 animate-pulse rounded-[22px] bg-gradient-to-br from-[#F6D6DB]/50 via-[#FAF8F7] to-[#E8A5AE]/25 sm:w-[46%] lg:w-[31%]"
+        />
       ))}
     </div>
   );
@@ -210,20 +135,22 @@ function CarouselError() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="rounded-full bg-red-50 p-4 mb-4">
-        <span className="text-2xl">😔</span>
+        <Frown className="h-6 w-6 text-red-400" />
       </div>
-      <p className="text-lg font-semibold text-[#2C2C2C]">Couldn&apos;t load salons</p>
-      <p className="mt-1 text-sm text-[#2C2C2C]/50">Please try again later.</p>
+      <p className="text-lg font-semibold text-[#2B1E20]">Couldn&apos;t load salons</p>
+      <p className="mt-1 text-sm text-[#2B1E20]/50">Please try again later.</p>
     </div>
   );
 }
 
 // ─── Exported composite ───────────────────────────────────────────────────────
 
-export function SalonCarouselSection({ salons, isLoading, isError }: SalonCarouselProps) {
-  if (isLoading) return <CarouselSkeleton />;
-  if (isError) return <CarouselError />;
-  if (!salons || salons.length === 0) return null;
+export const SalonCarouselSection = forwardRef<SalonCarouselHandle, SalonCarouselProps>(
+  function SalonCarouselSection({ salons, isLoading, isError, onStateChange }, ref) {
+    if (isLoading) return <CarouselSkeleton />;
+    if (isError) return <CarouselError />;
+    if (!salons || salons.length === 0) return null;
 
-  return <SalonCarousel salons={salons} />;
-}
+    return <SalonCarousel ref={ref} salons={salons} onStateChange={onStateChange} />;
+  }
+);

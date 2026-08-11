@@ -1,4 +1,4 @@
-import { ShieldCheck, CalendarClock, Banknote, Sparkles } from "lucide-react";
+﻿import { ShieldCheck, CalendarClock, Banknote, Sparkles } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 
 const BADGES = [
@@ -24,11 +24,11 @@ const BADGES = [
 
 export function TrustBadges() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-[#B76E79] via-[#A05A65] to-[#8A4751] py-16">
+    <section className="relative overflow-hidden bg-gradient-to-br from-[#B8536B] via-[#A05A65] to-[#8A4751] py-16">
       {/* Animated background orbs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-20 -right-20 h-72 w-72 rounded-full bg-white/10 blur-[80px] animate-pulse-soft" />
-        <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-[#F4E1D2]/15 blur-[80px] animate-pulse-soft" style={{ animationDelay: "1.5s" }} />
+        <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-[#F6D6DB]/15 blur-[80px] animate-pulse-soft" style={{ animationDelay: "1.5s" }} />
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -48,7 +48,7 @@ export function TrustBadges() {
                 </div>
                 <h3 className="mb-3 text-lg font-bold text-white flex items-center gap-2">
                   {badge.title}
-                  <Sparkles className="h-4 w-4 text-[#F4E1D2] opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Sparkles className="h-4 w-4 text-[#F6D6DB] opacity-0 group-hover:opacity-100 transition-opacity" />
                 </h3>
                 <p className="text-sm leading-relaxed text-white/75">{badge.description}</p>
               </div>

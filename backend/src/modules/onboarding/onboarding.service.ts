@@ -10,7 +10,7 @@ export async function getProgress(ownerId: string) {
       whatsapp: true, contactEmail: true, lat: true, lng: true,
       // Step 2 + 3 draft fields, so the wizard can be re-hydrated from the DB
       // (e.g. when the owner opens it from a different browser/device).
-      coverBannerUrl: true, logoUrl: true, videoTourUrl: true,
+      coverBannerUrl: true, logoUrl: true, videoTourUrl: true, about: true,
       amenities: true, hasBackupGenerator: true, generatorType: true,
       portfolioImages: {
         select: { imageUrl: true, category: true },
@@ -68,6 +68,7 @@ export async function saveStep2(ownerId: string, data: any) {
       coverBannerUrl: data.coverBannerUrl,
       logoUrl: data.logoUrl,
       videoTourUrl: data.videoTourUrl,
+      about: data.about,
       onboardingStep: 3,
     },
   });

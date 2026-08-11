@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Tag, AlertCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, Tag, AlertCircle, Clock } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { servicesApi } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
@@ -243,7 +243,7 @@ export default function ServicesPage() {
     <div>
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-purple-700">Service Inventory &amp; Pricing</h1>
+          <h1 className="font-display text-2xl font-bold text-brand-purple-700">Service Inventory &amp; Pricing</h1>
           <p className="text-sm text-gray-500">Manage your salon&apos;s service menu, durations, and pricing.</p>
         </div>
         <Button variant="magenta" onClick={() => { setEditSvc(undefined); setModalOpen(true); }}>
@@ -262,7 +262,7 @@ export default function ServicesPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border bg-white overflow-hidden mb-5">
+      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft overflow-hidden mb-5">
         <table className="w-full">
           <thead>
             <tr className="border-b bg-gray-50">
@@ -285,7 +285,12 @@ export default function ServicesPage() {
                 <td className="px-5 py-4">
                   <Badge variant="default" className="text-[10px]">{s.category}</Badge>
                 </td>
-                <td className="px-5 py-4 text-sm text-gray-600">⏱ {s.durationMins} Mins</td>
+                <td className="px-5 py-4 text-sm text-gray-600">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" />
+                    {s.durationMins} Mins
+                  </span>
+                </td>
                 <td className="px-5 py-4 text-sm font-bold text-brand-magenta-500">{s.price.toLocaleString()}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-2">
@@ -306,11 +311,11 @@ export default function ServicesPage() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-2xl border bg-white p-5 flex items-center gap-4">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5 flex items-center gap-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-100"><Tag className="h-4 w-4 text-pink-600" /></div>
           <div><p className="text-xs text-gray-400">Catalogue Value</p><p className="text-xl font-bold">{formatPrice((services ?? []).reduce((sum, s) => sum + s.price, 0))}</p></div>
         </div>
-        <div className="rounded-2xl border bg-white p-5 flex items-center gap-4">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5 flex items-center gap-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100"><Tag className="h-4 w-4 text-brand-purple-600" /></div>
           <div><p className="text-xs text-gray-400">Total Services</p><p className="text-xl font-bold">{(services ?? []).length} Items</p></div>
         </div>

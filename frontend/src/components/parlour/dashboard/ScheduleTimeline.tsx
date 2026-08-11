@@ -1,4 +1,5 @@
 "use client";
+import { User, Scissors } from "lucide-react";
 import { formatTime, formatPrice } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import type { Booking } from "@/types/parlour";
@@ -33,7 +34,7 @@ export function ScheduleTimeline({ bookings }: ScheduleTimelineProps) {
   return (
     <div className="space-y-3">
       {bookings.map((b) => (
-        <div key={b.id} className="flex items-stretch gap-4 rounded-2xl border bg-white p-4">
+        <div key={b.id} className="flex items-stretch gap-4 rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-4">
           {/* Time */}
           <div className="flex w-16 shrink-0 flex-col items-center justify-center">
             <span className="text-lg font-semibold text-brand-purple-700">
@@ -49,9 +50,15 @@ export function ScheduleTimeline({ bookings }: ScheduleTimelineProps) {
             <div className="min-w-0">
               <p className="truncate font-medium text-gray-900">{b.serviceNames?.[0] ?? "Service"}</p>
               <div className="mt-1 flex items-center gap-1.5">
-                <span className="text-xs text-gray-500">👤 {b.clientName ?? "—"}</span>
+                <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                  <User className="h-3 w-3" />
+                  {b.clientName ?? "—"}
+                </span>
                 {b.stylistName && (
-                  <span className="text-xs text-gray-400">· ✂ {b.stylistName}</span>
+                  <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                    · <Scissors className="h-3 w-3" />
+                    {b.stylistName}
+                  </span>
                 )}
               </div>
             </div>

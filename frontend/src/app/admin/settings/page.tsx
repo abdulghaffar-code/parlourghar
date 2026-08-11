@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageSpinner } from "@/components/shared/LoadingSpinner";
+import { cn } from "@/lib/utils";
 import { Settings2, Globe, Mail, Phone, MapPin, Power, Loader2, Save } from "lucide-react";
 
 const FIELDS: Array<{
@@ -65,13 +66,13 @@ export default function AdminSettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Platform Settings</h1>
-        <p className="text-sm text-gray-500">Configure platform-wide operational settings</p>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Platform Settings</h1>
+        <p className="mt-1 text-sm text-gray-500">Configure platform-wide operational settings</p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        <div className="rounded-2xl border bg-white p-6 space-y-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+        <div className="space-y-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-gray-900">
             <Settings2 className="h-4 w-4 text-brand-purple-600" /> General Settings
           </h3>
 
@@ -91,10 +92,15 @@ export default function AdminSettingsPage() {
             </div>
           ))}
 
-          <div className="flex items-center justify-between rounded-xl border bg-[#FAF7F2] px-4 py-3.5">
+          <div
+            className={cn(
+              "flex items-center justify-between rounded-2xl border px-4 py-3.5 transition-colors",
+              maintenance ? "border-red-200 bg-red-50/60" : "border-gray-100 bg-[#FBF4F1]"
+            )}
+          >
             <div>
               <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-                <Power className="h-4 w-4 text-red-500" /> Maintenance Mode
+                <Power className={cn("h-4 w-4", maintenance ? "text-red-500" : "text-gray-400")} /> Maintenance Mode
               </p>
               <p className="text-xs text-gray-400">Temporarily suspend public access to the platform.</p>
             </div>
@@ -103,7 +109,7 @@ export default function AdminSettingsPage() {
               role="switch"
               aria-checked={maintenance}
               onClick={() => setMaintenance((m) => !m)}
-              className={`relative h-6 w-11 rounded-full transition-colors ${maintenance ? "bg-red-500" : "bg-gray-200"}`}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${maintenance ? "bg-red-500 shadow-inner shadow-red-700/20" : "bg-gray-200"}`}
             >
               <span
                 className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${maintenance ? "translate-x-5" : "translate-x-0.5"}`}
