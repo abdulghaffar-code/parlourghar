@@ -20,11 +20,13 @@ services:
     github:
       repo: Abdulghaffar39/parlourghar
       branch: master
-      # Auto-deploy turned off on purpose: pushes to master now just update
-      # the repo. Trigger an actual deploy manually from the DO dashboard
-      # (App Platform → this app → "Deploy") whenever you're ready to go
-      # live with the accumulated changes.
-      deploy_on_push: false
+      # Auto-deploy back on: every push to master now redeploys the API
+      # automatically. NOTE: this file only seeds the spec at app-creation
+      # time — DO App Platform does not silently resync it from the repo
+      # afterwards. For an already-existing app, also flip this in the
+      # dashboard: App Platform → this app → Settings → api component →
+      # edit the GitHub source → enable "Autodeploy".
+      deploy_on_push: true
     source_dir: backend
     build_command: npm install && npm run build
     run_command: npm run start:prod
