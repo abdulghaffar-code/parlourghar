@@ -151,6 +151,12 @@ export const reviewsApi = {
   latest: (limit = 6) => api.get("/reviews/latest", { params: { limit } }),
 };
 
+// ─── Directions (Mapbox proxy) ─────────────────────────────────────────────────
+export const directionsApi = {
+  route: (originLat: number, originLng: number, destLat: number, destLng: number) =>
+    api.get("/directions/route", { params: { originLat, originLng, destLat, destLng } }),
+};
+
 // ─── Offers ──────────────────────────────────────────────────────────────────
 export const offersApi = {
   list: () => api.get("/offers"),

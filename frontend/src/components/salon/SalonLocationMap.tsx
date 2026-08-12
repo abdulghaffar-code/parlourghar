@@ -1,60 +1,60 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { Navigation } from "lucide-react";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useRef, useState } from "react";
+import "mapbox-gl/dist/mapbox-gl.css";
+import { Navigation, Route, Loader2, Clock, AlertTriangle } from "lucide-react";
+import { directionsApi } from "@/lib/api-client";
+import { MAPBOX_STYLE, isMapboxConfigured, loadMapboxGl } from "@/lib/mapbox";
 import type { Salon } from "@/types";
 
 interface SalonLocationMapProps {
   salon: Salon;
 }
 
+const ROUTE_SOURCE = "salon-route";
+const ROUTE_LAYER = "salon-route-line";
+
 /**
- * Static, non-interactive pin preview of where the salon actually is —
- * same "frozen" Leaflet setup LocationPicker uses for its mini-map preview
- * (no drag/scroll/zoom controls; it's a locator, not a search map), plus a
- * "Get Directions" link out to Google Maps for real navigation.
+ * Pin preview of where the salon actually is, plus an in-app "Get Route"
+ * that asks for the client's location, fetches a real road route from the
+ * Mapbox Directions API (via our backend proxy), draws it on the map, and
+ * shows the road distance + ETA. "Open in Google Maps" stays as a fallback
+ * for people who just want turn-by-turn nav in their own maps app.
  */
 export function SalonLocationMap({ salon }: SalonLocationMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
+  const originMarkerRef = useRef<any>(null);
+  const loadedRef = useRef(false);
   const hasCoords = Boolean(salon.lat && salon.lng);
 
+  const [routing, setRouting] = useState(false);
+  const [routeError, setRouteError] = useState("");
+  const [route, setRoute] = useState<{ distanceKm: number; durationMin: number } | null>(null);
+
   useEffect(() => {
-    if (!hasCoords || !containerRef.current) return;
-    if ((containerRef.current as any)._leaflet_id) return;
+    if (!hasCoords || !containerRef.current || !isMapboxConfigured) return;
+    if (mapRef.current) return;
 
     let cancelled = false;
-    const coords: [number, number] = [salon.lat, salon.lng];
+    const coords: [number, number] = [salon.lng, salon.lat];
 
-    import("leaflet").then((L) => {
+    loadMapboxGl().then((mb) => {
       if (cancelled || !containerRef.current) return;
 
-      // @ts-ignore
-      delete L.Icon.Default.prototype._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-        iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-        shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-      });
-
-      const map = L.map(containerRef.current, {
+      const map = new mb.Map({
+        container: containerRef.current,
+        style: MAPBOX_STYLE,
         center: coords,
         zoom: 15,
-        zoomControl: false,
-        scrollWheelZoom: false,
-        dragging: false,
-        touchZoom: false,
-        doubleClickZoom: false,
-        boxZoom: false,
-        keyboard: false,
+        attributionControl: false,
+        interactive: true,
+      });
+      map.addControl(new mb.AttributionControl({ compact: true }));
+      map.on("load", () => {
+        loadedRef.current = true;
       });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 19,
-      }).addTo(map);
-
-      L.marker(coords).addTo(map);
+      new mb.Marker({ color: "#B8536B" }).setLngLat(coords).addTo(map);
       mapRef.current = map;
     });
 
@@ -66,9 +66,87 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
         // ignore teardown races
       }
       mapRef.current = null;
+      loadedRef.current = false;
+      originMarkerRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salon.lat, salon.lng, hasCoords]);
+
+  function handleGetRoute() {
+    if (!navigator.geolocation) {
+      setRouteError("Location isn't supported on this browser.");
+      return;
+    }
+    setRouting(true);
+    setRouteError("");
+    setRoute(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const originLat = pos.coords.latitude;
+        const originLng = pos.coords.longitude;
+        try {
+          const { data } = await directionsApi.route(originLat, originLng, salon.lat, salon.lng);
+          setRoute({ distanceKm: data.distanceKm, durationMin: data.durationMin });
+          await drawRoute(originLat, originLng, data.geometry);
+        } catch (err: any) {
+          setRouteError(err?.response?.data?.message ?? "Couldn't calculate a route right now. Please try again.");
+        } finally {
+          setRouting(false);
+        }
+      },
+      (err) => {
+        setRouting(false);
+        setRouteError(
+          err.code === err.PERMISSION_DENIED
+            ? "Location access denied. Allow location access to get a route."
+            : "Couldn't access your location. Please try again."
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function drawRoute(originLat: number, originLng: number, geometry: { coordinates: [number, number][] }) {
+    const map = mapRef.current;
+    if (!map) return;
+    const mb = await loadMapboxGl();
+
+    if (!originMarkerRef.current) {
+      originMarkerRef.current = new mb.Marker({ color: "#2563eb" }).setLngLat([originLng, originLat]).addTo(map);
+    } else {
+      originMarkerRef.current.setLngLat([originLng, originLat]);
+    }
+
+    const applyRoute = () => {
+      const data = { type: "Feature" as const, properties: {}, geometry };
+      const src = map.getSource(ROUTE_SOURCE);
+      if (src) {
+        src.setData(data);
+      } else {
+        map.addSource(ROUTE_SOURCE, { type: "geojson", data });
+        map.addLayer({
+          id: ROUTE_LAYER,
+          type: "line",
+          source: ROUTE_SOURCE,
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#2563eb", "line-width": 4, "line-opacity": 0.85 },
+        });
+      }
+
+      const lngs = geometry.coordinates.map((c) => c[0]).concat(salon.lng, originLng);
+      const lats = geometry.coordinates.map((c) => c[1]).concat(salon.lat, originLat);
+      map.fitBounds(
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { padding: 56, maxZoom: 16, animate: true }
+      );
+    };
+
+    if (loadedRef.current) applyRoute();
+    else map.once("load", applyRoute);
+  }
 
   return (
     <section>
@@ -76,18 +154,56 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
       <p className="mt-1 text-sm text-gray-600">{salon.address || `${salon.area}, Karachi`}</p>
 
       {hasCoords ? (
-        <div className="relative mt-3 overflow-hidden rounded-2xl border border-gray-200">
-          <div ref={containerRef} className="h-56 w-full" />
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-purple-700 shadow-md ring-1 ring-black/5 hover:bg-brand-purple-50"
-          >
-            <Navigation className="h-3.5 w-3.5" />
-            Get Directions
-          </a>
-        </div>
+        <>
+          {isMapboxConfigured ? (
+            <div className="relative mt-3 overflow-hidden rounded-2xl border border-gray-200">
+              <div ref={containerRef} className="h-56 w-full" />
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-purple-700 shadow-md ring-1 ring-black/5 hover:bg-brand-purple-50"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                Open in Google Maps
+              </a>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-gray-400">Map preview unavailable right now.</p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleGetRoute}
+              disabled={routing}
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-purple-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-purple-800 disabled:opacity-60"
+            >
+              {routing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Route className="h-4 w-4" />}
+              {routing ? "Finding route…" : "Get Route"}
+            </button>
+
+            {route && (
+              <div className="flex items-center gap-3 rounded-xl border border-brand-purple-100 bg-brand-purple-50 px-3.5 py-2 text-xs font-semibold text-brand-purple-800">
+                <span className="flex items-center gap-1">
+                  <Navigation className="h-3.5 w-3.5" />
+                  {route.distanceKm} km
+                </span>
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" />
+                  ~{route.durationMin} min
+                </span>
+              </div>
+            )}
+          </div>
+
+          {routeError && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-red-500">
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+              {routeError}
+            </p>
+          )}
+        </>
       ) : (
         <p className="mt-3 text-sm text-gray-400">Map location not available yet.</p>
       )}

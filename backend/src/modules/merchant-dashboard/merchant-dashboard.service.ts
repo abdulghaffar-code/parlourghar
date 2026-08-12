@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma";
 import { NotFoundError } from "../../common/app-error";
+import { assertValidLatLng } from "../../lib/geo";
 import { emitSalonStatus } from "../../realtime/io";
 import type { BookingStatus } from "../../generated/prisma/client";
 
@@ -422,6 +423,7 @@ export async function updateSettings(
 ) {
   const salon = await getSalon(ownerId);
   if (!salon) throw new NotFoundError("Salon not found");
+  assertValidLatLng(data.lat, data.lng);
 
   await prisma.$transaction([
     prisma.salon.update({

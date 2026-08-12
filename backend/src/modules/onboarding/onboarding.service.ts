@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma";
 import { NotFoundError } from "../../common/app-error";
+import { assertValidLatLng } from "../../lib/geo";
 
 export async function getProgress(ownerId: string) {
   return prisma.salon.findUnique({
@@ -29,6 +30,7 @@ export async function saveStep1(ownerId: string, data: any) {
   // Coordinates picked in the Step 1 location map — optional (a typed custom
   // address that failed geocoding has none), so `undefined` here means
   // "leave the column alone" rather than resetting it to 0 on every save.
+  assertValidLatLng(data.lat, data.lng);
   const lat = typeof data.lat === "number" ? data.lat : undefined;
   const lng = typeof data.lng === "number" ? data.lng : undefined;
   return prisma.salon.upsert({

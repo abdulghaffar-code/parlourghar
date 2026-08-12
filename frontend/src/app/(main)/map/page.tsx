@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useMemo } from "react";
+import { Suspense, useState, useMemo, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -8,18 +8,20 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   MapPin, SlidersHorizontal, Star, Clock, Navigation,
   ChevronDown, Info, Layers, Crosshair, ExternalLink, Search, Loader2,
-  Menu, X,
+  Menu, X, Route, AlertTriangle,
 } from "lucide-react";
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { BookingWizard } from "@/components/booking/BookingWizard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
-import { salonsApi } from "@/lib/api-client";
+import { salonsApi, directionsApi } from "@/lib/api-client";
 import { useSalonServices } from "@/hooks/useSalons";
 import { reverseGeocode, forwardGeocode } from "@/lib/geocode";
 import type { Salon, Service } from "@/types";
 import { cn } from "@/lib/utils";
+
+interface RouteResult { distanceKm: number; durationMin: number }
 
 // A salon plus the computed distance + live accepting-bookings flag from /salons/nearby
 type NearbySalon = Salon & { _distKm?: number; isAcceptingBookings?: boolean };
@@ -49,6 +51,7 @@ const AREA_COORDS: Record<string, [number, number]> = {
 };
 
 const DEFAULT_CENTER: [number, number] = [24.8607, 67.0104];
+const RADIUS_OPTIONS = [1, 3, 5, 10, 20] as const;
 
 // Dynamic import – no SSR for Leaflet
 const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.MapView), {
@@ -68,11 +71,19 @@ function SalonListItem({
   isSelected,
   onClick,
   onBook,
+  onGetRoute,
+  routing,
+  routeResult,
+  routeError,
 }: {
   salon: NearbySalon;
   isSelected: boolean;
   onClick: () => void;
   onBook: (salon: NearbySalon) => void;
+  onGetRoute: (salon: NearbySalon) => void;
+  routing: boolean;
+  routeResult: RouteResult | null;
+  routeError: string;
 }) {
   const router = useRouter();
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
@@ -124,20 +135,42 @@ function SalonListItem({
         </div>
       </div>
       {isSelected && (
-        <div className="mt-2 flex gap-2">
-          <button
-            className="flex-1 rounded-lg bg-brand-magenta-500 py-1.5 text-xs font-semibold text-white hover:bg-brand-magenta-600"
-            onClick={(e) => { e.stopPropagation(); requireAuth(() => onBook(salon)); }}
-          >
-            Book Appointment
-          </button>
-          <button
-            className="rounded-lg border border-brand-purple-300 px-3 py-1.5 text-xs font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
-            onClick={(e) => { e.stopPropagation(); requireAuth(() => router.push(`/salon/${salon.slug}`)); }}
-          >
-            View Details
-          </button>
-        </div>
+        <>
+          <div className="mt-2 flex gap-2">
+            <button
+              className="flex-1 rounded-lg bg-brand-magenta-500 py-1.5 text-xs font-semibold text-white hover:bg-brand-magenta-600"
+              onClick={(e) => { e.stopPropagation(); requireAuth(() => onBook(salon)); }}
+            >
+              Book Appointment
+            </button>
+            <button
+              className="rounded-lg border border-brand-purple-300 px-3 py-1.5 text-xs font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
+              onClick={(e) => { e.stopPropagation(); requireAuth(() => router.push(`/salon/${salon.slug}`)); }}
+            >
+              View Details
+            </button>
+            <button
+              aria-label="Get route"
+              title="Get route"
+              className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-60"
+              disabled={routing}
+              onClick={(e) => { e.stopPropagation(); onGetRoute(salon); }}
+            >
+              {routing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Route className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+          {routeResult && (
+            <div className="mt-2 flex items-center gap-3 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-brand-purple-700 ring-1 ring-brand-purple-100">
+              <span className="flex items-center gap-1"><Navigation className="h-3 w-3" /> {routeResult.distanceKm} km road</span>
+              <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> ~{routeResult.durationMin} min</span>
+            </div>
+          )}
+          {routeError && (
+            <p className="mt-1.5 flex items-center gap-1 text-[11px] text-red-500">
+              <AlertTriangle className="h-3 w-3 shrink-0" /> {routeError}
+            </p>
+          )}
+        </>
       )}
 
       {/* Login prompt for unauthenticated users */}
@@ -161,6 +194,14 @@ function MapPageContent() {
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const [mapLanguage, setMapLanguage] = useState<"en" | "local">("local");
   const [bookingSalon, setBookingSalon] = useState<Salon | null>(null);
+  // "Get Route" state — one route active at a time. `routeSalonId` tags which
+  // salon the current result/error belongs to, so switching the selected
+  // salon without re-requesting a route never shows a stale one.
+  const [loadingRouteSalonId, setLoadingRouteSalonId] = useState<string | null>(null);
+  const [routeSalonId, setRouteSalonId] = useState<string | null>(null);
+  const [routeResult, setRouteResult] = useState<RouteResult | null>(null);
+  const [routeGeometry, setRouteGeometry] = useState<{ type: "LineString"; coordinates: [number, number][] } | null>(null);
+  const [routeError, setRouteError] = useState("");
   // Below lg the filter/list sidebar is a slide-in drawer instead of a
   // permanent 288px-wide panel — on a phone that fixed width used to eat
   // most of the screen and leave the map a sliver.
@@ -183,9 +224,19 @@ function MapPageContent() {
   const center: [number, number] =
     userCoords ?? AREA_COORDS[selectedArea] ?? DEFAULT_CENTER;
 
-  // Fetch parlours within the selected radius from the PostGIS-backed endpoint.
-  // Query key must start with ["salons","nearby"] so the socket layer can patch
-  // it live on salon:status events.
+  // A route is only ever valid for the search center it was computed from —
+  // clear it whenever the center moves so the map/list never show a stale line.
+  useEffect(() => {
+    setRouteSalonId(null);
+    setRouteResult(null);
+    setRouteGeometry(null);
+    setRouteError("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [center[0], center[1]]);
+
+  // Fetch parlours within the selected radius from our Haversine + bounding-box
+  // indexed endpoint (GET /salons/nearby). Query key must start with
+  // ["salons","nearby"] so the socket layer can patch it live on salon:status events.
   const {
     data: nearbyData,
     isLoading: isNearbyLoading,
@@ -212,6 +263,18 @@ function MapPageContent() {
       .map((s) => ({ ...s, _distKm: s.distance_km }))
       .sort((a, b) => (a._distKm ?? 0) - (b._distKm ?? 0));
   }, [nearbyData]);
+
+  // Auto-expand the search radius when the client used their current GPS
+  // location and nothing turned up nearby — every 10s, step out to the next
+  // radius tier (the circle + map already animate smoothly via MapView's
+  // fitBounds) until something is found or we hit the widest tier.
+  const nextAutoRadius = RADIUS_OPTIONS.find((km) => km > radiusKm);
+  const autoExpanding = useMyLocation && !isNearbyLoading && displaySalons.length === 0 && Boolean(nextAutoRadius);
+  useEffect(() => {
+    if (!autoExpanding || !nextAutoRadius) return;
+    const timer = setTimeout(() => setRadiusKm(nextAutoRadius), 10_000);
+    return () => clearTimeout(timer);
+  }, [autoExpanding, nextAutoRadius]);
 
   // Default markers: EVERY approved parlour appears on the map even before a
   // search, with the nearby radius results layered on top. Markers within the
@@ -264,6 +327,35 @@ function MapPageContent() {
       },
       () => alert("Location access denied.")
     );
+  }
+
+  // Road route from the current search center to a selected parlour. Only
+  // ever requested for the one salon the user picked — never in bulk.
+  async function handleGetRoute(salon: NearbySalon) {
+    setLoadingRouteSalonId(salon.id);
+    setRouteSalonId(salon.id);
+    setRouteError("");
+    setRouteResult(null);
+    setRouteGeometry(null);
+    try {
+      const { data } = await directionsApi.route(center[0], center[1], salon.lat, salon.lng);
+      setRouteResult({ distanceKm: data.distanceKm, durationMin: data.durationMin });
+      setRouteGeometry(data.geometry);
+    } catch (err: any) {
+      setRouteError(err?.response?.data?.message ?? "Couldn't calculate a route right now.");
+    } finally {
+      setLoadingRouteSalonId(null);
+    }
+  }
+
+  // Selecting a different salon (or deselecting) invalidates any route drawn
+  // for the previous one so the map/list never shows a stale result.
+  function selectSalon(id: string | null) {
+    setSelectedSalonId(id);
+    setRouteSalonId(null);
+    setRouteResult(null);
+    setRouteGeometry(null);
+    setRouteError("");
   }
 
   // Manual custom-location entry: forward-geocode the typed address and centre
@@ -329,7 +421,7 @@ function MapPageContent() {
                 <option key={a} value={a}>{a}</option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
           {/* Use My Location */}
@@ -394,28 +486,26 @@ function MapPageContent() {
           </div>
         </div>
 
-        {/* Radius slider */}
+        {/* Radius quick-select */}
         <div className="border-b border-gray-100 px-4 py-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-              Search Radius
-            </p>
-            <span className="rounded-full bg-brand-purple-100 px-2 py-0.5 text-xs font-bold text-brand-purple-700">
-              {radiusKm}.0 KM
-            </span>
-          </div>
-          <input
-            type="range"
-            min={1}
-            max={20}
-            step={1}
-            value={radiusKm}
-            onChange={(e) => setRadiusKm(Number(e.target.value))}
-            className="mt-2 w-full accent-brand-magenta-500"
-          />
-          <div className="flex justify-between text-[10px] text-gray-400">
-            <span>1km</span>
-            <span>20km</span>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+            Search Radius
+          </p>
+          <div className="mt-2 grid grid-cols-5 gap-1.5">
+            {RADIUS_OPTIONS.map((km) => (
+              <button
+                key={km}
+                onClick={() => setRadiusKm(km)}
+                className={cn(
+                  "rounded-lg py-1.5 text-xs font-bold transition-colors",
+                  radiusKm === km
+                    ? "bg-brand-magenta-500 text-white shadow-sm"
+                    : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                )}
+              >
+                {km}km
+              </button>
+            ))}
           </div>
         </div>
 
@@ -423,11 +513,17 @@ function MapPageContent() {
         <div className="mx-3 mt-3 flex items-start gap-2 rounded-lg border border-brand-purple-100 bg-brand-purple-50 px-3 py-2">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-purple-500" />
           <p className="text-[11px] text-brand-purple-800">
-            Live results —{" "}
+            Live results:{" "}
             <span className="font-semibold text-brand-magenta-600">
               {displaySalons.length} within {radiusKm}km
             </span>{" "}
             of {useMyLocation ? "your location" : selectedArea}.
+            {autoExpanding && nextAutoRadius && (
+              <span className="mt-1 flex items-center gap-1 font-medium text-brand-purple-600">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Nothing nearby — expanding to {nextAutoRadius}km…
+              </span>
+            )}
           </p>
         </div>
 
@@ -460,10 +556,12 @@ function MapPageContent() {
                   key={salon.id}
                   salon={salon}
                   isSelected={selectedSalonId === salon.id}
-                  onClick={() =>
-                    setSelectedSalonId((prev) => (prev === salon.id ? null : salon.id))
-                  }
+                  onClick={() => selectSalon(selectedSalonId === salon.id ? null : salon.id)}
                   onBook={setBookingSalon}
+                  onGetRoute={handleGetRoute}
+                  routing={loadingRouteSalonId === salon.id}
+                  routeResult={routeSalonId === salon.id ? routeResult : null}
+                  routeError={routeSalonId === salon.id ? routeError : ""}
                 />
               ))
             )}
@@ -526,9 +624,8 @@ function MapPageContent() {
           radiusKm={radiusKm}
           salons={mapSalons}
           selectedSalonId={selectedSalonId}
-          onSalonClick={(s) =>
-            setSelectedSalonId((prev) => (prev === s.id ? null : s.id))
-          }
+          routeGeometry={routeGeometry}
+          onSalonClick={(s) => selectSalon(selectedSalonId === s.id ? null : s.id)}
           onMapClick={handleMapClick}
           language={mapLanguage}
         />
@@ -559,7 +656,12 @@ function MapPageContent() {
 
         {/* Expand search button */}
         <button
-          onClick={() => setRadiusKm((r) => Math.min(r + 5, 20))}
+          onClick={() =>
+            setRadiusKm((r) => {
+              const next = RADIUS_OPTIONS.find((km) => km > r);
+              return next ?? RADIUS_OPTIONS[RADIUS_OPTIONS.length - 1];
+            })
+          }
           className="absolute bottom-6 right-4 flex items-center gap-2 rounded-xl bg-brand-magenta-500 px-4 py-2 text-xs font-semibold text-white shadow-lg transition hover:bg-brand-magenta-600"
         >
           <ExternalLink className="h-3.5 w-3.5" />

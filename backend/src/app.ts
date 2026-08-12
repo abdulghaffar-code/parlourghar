@@ -25,6 +25,7 @@ import { adminClientsRouter } from "./modules/admin-clients/admin-clients.routes
 import { adminReviewsRouter } from "./modules/admin-reviews/admin-reviews.routes";
 import { adminNotificationsRouter } from "./modules/admin-notifications/admin-notifications.routes";
 import { adminSettingsRouter } from "./modules/admin-settings/admin-settings.routes";
+import { directionsRouter } from "./modules/directions/directions.routes";
 import { notFoundMiddleware } from "./middleware/not-found.middleware";
 import { errorMiddleware } from "./middleware/error.middleware";
 
@@ -72,6 +73,10 @@ app.use("/admin/clients", adminClientsRouter);
 app.use("/admin/reviews", adminReviewsRouter);
 app.use("/admin/notifications", adminNotificationsRouter);
 app.use("/admin/settings", adminSettingsRouter);
+// Each call proxies a billed Mapbox Directions request — rate-limited so a
+// runaway client (or abuse) can't drive up usage unbounded.
+const directionsRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+app.use("/directions", directionsRateLimit, directionsRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
