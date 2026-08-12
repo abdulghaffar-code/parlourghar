@@ -26,10 +26,17 @@ export async function getRoute(input: RouteInput): Promise<RouteResult> {
   const coords = `${input.originLng},${input.originLat};${input.destLng},${input.destLat}`;
   const url = `${DIRECTIONS_BASE}/${coords}?geometries=geojson&overview=full&access_token=${token}`;
 
+  // Without an explicit deadline, a hung connection to Mapbox (network blip,
+  // slow DNS) would hang this request indefinitely — DO App Platform's own
+  // upstream timeout would then fire first and return its generic edge error
+  // page instead of the clean JSON error below, leaving no useful signal.
   let res: Response;
   try {
-    res = await fetch(url);
-  } catch {
+    res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  } catch (err: any) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+      throw new AppError(504, "The routing service took too long to respond. Please try again.");
+    }
     throw new AppError(502, "Couldn't reach the routing service. Please try again.");
   }
 
