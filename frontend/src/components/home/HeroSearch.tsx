@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { Search, Sparkles, MapPin, Star, ShieldCheck, Flame } from "lucide-react";
+import { Search, MapPin, Star, ShieldCheck, Flame } from "lucide-react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -233,7 +233,6 @@ export function HeroSearch() {
               transition={{ delay: 0.2, duration: 0.6 }}
               className="inline-flex items-center gap-2 rounded-full border border-[#B8536B]/20 bg-white/70 px-4 py-1.5 text-sm text-[#B8536B] backdrop-blur-sm mb-6"
             >
-              <Sparkles className="h-4 w-4 text-[#B8536B]" />
               <span>Premium Beauty Marketplace in Karachi</span>
             </motion.div>
 

@@ -13,7 +13,6 @@ import {
   Clock,
   Headphones,
   CheckCircle,
-  Sparkles,
   ArrowRight,
   Send,
   Shield,
@@ -72,7 +71,7 @@ const FAQS: FaqItem[] = [
   {
     id: 3,
     q: "What payment methods are accepted?",
-    a: "We support cash on service, JazzCash, Easypaisa, and major debit/credit cards at partner salons. No advance payment is required — you only pay after your service is complete.",
+    a: "We support cash on service, JazzCash, Easypaisa, and major debit/credit cards at partner salons. No advance payment is required. You only pay after your service is complete.",
     category: "payments",
   },
   {
@@ -286,7 +285,7 @@ export default function SupportPage() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="mx-auto mt-4 max-w-xl text-base text-white/70"
             >
-              Questions, feedback, or partnerships — reach out through your preferred
+              Questions, feedback, or partnerships: reach out through your preferred
               channel and our team will get back to you shortly.
             </motion.p>
 
@@ -621,7 +620,6 @@ export default function SupportPage() {
                     onClick={() => setSent(false)}
                     className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
                     Send another message
                   </button>
                 </motion.div>

@@ -1,5 +1,4 @@
 "use client";
-import { Sparkles } from "lucide-react";
 import { useRouteLoadingStore } from "@/store/routeLoadingStore";
 
 export function GlamLoader() {
@@ -25,9 +24,6 @@ export function GlamLoader() {
             mask: "radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px))",
           }}
         />
-        <Sparkles className="glam-float h-9 w-9 text-[#B8536B]" />
-        <Sparkles className="absolute -right-1 -top-1 h-4 w-4 animate-ping text-[#E8A5AE]" />
-        <Sparkles className="absolute -bottom-1 -left-1 h-4 w-4 text-[#E8A5AE] opacity-80" />
       </div>
 
       <p className="glam-shimmer text-lg font-extrabold tracking-wide">

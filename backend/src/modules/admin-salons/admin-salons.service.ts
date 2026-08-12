@@ -141,7 +141,7 @@ export async function suspend(id: string, adminId: string) {
 
 export async function flag(id: string, adminId: string, reason: string) {
   const salon = await prisma.salon.update({ where: { id }, data: { status: "FLAGGED", flagReason: reason } });
-  await auditLog({ actorId: adminId, actorRole: "ADMIN", actionCategory: "SUSPENSION", description: `Salon "${salon.name}" flagged — ${reason}` });
+  await auditLog({ actorId: adminId, actorRole: "ADMIN", actionCategory: "SUSPENSION", description: `Salon "${salon.name}" flagged: ${reason}` });
   return salon;
 }
 

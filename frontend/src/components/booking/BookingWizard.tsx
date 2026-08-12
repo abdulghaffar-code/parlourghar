@@ -86,7 +86,7 @@ function isSlotPast(date: string, slot: string): boolean {
 }
 
 function formatAppointment(date: string, slot: string): string {
-  if (!date || !slot) return "—";
+  if (!date || !slot) return "";
   const d = new Date(`${date}T00:00:00`);
   return `${d.toLocaleDateString("en-PK", { month: "short", day: "numeric" })}, ${slot}`;
 }
@@ -572,7 +572,7 @@ export function BookingWizard({
                       </div>
                       {draft.date && TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
                         <p className="mt-3 text-xs font-medium text-[#B8536B]">
-                          No more slots left for today — please pick another date.
+                          No more slots left for today. Please pick another date.
                         </p>
                       ) : (
                         !canContinueStep2 && (

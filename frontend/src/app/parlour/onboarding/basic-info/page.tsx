@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Building2, MapPin, Phone, Sparkles, KeyRound, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Building2, MapPin, Phone, KeyRound, Eye, EyeOff } from "lucide-react";
 import { basicInfoSchema, type BasicInfoForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep1 } from "@/hooks/useOnboardingWizard";
 import { useOnboardingStore } from "@/store/onboardingStore";
@@ -125,7 +125,7 @@ export default function BasicInfoPage() {
       pushToast({
         variant: "success",
         title: "Progress saved",
-        description: "You can safely continue later — nothing is lost.",
+        description: "You can safely continue later. Nothing is lost.",
       });
     }
     window.addEventListener("pg:save-progress", handleSaveProgress);
@@ -280,14 +280,14 @@ export default function BasicInfoPage() {
       {/* Intro banner */}
       <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 px-8 py-7">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
-          <Sparkles className="h-3 w-3" /> Step 1 of 3
+          Step 1 of 3
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-white">
           {isAnonymous ? "Register Your Parlour" : "Tell Us About Your Salon"}
         </h1>
         <p className="mt-1 max-w-lg text-sm text-white/75">
           {isAnonymous
-            ? "Create your ParlourGhar account and tell us about your salon — both in one step."
+            ? "Create your ParlourGhar account and tell us about your salon, both in one step."
             : "This information appears on your public profile and helps clients find and trust you."}
         </p>
       </div>

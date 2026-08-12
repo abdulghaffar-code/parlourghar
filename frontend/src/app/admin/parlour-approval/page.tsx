@@ -36,7 +36,7 @@ export default function ParlourApprovalPage() {
   const stats = [
     { icon: Hourglass, label: "Awaiting Review", value: all.length, tint: "bg-amber-50 text-amber-600", ring: "ring-amber-100" },
     { icon: CalendarClock, label: "Applied This Week", value: weekCount, tint: "bg-brand-purple-50 text-brand-purple-600", ring: "ring-brand-purple-100" },
-    { icon: Inbox, label: "Oldest Request", value: oldest ? timeAgo(oldest.createdAt) : "—", tint: "bg-emerald-50 text-emerald-600", ring: "ring-emerald-100" },
+    { icon: Inbox, label: "Oldest Request", value: oldest ? timeAgo(oldest.createdAt) : "", tint: "bg-emerald-50 text-emerald-600", ring: "ring-emerald-100" },
   ];
 
   return (

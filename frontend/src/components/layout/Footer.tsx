@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
 
 export function Footer() {
   return (
@@ -29,7 +28,6 @@ export function Footer() {
           {/* For Users */}
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
-              <Sparkles className="h-3.5 w-3.5" />
               For Users
             </p>
             <ul className="mt-4 space-y-2">
@@ -51,7 +49,6 @@ export function Footer() {
           {/* For Partners */}
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
-              <Sparkles className="h-3.5 w-3.5" />
               For Partners
             </p>
             <ul className="mt-4 space-y-2">
@@ -73,7 +70,6 @@ export function Footer() {
           {/* Connect */}
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
-              <Sparkles className="h-3.5 w-3.5" />
               Connect
             </p>
             <ul className="mt-4 space-y-2 text-sm text-gray-400">

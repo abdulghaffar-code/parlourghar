@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Sparkles, LogIn, UserPlus } from "lucide-react";
+import { X, LogIn, UserPlus } from "lucide-react";
 
 interface LoginPromptModalProps {
   open: boolean;
@@ -67,9 +67,7 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
                   className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm"
-                >
-                  <Sparkles className="h-8 w-8 text-[#F6D6DB]" />
-                </motion.div>
+                />
 
                 <h2 className="mt-4 text-2xl font-extrabold text-white">
                   Welcome to ParlourGhar

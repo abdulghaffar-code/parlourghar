@@ -39,7 +39,7 @@ function Field({ icon: Icon, label, value }: { icon: any; label: string; value: 
       <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
         <Icon className="h-3 w-3" /> {label}
       </p>
-      <p className="mt-1 break-words text-sm font-semibold text-gray-800">{value || "—"}</p>
+      <p className="mt-1 break-words text-sm font-semibold text-gray-800">{value || ""}</p>
     </div>
   );
 }
@@ -115,7 +115,7 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
           <Field icon={MapPin} label="Area" value={salon.area} />
           <Field icon={Building2} label="Street Address" value={salon.address} />
           <Field icon={Zap} label="Backup Generator" value={salon.hasBackupGenerator ? `${salon.generatorType ?? "Yes"}` : "No"} />
-          <Field icon={ShieldCheck} label="Amenities" value={salon.amenities?.length ? salon.amenities.join(", ") : "—"} />
+          <Field icon={ShieldCheck} label="Amenities" value={salon.amenities?.length ? salon.amenities.join(", ") : ""} />
         </div>
       </SectionCard>
 
@@ -203,7 +203,7 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
             <div className="space-y-3">
               <p className="text-sm font-bold text-red-700">Reject application</p>
               <p className="text-xs text-gray-500">
-                Provide a reason — it will be shown to the parlour owner so they can fix and resubmit.
+                Provide a reason. It will be shown to the parlour owner so they can fix and resubmit.
               </p>
               <textarea
                 rows={3}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Star, MessageSquareQuote, Send, Loader2, CheckCircle2, MapPin,
-  Quote, Sparkles, ShieldCheck, CalendarCheck2,
+  Quote, ShieldCheck, CalendarCheck2,
 } from "lucide-react";
 import { reviewsApi, bookingsApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
@@ -118,7 +118,7 @@ function WriteReviewForm({ completedSalons }: { completedSalons: { id: string; n
       {submit.isSuccess && (
         <div className="mb-4 flex items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
-          Review submitted — thank you for your feedback!
+          Review submitted. Thank you for your feedback!
         </div>
       )}
 
@@ -284,7 +284,6 @@ export default function ReviewsPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight text-gray-900">
-              <Sparkles className="h-6 w-6 text-brand-purple-600" />
               Reviews
             </h1>
             <p className="mt-1 text-sm text-gray-500">

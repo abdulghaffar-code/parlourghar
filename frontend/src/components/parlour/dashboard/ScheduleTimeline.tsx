@@ -52,7 +52,7 @@ export function ScheduleTimeline({ bookings }: ScheduleTimelineProps) {
               <div className="mt-1 flex items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 text-xs text-gray-500">
                   <User className="h-3 w-3" />
-                  {b.clientName ?? "—"}
+                  {b.clientName ?? ""}
                 </span>
                 {b.stylistName && (
                   <span className="inline-flex items-center gap-1 text-xs text-gray-400">

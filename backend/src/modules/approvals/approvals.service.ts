@@ -88,7 +88,7 @@ export async function reject(id: string, adminId: string, note: string) {
     actorId: adminId,
     actorRole: "ADMIN",
     actionCategory: "APPROVAL",
-    description: `Salon "${salon.name}" rejected — ${note}`,
+    description: `Salon "${salon.name}" rejected: ${note}`,
   });
   return salon;
 }

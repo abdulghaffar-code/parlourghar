@@ -2,14 +2,13 @@
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { Sparkles, Scissors, Sparkle } from "lucide-react";
+import { Scissors, Sparkle } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 
 const CATEGORIES = [
   {
     label: "Bridal Makeovers",
     image: "/element5-digital-ooPx1bxmTc4-unsplash.jpg",
-    icon: Sparkles,
   },
   {
     label: "Hair Styling & Care",
@@ -29,7 +28,6 @@ const CATEGORIES = [
   {
     label: "Massage Therapy",
     image: "/shamblen-studios-xwM61TPMlYk-unsplash.jpg",
-    icon: Sparkles,
   },
   {
     label: "Bridal Mehendi",
@@ -44,7 +42,6 @@ const CATEGORIES = [
   {
     label: "Party Makeup",
     image: "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=1200&q=90",
-    icon: Sparkles,
   },
   {
     label: "Skin Treatments",
@@ -59,7 +56,6 @@ const CATEGORIES = [
   {
     label: "Spa Packages",
     image: "https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=1200&q=90",
-    icon: Sparkles,
   },
   {
     label: "Kids Salon",
@@ -173,7 +169,6 @@ export function CategoryGrid() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <StaggerReveal className="mb-14 flex flex-col items-center text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B8536B]/10 to-[#E8A5AE]/10 px-5 py-1.5 text-xs font-semibold text-[#B8536B] ring-1 ring-[#B8536B]/20">
-            <Sparkles className="h-3.5 w-3.5" />
             Browse by Service
           </span>
           <h2 className="mt-4 text-4xl font-extrabold tracking-tight text-[#2B1E20] sm:text-5xl lg:text-6xl">

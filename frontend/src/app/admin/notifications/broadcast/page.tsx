@@ -13,10 +13,10 @@ const AUDIENCE_OPTIONS = [
 ];
 
 const URGENCY_OPTIONS = [
-  { value: "LOW", label: "Low — Informational" },
-  { value: "NORMAL", label: "Normal — Standard Alert" },
-  { value: "HIGH", label: "High — Urgent Notice" },
-  { value: "CRITICAL", label: "Critical — Emergency" },
+  { value: "LOW", label: "Low: Informational" },
+  { value: "NORMAL", label: "Normal: Standard Alert" },
+  { value: "HIGH", label: "High: Urgent Notice" },
+  { value: "CRITICAL", label: "Critical: Emergency" },
 ];
 
 const KARACHI_ZONES = ["", "All Karachi", "Clifton", "DHA", "Gulshan-e-Iqbal", "North Karachi", "Saddar", "PECHS"];
@@ -67,7 +67,7 @@ export default function BroadcastPage() {
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">Target Audience</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {AUDIENCE_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
@@ -84,7 +84,7 @@ export default function BroadcastPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">Urgency Level</label>
                 <select
@@ -126,10 +126,10 @@ export default function BroadcastPage() {
               />
             </div>
 
-            <div className="flex gap-3 pt-2">
-              <Button onClick={handleTransmit} disabled={send.isPending || !d.messageBody.trim()} className="gap-2 flex-1">
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+              <Button onClick={handleTransmit} disabled={send.isPending || !d.messageBody.trim()} className="gap-2 sm:flex-1">
                 <Send className="h-4 w-4" />
-                {send.isPending ? "Transmitting…" : "Transmit Immediate Broadcast Alert"}
+                {send.isPending ? "Transmitting…" : "Broadcast Alert"}
               </Button>
               <Button variant="outline" className="gap-2">
                 <Clock className="h-4 w-4" /> Schedule Later

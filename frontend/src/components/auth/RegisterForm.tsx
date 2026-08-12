@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { User, Mail, Phone, Lock, Eye, EyeOff, Store, ArrowRight, Sparkles, MailCheck } from "lucide-react";
+import { User, Mail, Phone, Lock, Eye, EyeOff, Store, ArrowRight, MailCheck } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
@@ -74,7 +74,6 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
       <div className="overflow-hidden rounded-2xl bg-white p-0 shadow-2xl">
         <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-6">
           <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="h-5 w-5 text-white/70" />
             <h1 className="text-xl font-bold text-white">Create Your Account</h1>
           </div>
           <p className="text-sm text-white/75">

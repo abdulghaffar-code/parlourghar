@@ -11,7 +11,7 @@ import { MobileAppSection } from "@/components/home/MobileAppSection";
 import { FloatingParticlesWrapper } from "./FloatingParticlesWrapper";
 
 export const metadata: Metadata = {
-  title: "ParlourGhar — Premium Beauty & Salon Bookings in Karachi",
+  title: "ParlourGhar | Premium Beauty & Salon Bookings in Karachi",
 };
 
 export default function HomePage() {

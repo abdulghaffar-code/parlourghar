@@ -125,11 +125,11 @@ export default function MediaPage() {
           value={about}
           onChange={(e) => setAbout(e.target.value.slice(0, ABOUT_MAX))}
           rows={4}
-          placeholder="Tell clients what makes your salon special — your specialties, experience, and what to expect…"
+          placeholder="Tell clients what makes your salon special: your specialties, experience, and what to expect…"
           className="w-full resize-none rounded-xl border border-input bg-white px-4 py-3 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
         />
         <p className="mt-2 text-xs text-gray-400">
-          Optional — shown as &quot;About the Salon&quot; on your public profile. Leave it
+          Optional. Shown as &quot;About the Salon&quot; on your public profile. Leave it
           blank and that section won&apos;t appear at all.
         </p>
       </div>
@@ -236,7 +236,7 @@ export default function MediaPage() {
 
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-pink-50 px-4 py-3 text-xs text-pink-600">
             <Images className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Upload high-quality photos of your best work — haircuts, makeup, nails, and salon ambiance — to
+            Upload high-quality photos of your best work (haircuts, makeup, nails, and salon ambiance) to
             attract more clients and build trust.
           </div>
         </div>

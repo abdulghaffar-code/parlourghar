@@ -135,7 +135,7 @@ export default function ReviewsPage() {
           <div className="flex flex-col items-center justify-center">
             <div className="flex items-center gap-2">
               <Star className="h-8 w-8 fill-yellow-400 text-yellow-400" />
-              <span className="text-4xl font-bold text-gray-900">{stats.avg ? stats.avg.toFixed(1) : "—"}</span>
+              <span className="text-4xl font-bold text-gray-900">{stats.avg ? stats.avg.toFixed(1) : "0.0"}</span>
             </div>
             {stats.avg > 0 && <div className="flex mt-1"><StarRow rating={Math.round(stats.avg)} /></div>}
             <p className="mt-1 text-xs text-gray-400">Overall Rating Score</p>
@@ -164,7 +164,7 @@ export default function ReviewsPage() {
             <p className="text-xs text-gray-600">
               {stats.total > 0
                 ? `${stats.total} verified booked-client review${stats.total === 1 ? "" : "s"} powering your marketplace rating.`
-                : "No verified reviews yet — every completed booking can earn one."}
+                : "No verified reviews yet. Every completed booking can earn one."}
             </p>
           </div>
         </div>

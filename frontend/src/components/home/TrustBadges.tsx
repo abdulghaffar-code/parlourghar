@@ -1,4 +1,4 @@
-﻿import { ShieldCheck, CalendarClock, Banknote, Sparkles } from "lucide-react";
+﻿import { ShieldCheck, CalendarClock, Banknote } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 
 const BADGES = [
@@ -48,7 +48,6 @@ export function TrustBadges() {
                 </div>
                 <h3 className="mb-3 text-lg font-bold text-white flex items-center gap-2">
                   {badge.title}
-                  <Sparkles className="h-4 w-4 text-[#F6D6DB] opacity-0 group-hover:opacity-100 transition-opacity" />
                 </h3>
                 <p className="text-sm leading-relaxed text-white/75">{badge.description}</p>
               </div>

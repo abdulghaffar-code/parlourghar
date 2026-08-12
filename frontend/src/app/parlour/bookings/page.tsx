@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import {
   Search, Plus, CalendarPlus, Check, X, Phone, Scissors, Clock, Inbox,
-  Sparkles, Gem, ListFilter, CheckCircle2, XCircle,
+  Gem, ListFilter, CheckCircle2, XCircle,
 } from "lucide-react";
 import { useMerchantBookings, useUpdateBookingStatus } from "@/hooks/useMerchantBookings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -100,7 +100,7 @@ function BookingCard({
         <div className="rounded-xl bg-gray-50/80 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Service</p>
           <p className="mt-0.5 truncate font-medium text-gray-800">
-            {booking.serviceNames?.join(", ") || "—"}
+            {booking.serviceNames?.join(", ") || ""}
           </p>
         </div>
         <div className="rounded-xl bg-gray-50/80 px-3 py-2.5">
@@ -127,7 +127,6 @@ function BookingCard({
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {parsed.eventType && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-purple-700 ring-1 ring-brand-purple-100">
-                <Sparkles className="h-3.5 w-3.5 text-brand-purple-500" />
                 {parsed.eventType}
               </span>
             )}
@@ -289,7 +288,7 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
             >
               <option value="">Select a service…</option>
               {(services ?? []).map((s) => (
-                <option key={s.id} value={s.name}>{s.name} — {formatPrice(s.price)}</option>
+                <option key={s.id} value={s.name}>{s.name} ({formatPrice(s.price)})</option>
               ))}
             </select>
           </div>
@@ -323,8 +322,8 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
                 onChange={(e) => setForm({ ...form, paymentStatus: e.target.value })}
                 className="mt-1 w-full rounded-xl border px-4 py-2.5 text-sm focus:border-brand-purple-400 focus:outline-none"
               >
-                <option value="CASH_PENDING">Cash — Pending</option>
-                <option value="CASH_PAID">Cash — Paid</option>
+                <option value="CASH_PENDING">Cash (Pending)</option>
+                <option value="CASH_PAID">Cash (Paid)</option>
                 <option value="BANK_TRANSFER">Bank Transfer</option>
                 <option value="EASYPAISA">Easypaisa</option>
                 <option value="JAZZCASH">JazzCash</option>

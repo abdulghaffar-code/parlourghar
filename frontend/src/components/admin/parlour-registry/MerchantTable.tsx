@@ -59,7 +59,7 @@ export function MerchantTable({
                 </td>
                 <td className="py-3.5 px-3 text-gray-600">
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3 text-gray-300" /> {s.area || "—"}
+                    <MapPin className="h-3 w-3 text-gray-300" /> {s.area || ""}
                   </span>
                 </td>
                 <td className="py-3.5 px-3 text-gray-600">

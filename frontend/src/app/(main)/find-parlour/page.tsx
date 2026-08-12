@@ -107,7 +107,7 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
             <p className="mt-2 flex items-center gap-1 text-xs font-medium text-brand-magenta-500">
               <Navigation className="h-3.5 w-3.5 shrink-0" />
               {salon.distanceKm.toFixed(1)} km away
-              {salon.isExpandedRadius && " — expanded radius match"}
+              {salon.isExpandedRadius && " (expanded radius match)"}
             </p>
           )}
 
@@ -220,7 +220,7 @@ function FindParlourContent() {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
           <button
@@ -255,7 +255,7 @@ function FindParlourContent() {
               title="No parlours found"
               description={
                 hasActiveFilters
-                  ? "No parlours match these filters — try a different area or clear filters."
+                  ? "No parlours match these filters. Try a different area or clear filters."
                   : "Try expanding your search area to see more premium parlours."
               }
             />

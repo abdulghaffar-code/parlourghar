@@ -24,7 +24,7 @@ export default function ParlourRegistryPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Parlour Registry</h1>
-        <p className="mt-1 text-sm text-gray-500">Merchant Master Registry — Manage all active parlours</p>
+        <p className="mt-1 text-sm text-gray-500">Merchant Master Registry: Manage all active parlours</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

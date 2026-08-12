@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { Bell, Menu, X, User, Sparkles, MapPin } from "lucide-react";
+import { Bell, Menu, X, User, MapPin } from "lucide-react";
 import { useState } from "react";
 import { cn, getInitials } from "@/lib/utils";
 import { authApi } from "@/lib/api-client";
@@ -177,7 +177,6 @@ export function Navbar() {
               onClick={() => router.push(`/login?redirect_to=${encodeURIComponent(pathname)}`)}
               className="hidden rounded-full bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-5 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 hover:from-[#A05A65] hover:to-[#B8536B] lg:inline-flex"
             >
-              <Sparkles className="h-3.5 w-3.5 mr-1.5" />
               Login / Register
             </button>
           )}

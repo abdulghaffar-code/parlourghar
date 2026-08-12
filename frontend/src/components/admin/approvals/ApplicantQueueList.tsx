@@ -119,11 +119,11 @@ function ApplicantCard({ applicant: a }: { applicant: Applicant }) {
         <div className="mt-3.5 flex flex-wrap gap-1.5">
           <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 ring-1 ring-gray-100">
             <User className="h-3 w-3 shrink-0 text-gray-400" />
-            <span className="truncate">{a.ownerName || "—"}</span>
+            <span className="truncate">{a.ownerName || ""}</span>
           </span>
           <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 ring-1 ring-gray-100">
             <Mail className="h-3 w-3 shrink-0 text-gray-400" />
-            <span className="truncate">{a.contactEmail || "—"}</span>
+            <span className="truncate">{a.contactEmail || ""}</span>
           </span>
         </div>
 

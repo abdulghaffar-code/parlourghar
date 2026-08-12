@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Store, Sparkles } from "lucide-react";
+import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Store } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
@@ -56,7 +56,6 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
         <div className="overflow-hidden rounded-2xl bg-white shadow-xl">
           <div className="px-8 py-10">
             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-[#B8536B]" />
               Welcome Back
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">

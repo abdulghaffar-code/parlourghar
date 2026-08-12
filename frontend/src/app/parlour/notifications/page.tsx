@@ -51,7 +51,7 @@ export default function NotificationsPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-brand-purple-700">Notification Center</h1>
           <p className="text-sm text-gray-500">
-            {unreadCount > 0 ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}` : "All caught up — no unread notifications"}
+            {unreadCount > 0 ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}` : "All caught up. No unread notifications"}
           </p>
         </div>
         <div className="flex items-center gap-2">

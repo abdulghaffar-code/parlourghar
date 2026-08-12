@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Search, CalendarCheck, Sparkles, Star, ShieldCheck, Wallet, Zap, Bell,
+  Search, CalendarCheck, Star, ShieldCheck, Wallet, Zap, Bell,
   Store, FileCheck, Rocket, PlayCircle, MapPin, Clock,
 } from "lucide-react";
 
@@ -24,7 +24,7 @@ const CLIENT_STEPS = [
     text: "The salon reviews your request and accepts it. You get an instant notification the moment your appointment is confirmed.",
   },
   {
-    icon: Sparkles,
+    icon: null,
     title: "4. Get Glam-Ready",
     text: "Visit the salon at your slot, enjoy your treatment, and pay right there. Then leave a review to help others choose.",
   },
@@ -34,7 +34,7 @@ const BENEFITS = [
   { icon: ShieldCheck, title: "Verified Salons Only", text: "Every partner parlour is checked for quality and hygiene before it goes live." },
   { icon: Wallet, title: "Pay at the Salon", text: "No upfront payment, ever. Book for free and pay only after your service." },
   { icon: Zap, title: "Backup-Generator Filter", text: "Filter for salons with power backup so load-shedding never ruins your appointment." },
-  { icon: Clock, title: "Real-Time Availability", text: "See who's open right now and grab instant slots — no phone calls or waiting." },
+  { icon: Clock, title: "Real-Time Availability", text: "See who's open right now and grab instant slots. No phone calls or waiting." },
   { icon: Bell, title: "Live Updates", text: "Get notified the instant a salon accepts, updates, or is running behind on your booking." },
   { icon: Star, title: "Honest Reviews", text: "Read verified reviews from real customers and share your own after every visit." },
 ];
@@ -43,7 +43,7 @@ const PARTNER_STEPS = [
   {
     icon: Store,
     title: "1. Create a Salon Owner Account",
-    text: "Register as a Salon Owner in seconds — just your name, email, phone, and a password.",
+    text: "Register as a Salon Owner in seconds, with just your name, email, phone, and a password.",
   },
   {
     icon: FileCheck,
@@ -58,7 +58,7 @@ const PARTNER_STEPS = [
   {
     icon: Rocket,
     title: "4. Start Accepting Bookings",
-    text: "Manage bookings, services, staff, offers, and reviews from your dashboard — and get paid at the salon.",
+    text: "Manage bookings, services, staff, offers, and reviews from your dashboard, and get paid at the salon.",
   },
 ];
 
@@ -68,11 +68,11 @@ export default function HowToUsePage() {
       {/* ── Hero ── */}
       <div className="bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 py-20 text-center">
         <span className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">
-          <Sparkles className="h-3.5 w-3.5" /> Your Guide to ParlourGhar
+          Your Guide to ParlourGhar
         </span>
         <h1 className="text-4xl font-extrabold text-white sm:text-5xl">How to Use ParlourGhar</h1>
         <p className="mx-auto mt-4 max-w-2xl px-4 text-base text-white/80">
-          ParlourGhar connects you with Karachi&apos;s finest verified salons — book premium
+          ParlourGhar connects you with Karachi&apos;s finest verified salons. Book premium
           beauty services in minutes, or grow your parlour by joining our platform. Here&apos;s
           everything you need to know.
         </p>
@@ -83,7 +83,7 @@ export default function HowToUsePage() {
         <section>
           <div className="text-center">
             <h2 className="text-2xl font-bold text-brand-purple-700 sm:text-3xl">
-              Booking a Service — Step by Step
+              Booking a Service: Step by Step
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-gray-600">
               Getting an appointment at a top salon takes less than two minutes.
@@ -94,7 +94,7 @@ export default function HowToUsePage() {
             {CLIENT_STEPS.map(({ icon: Icon, title, text }) => (
               <div key={title} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
                 <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-purple-50">
-                  <Icon className="h-6 w-6 text-brand-purple-600" />
+                  {Icon && <Icon className="h-6 w-6 text-brand-purple-600" />}
                 </span>
                 <h3 className="mt-4 font-bold text-gray-900">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{text}</p>
@@ -163,7 +163,7 @@ export default function HowToUsePage() {
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-gray-300">
               List your salon on ParlourGhar and start receiving bookings from customers across
-              Karachi — no setup fees, no commission upfront.
+              Karachi, with no setup fees and no commission upfront.
             </p>
           </div>
 

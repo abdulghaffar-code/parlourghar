@@ -73,11 +73,11 @@ export function ImageUploadTile({
       // user, and were previously indistinguishable from this toast alone.
       let description = "Please try again.";
       if (err?.code === "ECONNABORTED") {
-        description = "The upload took too long — try a smaller image or a faster connection.";
+        description = "The upload took too long. Try a smaller image or a faster connection.";
       } else if (!err?.response) {
-        description = "Can't reach the server — check your connection and try again.";
+        description = "Can't reach the server. Check your connection and try again.";
       } else if (err.response.status === 401) {
-        description = "Your session expired — please log in again and retry.";
+        description = "Your session expired. Please log in again and retry.";
       } else if (err.response.data?.message) {
         description = err.response.data.message;
       }

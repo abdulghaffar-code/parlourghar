@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { Search, CalendarCheck, Sparkles, ArrowRight } from "lucide-react";
+import { Search, CalendarCheck, ArrowRight } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 import { TiltCard3D } from "@/components/effects/TiltCard3D";
 
@@ -18,11 +18,11 @@ const STEPS = [
     icon: CalendarCheck,
     title: "Book Instantly",
     description:
-      "Select your service, pick a real-time available slot, and confirm your booking in secondsâ€”no calls needed.",
+      "Select your service, pick a real-time available slot, and confirm your booking in seconds. No calls needed.",
     color: "from-[#E8A5AE] to-[#F6D6DB]",
   },
   {
-    icon: Sparkles,
+    icon: null,
     title: "Get Glam & Enjoy",
     description:
       "Visit the salon, get pampered by expert professionals, and pay after your service. No upfront charges.",
@@ -88,7 +88,7 @@ export function HowItWorksSection() {
 
                   {/* Icon */}
                   <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#B8536B]/10 to-[#F6D6DB]/20 group-hover:scale-110 transition-transform duration-300">
-                    <step.icon className="h-7 w-7 text-[#B8536B]" />
+                    {step.icon && <step.icon className="h-7 w-7 text-[#B8536B]" />}
                   </div>
 
                   <h3 className="text-xl font-bold text-[#2B1E20] mb-3">

@@ -24,7 +24,7 @@ export interface ApprovalNotificationInput {
  * has been approved and they can now log in.
  */
 export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Promise<boolean> {
-  const message = `🎉 *ParlourGhar* — Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅\n\nYou can now log in to your account and start accepting bookings.\n\n👉 ${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard\n\nWelcome aboard!\n— Team ParlourGhar`;
+  const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅\n\nYou can now log in to your account and start accepting bookings.\n\n👉 ${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard\n\nWelcome aboard!\nTeam ParlourGhar`;
 
   const apiUrl = process.env.WHATSAPP_API_URL;
   const apiKey = process.env.WHATSAPP_API_KEY;
@@ -65,7 +65,7 @@ export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Pro
  * approved and they can now log in.
  */
 export async function sendEmailApproval(data: ApprovalNotificationInput): Promise<boolean> {
-  const subject = `🎉 ${data.salonName} — Registration Approved on ParlourGhar!`;
+  const subject = `🎉 ${data.salonName}: Registration Approved on ParlourGhar!`;
   const html = `
 <!DOCTYPE html>
 <html>

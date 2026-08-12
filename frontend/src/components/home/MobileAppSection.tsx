@@ -33,7 +33,7 @@ export function MobileAppSection() {
             <p className="mt-4 text-lg text-[#2B1E20]/60 leading-relaxed">
               Take ParlourGhar on the go! Our mobile app will let you book
               appointments, track your favorites, and get exclusive push
-              notifications for deals — all from your phone.
+              notifications for deals, all from your phone.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">

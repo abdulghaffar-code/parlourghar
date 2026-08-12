@@ -89,7 +89,7 @@ export default function WorkingHoursPage() {
       pushToast({
         variant: "success",
         title: "Progress saved",
-        description: "You can safely continue later — nothing is lost.",
+        description: "You can safely continue later. Nothing is lost.",
       });
     }
     window.addEventListener("pg:save-progress", handleSaveProgress);

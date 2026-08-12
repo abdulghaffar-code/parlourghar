@@ -296,7 +296,7 @@ export default function StaffPage() {
         </div>
         <p className="text-sm text-white/90">
           {stats.capacity >= 70
-            ? "Your floor is busy — consider staggering breaks outside peak hours to keep capacity high."
+            ? "Your floor is busy. Consider staggering breaks outside peak hours to keep capacity high."
             : "You have free capacity right now. Promote walk-in availability to boost revenue during off-peak slots."}
         </p>
       </div>

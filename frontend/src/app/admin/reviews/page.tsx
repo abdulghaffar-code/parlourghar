@@ -79,7 +79,7 @@ export default function AdminReviewsPage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900">Reviews Management</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Client reviews by parlour — rating and feedback for every booking experience
+          Client reviews by parlour: rating and feedback for every booking experience
         </p>
       </div>
 
@@ -108,7 +108,7 @@ export default function AdminReviewsPage() {
           <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">
             {all.length
               ? (all.reduce((a, s) => a + s.averageRating * s.totalReviews, 0) / all.reduce((a, s) => a + s.totalReviews, 0)).toFixed(1)
-              : "—"}
+              : "0.0"}
           </p>
           <p className="mt-1.5 text-sm font-semibold text-gray-600">Platform average rating</p>
         </div>

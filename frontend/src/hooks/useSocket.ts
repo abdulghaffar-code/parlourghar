@@ -54,7 +54,7 @@ export function useSocket() {
       useToastStore.getState().push({
         variant: "success",
         title: "New booking received",
-        description: serviceName ? `${clientName} — ${serviceName}` : clientName,
+        description: serviceName ? `${clientName} · ${serviceName}` : clientName,
       });
       useNotificationStore.getState().add({
         title: "New booking received",

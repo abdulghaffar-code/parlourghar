@@ -71,11 +71,11 @@ export function ClientDetailDrawer({ clientId, onClose }: Props) {
               <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div className="flex items-center gap-2">
                   <Phone className="h-3.5 w-3.5 text-gray-400" />
-                  <span className="text-gray-700">{data.phone ?? "—"}</span>
+                  <span className="text-gray-700">{data.phone ?? ""}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-gray-400" />
-                  <span className="text-gray-700">{data.area ?? "—"}</span>
+                  <span className="text-gray-700">{data.area ?? ""}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Mail className="h-3.5 w-3.5 text-gray-400" />

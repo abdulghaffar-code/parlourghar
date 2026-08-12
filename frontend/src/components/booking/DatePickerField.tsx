@@ -141,7 +141,7 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
           </div>
 
           <p className="mt-3 border-t border-gray-100 pt-3 text-center text-[11px] text-gray-400">
-            Past dates are unavailable — pick today or any day ahead.
+            Past dates are unavailable. Pick today or any day ahead.
           </p>
         </div>
       )}

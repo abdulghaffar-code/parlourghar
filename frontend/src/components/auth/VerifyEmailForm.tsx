@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  MailCheck, ShieldCheck, Loader2, RefreshCw, XCircle, CheckCircle2, Sparkles, ArrowLeft,
+  MailCheck, ShieldCheck, Loader2, RefreshCw, XCircle, CheckCircle2, ArrowLeft,
 } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
@@ -234,7 +234,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
                   Verifying…
                 </>
               ) : expired ? (
-                "Code expired — resend a new one"
+                "Code expired: resend a new one"
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
@@ -254,7 +254,6 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
         </div>
 
         <p className="mt-4 text-center text-xs text-gray-400">
-          <Sparkles className="mr-1 inline h-3 w-3" />
           Codes are valid for 2 minutes and can only be used once.
         </p>
       </motion.div>

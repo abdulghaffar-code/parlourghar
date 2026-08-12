@@ -5,7 +5,7 @@ import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDateTime } from "@/lib/utils";
 import {
   X, Building2, MapPin, Users, CalendarDays, ClipboardList, Phone, Mail,
-  User, Sparkles, Star,
+  User, Star,
 } from "lucide-react";
 
 interface Props {
@@ -77,7 +77,7 @@ export function ParlourDetailDrawer({ salonId, onClose }: Props) {
               <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div>
                   <p className="text-xs text-gray-400">Owner</p>
-                  <p className="font-medium text-gray-800">{data.salon.owner?.name ?? "—"}</p>
+                  <p className="font-medium text-gray-800">{data.salon.owner?.name ?? ""}</p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-400">Status</p>
@@ -85,15 +85,14 @@ export function ParlourDetailDrawer({ salonId, onClose }: Props) {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5 text-gray-400" />
-                  <span className="text-gray-700">{data.salon.owner?.phone ?? "—"}</span>
+                  <span className="text-gray-700">{data.salon.owner?.phone ?? ""}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5 text-gray-400" />
-                  <span className="text-gray-700">{data.salon.owner?.email ?? "—"}</span>
+                  <span className="text-gray-700">{data.salon.owner?.email ?? ""}</span>
                 </div>
               </div>
               <p className="mt-3 text-xs text-gray-400">
-                <Sparkles className="mr-1 inline h-3 w-3 text-amber-400" />
                 Joined {formatDateTime(data.salon.createdAt)}
               </p>
             </div>

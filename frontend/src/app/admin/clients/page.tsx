@@ -100,12 +100,12 @@ export default function ClientsPage() {
                     </td>
                     <td className="py-3.5 px-3 text-xs text-gray-600">
                       <span className="inline-flex items-center gap-1">
-                        <Phone className="h-3 w-3 text-gray-300" /> {c.phone ?? "—"}
+                        <Phone className="h-3 w-3 text-gray-300" /> {c.phone ?? ""}
                       </span>
                     </td>
                     <td className="py-3.5 px-3 text-gray-600">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-gray-300" /> {c.area ?? "—"}
+                        <MapPin className="h-3 w-3 text-gray-300" /> {c.area ?? ""}
                       </span>
                     </td>
                     <td className="py-3.5 px-3">

@@ -44,7 +44,7 @@ export function SalonShowcase({ salon }: SalonShowcaseProps) {
         >
           <Image
             src={src}
-            alt={`${salon.name} — showcase photo ${i + 1}`}
+            alt={`${salon.name} showcase photo ${i + 1}`}
             fill
             sizes="100vw"
             // Slow, continuous Ken-Burns drift on every slide (not just the

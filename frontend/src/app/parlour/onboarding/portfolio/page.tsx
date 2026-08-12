@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Images, Info, ArrowLeft, ArrowRight, Sparkles, UserRound, FileText } from "lucide-react";
+import { Images, Info, ArrowLeft, ArrowRight, UserRound, FileText } from "lucide-react";
 import { portfolioSchema, type PortfolioForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep2 } from "@/hooks/useOnboardingWizard";
 import { useOnboardingStore } from "@/store/onboardingStore";
@@ -80,7 +80,7 @@ export default function PortfolioPage() {
       pushToast({
         variant: "success",
         title: "Progress saved",
-        description: "You can safely continue later — nothing is lost.",
+        description: "You can safely continue later. Nothing is lost.",
       });
     }
     window.addEventListener("pg:save-progress", handleSaveProgress);
@@ -147,7 +147,7 @@ export default function PortfolioPage() {
     <div className="mx-auto max-w-5xl">
       {/* Intro banner */}
       <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 px-8 py-7">          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
-          <Sparkles className="h-3 w-3" /> Step 2 of 3
+          Step 2 of 3
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-white">Showcase Your Salon</h1>
         <p className="mt-1 max-w-xl text-sm text-white/75">
@@ -173,12 +173,12 @@ export default function PortfolioPage() {
             {...register("about")}
             maxLength={ABOUT_MAX}
             rows={4}
-            placeholder="Tell clients what makes your salon special — your specialties, experience, and what to expect…"
+            placeholder="Tell clients what makes your salon special: your specialties, experience, and what to expect…"
             className="w-full resize-none rounded-xl border border-input bg-white px-4 py-3 text-sm focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
           />
           {errors.about && <p className="mt-1 text-xs text-red-500">{errors.about.message}</p>}
           <p className="mt-2 text-xs text-gray-400">
-            Optional — shown as &quot;About the Salon&quot; on your public profile. Leave it
+            Optional. Shown as &quot;About the Salon&quot; on your public profile. Leave it
             blank and that section won&apos;t appear at all.
           </p>
         </div>

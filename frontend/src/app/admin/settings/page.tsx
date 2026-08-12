@@ -112,7 +112,7 @@ export default function AdminSettingsPage() {
               className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${maintenance ? "bg-red-500 shadow-inner shadow-red-700/20" : "bg-gray-200"}`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${maintenance ? "translate-x-5" : "translate-x-0.5"}`}
+                className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${maintenance ? "translate-x-5" : "translate-x-0"}`}
               />
             </button>
           </div>

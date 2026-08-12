@@ -117,7 +117,7 @@ export function SalonCard({ salon, variant = "grid" }: SalonCardProps) {
           <div className="absolute inset-0 overflow-hidden transition-transform duration-300 ease-out group-hover:scale-[1.04]">
             <Image
               src={salonCoverImage(salon)}
-              alt={`${salon.name} — ${salon.area}, Karachi`}
+              alt={`${salon.name}, ${salon.area}, Karachi`}
               fill
               sizes="(max-width: 640px) 87vw, (max-width: 1024px) 48vw, 32vw"
               className="object-cover"

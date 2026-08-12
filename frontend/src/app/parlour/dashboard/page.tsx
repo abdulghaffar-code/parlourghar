@@ -1,7 +1,7 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { DollarSign, Calendar, Users, Star, ArrowRight, Sparkles, TriangleAlert } from "lucide-react";
+import { DollarSign, Calendar, Users, Star, ArrowRight, TriangleAlert } from "lucide-react";
 import { dashboardApi, staffApi, servicesApi } from "@/lib/api-client";
 import { StatCard } from "@/components/parlour/dashboard/StatCard";
 import { ScheduleTimeline } from "@/components/parlour/dashboard/ScheduleTimeline";
@@ -97,7 +97,7 @@ export default function DashboardPage() {
               href="/parlour/services"
               className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-purple-600 to-brand-magenta-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-purple-600/20 transition-all hover:shadow-md hover:shadow-brand-purple-600/30"
             >
-              <Sparkles className="h-4 w-4" /> Add Services
+              Add Services
             </Link>
           </div>
         </div>
@@ -128,7 +128,7 @@ export default function DashboardPage() {
           <StatCard
             icon={Users} iconBg="bg-orange-100 text-orange-600"
             label="Upcoming Today" value={`${s.upcomingToday} Clients`}
-            subtitle={`Next slot at ${s.nextSlotTime ? formatTime(s.nextSlotTime) : "—"}`}
+            subtitle={`Next slot at ${s.nextSlotTime ? formatTime(s.nextSlotTime) : ""}`}
           />
           <StatCard
             icon={Star} iconBg="bg-yellow-100 text-yellow-600"

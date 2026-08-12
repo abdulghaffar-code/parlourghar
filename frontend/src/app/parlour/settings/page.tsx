@@ -133,7 +133,7 @@ export default function SettingsPage() {
             <h2 className="font-bold text-gray-900">Working Hours</h2>
           </div>
           <p className="text-sm text-gray-500 mb-4">
-            Set your opening and closing time for each day of the week — {openDays} day{openDays === 1 ? "" : "s"} open.
+            Set your opening and closing time for each day of the week. {openDays} day{openDays === 1 ? "" : "s"} open.
           </p>
 
           <div className="space-y-2.5">

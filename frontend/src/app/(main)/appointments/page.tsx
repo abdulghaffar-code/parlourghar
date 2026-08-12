@@ -160,7 +160,7 @@ function BookingCard({ booking }: { booking: Booking }) {
                 {completed ? "Service" : `Services (${booking.services.length})`}
               </p>
               <p className="truncate text-sm font-semibold text-gray-800">
-                {serviceNames || "—"}
+                {serviceNames || ""}
               </p>
             </div>
           </div>
@@ -354,7 +354,7 @@ function RejectedCard({ booking }: { booking: Booking }) {
             <div>
               <p className="text-xs text-gray-400">Services</p>
               <p className="truncate text-sm font-semibold text-gray-800">
-                {booking.services.map((s) => s.name).join(", ") || "—"}
+                {booking.services.map((s) => s.name).join(", ") || ""}
               </p>
             </div>
           </div>

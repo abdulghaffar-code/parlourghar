@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles, ArrowRight, Bell } from "lucide-react";
+import { ArrowRight, Bell } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 import { MagneticButton } from "@/components/effects/MagneticButton";
 
@@ -52,7 +52,6 @@ export function NewsletterSection() {
             viewport={{ once: true }}
             className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white/90 backdrop-blur-sm mb-4"
           >
-            <Sparkles className="h-3.5 w-3.5" />
             Stay in the Loop
           </motion.span>
 
