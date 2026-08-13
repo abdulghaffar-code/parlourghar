@@ -187,16 +187,30 @@ export default function WorkingHoursPage() {
       </div>
 
       {/* Navigation */}
-      <div className="mt-6 flex items-center justify-between border-t pt-6">
-        <Button variant="outline" onClick={() => router.push("/parlour/onboarding/portfolio")}>
+      <div className="mt-6 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <Button
+          variant="outline"
+          onClick={() => router.push("/parlour/onboarding/portfolio")}
+          className="w-full sm:w-auto"
+        >
           <ArrowLeft className="h-4 w-4" /> Back to Portfolio
         </Button>
-        <div className="text-right">
-          <Button variant="magenta" size="lg" onClick={onSubmit}          disabled={step3.isPending} className="gap-2">
-            {step3.isPending ? "Submitting…" : "Submit Application & Launch Portal"}
+        <div className="text-center sm:text-right">
+          <Button
+            variant="magenta"
+            size="lg"
+            onClick={onSubmit}
+            disabled={step3.isPending}
+            className="w-full gap-2 sm:w-auto"
+          >
+            {/* Buttons don't wrap text, so a narrow phone can't fit the full
+                label on one line — swap to a shorter one instead of letting
+                it overflow the screen. */}
+            <span className="sm:hidden">{step3.isPending ? "Submitting…" : "Submit & Launch"}</span>
+            <span className="hidden sm:inline">{step3.isPending ? "Submitting…" : "Submit Application & Launch Portal"}</span>
             <Rocket className="h-4 w-4" />
           </Button>
-          <p className="mt-2 text-xs text-gray-400 flex items-center gap-1 justify-end">
+          <p className="mt-2 flex items-center justify-center gap-1 text-xs text-gray-400 sm:justify-end">
             <ShieldCheck className="h-3 w-3" /> Your account is subject to visual vetting within 24 operational hours.
           </p>
         </div>

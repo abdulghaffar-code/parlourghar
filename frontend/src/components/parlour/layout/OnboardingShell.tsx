@@ -125,9 +125,9 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>
 
       {/* Footer */}
-      <footer className="border-t bg-white py-5 px-8 flex items-center justify-between mt-12">
+      <footer className="mt-12 flex flex-col items-center gap-3 border-t bg-white px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <span className="text-sm font-bold text-gray-700">ParlourGhar</span>
-        <div className="flex items-center gap-6 text-xs text-gray-400">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-xs text-gray-400">
           <Link href="#">Privacy Policy</Link>
           <Link href="#">Terms of Service</Link>
           <Link href="#">Legal Notices</Link>

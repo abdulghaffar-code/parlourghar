@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Info, AlertTriangle, XCircle, Bell, X } from "lucide-react";
 import { useToastStore, type ToastVariant } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ const VARIANT_STYLES: Record<ToastVariant, { border: string; icon: React.ReactNo
 
 export function Toaster() {
   const { toasts, dismiss } = useToastStore();
+  const router = useRouter();
 
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
@@ -21,11 +23,20 @@ export function Toaster() {
         return (
           <div
             key={t.id}
+            role="status"
+            onClick={
+              t.href
+                ? () => {
+                    dismiss(t.id);
+                    router.push(t.href!);
+                  }
+                : undefined
+            }
             className={cn(
               "pointer-events-auto flex items-start gap-3 rounded-xl border border-l-4 bg-white px-4 py-3 shadow-lg animate-in slide-in-from-right",
-              style.border
+              style.border,
+              t.href && "cursor-pointer hover:shadow-xl"
             )}
-            role="status"
           >
             <div className="mt-0.5 shrink-0">{style.icon}</div>
             <div className="min-w-0 flex-1">
@@ -33,7 +44,10 @@ export function Toaster() {
               {t.description && <p className="mt-0.5 text-xs text-gray-500">{t.description}</p>}
             </div>
             <button
-              onClick={() => dismiss(t.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                dismiss(t.id);
+              }}
               className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100"
               aria-label="Dismiss"
             >

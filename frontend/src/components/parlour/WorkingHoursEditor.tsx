@@ -1,6 +1,5 @@
 "use client";
 import { Clock } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -30,10 +29,12 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
   const label = TIMES.find((t) => t.value === value)?.label ?? value;
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-10 flex-1 gap-1.5 border-gray-200 bg-gray-50/60 text-sm font-medium text-gray-700 hover:border-brand-purple-300">
-        <span className="flex items-center gap-1.5 truncate">
+      {/* min-w-0 lets this shrink instead of overflowing the row on a
+          narrow card — the label inside truncates first. */}
+      <SelectTrigger className="h-9 min-w-0 flex-1 gap-1.5 border-gray-200 bg-gray-50/60 text-sm font-medium text-gray-700 hover:border-brand-purple-300">
+        <span className="flex min-w-0 items-center gap-1.5 truncate">
           <Clock className="h-3.5 w-3.5 shrink-0 text-brand-purple-400" />
-          {label}
+          <span className="truncate">{label}</span>
         </span>
       </SelectTrigger>
       <SelectContent className="max-h-64">
@@ -48,11 +49,51 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 /**
+ * Compact Open/Closed segmented control — two explicit, self-labeled
+ * buttons instead of a bare Switch (which needed an adjacent "Off/Open"
+ * text label to read unambiguously, and was the source of an earlier bug
+ * where a stray second Switch rendered on non-Sunday rows).
+ */
+function OpenClosedToggle({ isOffDay, onChange }: { isOffDay: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="inline-flex shrink-0 rounded-full bg-gray-100 p-0.5">
+      <button
+        type="button"
+        onClick={() => onChange(false)}
+        aria-pressed={!isOffDay}
+        className={cn(
+          "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+          !isOffDay ? "bg-white text-brand-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-600"
+        )}
+      >
+        Open
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(true)}
+        aria-pressed={isOffDay}
+        className={cn(
+          "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+          isOffDay ? "bg-white text-gray-700 shadow-sm" : "text-gray-400 hover:text-gray-600"
+        )}
+      >
+        Off
+      </button>
+    </div>
+  );
+}
+
+/**
  * Shared day-by-day open/close editor used on both the onboarding
  * "Working Hours" step and the Settings page, so the two never drift.
- * Renders exactly one Off-day switch per row (the old inline version
- * rendered a second copy for every non-Sunday row once it was toggled
- * off) and swaps the native <select> for the app's styled Select.
+ *
+ * Redesigned as a day-card list: the day name + Open/Closed toggle always
+ * sit on their own compact row (small, fixed-size pieces that never fight
+ * each other for space), and the time range — the one part with real width
+ * needs — gets its own row underneath only when the day is open. That
+ * structure is what actually prevents overflow on a narrow card, rather
+ * than trying to cram day + two time pickers + a toggle onto one line and
+ * hoping there's room.
  */
 export function WorkingHoursEditor({
   hours,
@@ -70,37 +111,34 @@ export function WorkingHoursEditor({
           <div
             key={day}
             className={cn(
-              "flex flex-col gap-3 rounded-xl border px-4 py-3 transition-colors sm:flex-row sm:items-center",
-              row.isOffDay ? "border-gray-100 bg-gray-50/60" : "border-gray-200 bg-white"
+              "rounded-2xl border p-3.5 transition-colors",
+              row.isOffDay ? "border-gray-100 bg-gray-50/60" : "border-brand-purple-100/70 bg-white shadow-sm"
             )}
           >
-            <span
-              className={cn(
-                "w-24 shrink-0 text-sm font-semibold",
-                idx === 0 ? "text-brand-magenta-600" : "text-gray-700"
-              )}
-            >
-              {day}
-            </span>
+            <div className="flex items-center justify-between gap-3">
+              <span
+                className={cn(
+                  "text-sm font-semibold",
+                  idx === 0 ? "text-brand-magenta-600" : "text-gray-800"
+                )}
+              >
+                {day}
+              </span>
+              <OpenClosedToggle isOffDay={row.isOffDay} onChange={(v) => onChange(idx, "isOffDay", v)} />
+            </div>
 
             {row.isOffDay ? (
-              <span className="flex-1 text-sm italic text-gray-400">Closed all day</span>
+              <p className="mt-2 text-xs italic text-gray-400">Closed all day</p>
             ) : (
-              <div className="flex flex-1 items-center gap-2">
+              // Stacked on mobile — two full-width time pickers side by side
+              // get too cramped to read on a narrow phone; from sm: up
+              // there's enough room to sit them in a row again.
+              <div className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                 <TimeSelect value={row.openTime} onChange={(v) => onChange(idx, "openTime", v)} />
-                <span className="shrink-0 text-xs font-medium text-gray-400">to</span>
+                <span className="shrink-0 self-center text-xs font-medium text-gray-400 sm:text-sm sm:text-gray-300">to</span>
                 <TimeSelect value={row.closeTime} onChange={(v) => onChange(idx, "closeTime", v)} />
               </div>
             )}
-
-            <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-              <span className="text-xs font-medium text-gray-500">{row.isOffDay ? "Off" : "Open"}</span>
-              <Switch
-                checked={row.isOffDay}
-                onCheckedChange={(v) => onChange(idx, "isOffDay", v)}
-                className="data-[state=checked]:bg-gray-400"
-              />
-            </div>
           </div>
         );
       })}

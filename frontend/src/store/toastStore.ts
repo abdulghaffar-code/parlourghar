@@ -7,6 +7,8 @@ export interface Toast {
   title: string;
   description?: string;
   variant: ToastVariant;
+  /** When set, clicking the toast (outside the dismiss button) navigates here. */
+  href?: string;
 }
 
 interface ToastStore {

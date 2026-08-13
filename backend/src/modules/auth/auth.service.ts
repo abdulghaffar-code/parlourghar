@@ -115,39 +115,71 @@ async function buildAuthResult(user: SafeUser) {
   return { user: enrichedUser, tokens, exchangeToken };
 }
 
+const SAFE_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  phone: true,
+  role: true,
+  area: true,
+  avatarUrl: true,
+  isEmailVerified: true,
+  createdAt: true,
+} as const;
+
 export async function register(dto: RegisterInput) {
   // Emails are case-insensitive — store and look up a normalized form.
   const email = dto.email.trim().toLowerCase();
   const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) throw new ConflictError("Email already registered");
+
+  // A *verified* account already owns this email — never silently overwrite
+  // it (that'd be a password-reset-by-anyone hole). Send them to log in instead.
+  if (existing?.isEmailVerified) {
+    throw new ConflictError("Email already registered");
+  }
 
   const passwordHash = await bcrypt.hash(dto.password, 12);
-
-  // Every new account starts unverified. Mint a 6-digit OTP (2-minute expiry)
-  // and email it — login stays blocked until the user verifies.
   const otp = generateOtp();
   const otpHash = await bcrypt.hash(otp, 10);
   const otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
 
-  // Deliver the OTP BEFORE creating the account: if the email send fails we
-  // throw here, so no stranded unverified account is ever left behind (and a
-  // retry won't hit "Email already registered").
+  // Deliver the OTP BEFORE writing to the DB: if the email send fails we
+  // throw here, so no stranded/half-written account is ever left behind.
   await sendOtpEmail(email, otp);
 
-  const user = await prisma.user.create({
-    data: {
-      name: dto.name,
-      email,
-      phone: dto.phone,
-      area: dto.area,
-      passwordHash,
-      role: dto.role ?? "CLIENT",
-      isEmailVerified: false,
-      otpHash,
-      otpExpiresAt,
-    },
-    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
-  });
+  // An *unverified* row for this email means an earlier signup attempt was
+  // abandoned before OTP verification (e.g. the browser closed mid-flow) —
+  // nobody has actually claimed this email yet, so restarting registration
+  // resumes that same row (fresh details + a new OTP) instead of bouncing
+  // off "already registered" with no way forward.
+  const user = existing
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          name: dto.name,
+          phone: dto.phone,
+          area: dto.area,
+          passwordHash,
+          role: dto.role ?? existing.role,
+          otpHash,
+          otpExpiresAt,
+        },
+        select: SAFE_USER_SELECT,
+      })
+    : await prisma.user.create({
+        data: {
+          name: dto.name,
+          email,
+          phone: dto.phone,
+          area: dto.area,
+          passwordHash,
+          role: dto.role ?? "CLIENT",
+          isEmailVerified: false,
+          otpHash,
+          otpExpiresAt,
+        },
+        select: SAFE_USER_SELECT,
+      });
 
   // No tokens yet — the account must be verified before any login access.
   return { user, requiresVerification: true };

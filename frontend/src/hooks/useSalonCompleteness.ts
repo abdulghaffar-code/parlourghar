@@ -22,5 +22,9 @@ export function useSalonCompleteness() {
     queryKey: ["salon-completeness"],
     queryFn: () => dashboardApi.getCompleteness().then((r) => r.data),
     refetchInterval: 15_000,
+    // Overrides the app-wide 5-minute default — this must never serve a
+    // stale "still incomplete" verdict on a fresh mount/tab-focus after the
+    // owner just fixed something on another page.
+    staleTime: 0,
   });
 }
