@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
       // are set (real deployments). Missing this meant every real salon
       // photo on the live site would 400 the same way.
       { protocol: "https", hostname: "res.cloudinary.com" },
+      // Google account profile photos, used as the default avatarUrl for
+      // users who sign in with "Continue with Google". Missing this meant
+      // next/image 400'd the picture and the browser fell back to showing
+      // the <Image> alt text (the user's name) instead of their photo.
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
     // Next 16 added SSRF protection that 400s any remote image URL
     // resolving to a private/loopback IP — "localhost" is one — regardless
