@@ -180,21 +180,29 @@ export function BookingWizard({
   );
   const [activeCategory, setActiveCategory] = useState("");
 
-  // Whenever the wizard opens, land on whichever category the service the
-  // visitor actually clicked "Add" for belongs to — e.g. clicking "Hair Cut"
-  // on the salon page then "Book Now" should open straight into "Hair Care",
-  // not default to the first tab and make them go find it again.
+  // Whenever the wizard opens, (1) pre-check whatever services are already
+  // in the cart and (2) land on whichever category the service the visitor
+  // actually clicked "Add" for belongs to — e.g. clicking "Hair Cut" on the
+  // salon page then "Book Now" should open straight into "Hair Care" with
+  // Hair Cut already checked, not an empty Step 1 they have to redo.
+  //
+  // `draft`'s serviceIds are only seeded from `initialServiceIds` once, in
+  // useState's initializer — services added to the cart *after* this
+  // component first mounted (which is any service added before the very
+  // first "Book Now" click, since the wizard mounts once and just toggles
+  // `open`) never made it into `draft` without this.
   //
   // Deliberately keyed on `open` alone: `initialServiceIds` is a fresh
   // array from the parent's `.map()` on every render, so depending on it
-  // directly would re-run this (and stomp any tab the visitor picked by
-  // hand) on every unrelated re-render while the dialog is still open.
+  // directly would re-run this (and stomp any tab/selection the visitor
+  // picked by hand) on every unrelated re-render while the dialog is open.
   useEffect(() => {
     if (!open) return;
     const preselected = initialServiceIds
       .map((id) => serviceById.get(id))
       .find(Boolean);
     setActiveCategory(preselected?.category ?? categories[0] ?? "");
+    setDraft((d) => ({ ...d, serviceIds: initialServiceIds }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
