@@ -161,7 +161,7 @@ export function SalonCard({ salon, variant = "grid" }: SalonCardProps) {
           </div>
           <p className="mt-0.5 truncate text-sm text-[#2B1E20]/55">{salon.area}, Karachi</p>
           <p className="mt-0.5 truncate text-sm text-[#2B1E20]/55">
-            {salon.tags[0] ?? "Salon"} · {salon.totalReviews.toLocaleString()} reviews
+            {salon.tags[0] ?? "Salon"} · {(salon.viewCount ?? 0).toLocaleString()} views
           </p>
         </div>
       </Link>

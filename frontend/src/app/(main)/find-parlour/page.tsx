@@ -100,7 +100,7 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
 
           <p className="mt-1 truncate text-sm text-gray-500">{salon.area}, Karachi</p>
           <p className="mt-0.5 truncate text-sm text-gray-500">
-            {salon.tags[0] ?? "Salon"} · {salon.totalReviews.toLocaleString()} reviews
+            {salon.tags[0] ?? "Salon"} · {(salon.viewCount ?? 0).toLocaleString()} views
           </p>
 
           {salon.distanceKm !== undefined && (
