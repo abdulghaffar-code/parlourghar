@@ -61,6 +61,10 @@ export interface Salon {
   about?: string;
   /** Per-day opening schedule (from onboarding step 3 / the settings page). */
   workingHours?: SalonWorkingHours[];
+  /** Business contact — WhatsApp/call-in number, and email. */
+  whatsapp?: string;
+  phone?: string;
+  contactEmail?: string;
 }
 
 export interface SalonWorkingHours {
@@ -114,7 +118,7 @@ export interface Booking {
   id: string;
   bookingRef: string;
   clientId: string;
-  salon: Pick<Salon, "id" | "slug" | "name" | "area" | "address">;
+  salon: Pick<Salon, "id" | "slug" | "name" | "area" | "address" | "whatsapp" | "phone" | "contactEmail">;
   services: Service[];
   stylist?: Stylist;
   slotTime: string;

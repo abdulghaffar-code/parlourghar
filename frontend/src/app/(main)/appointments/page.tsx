@@ -5,15 +5,50 @@ import Image from "next/image";
 import {
   CalendarDays, CalendarClock, ClipboardList, CheckCircle2, XCircle,
   MapPin, Clock, Users, Scissors, History, CalendarX2, Info, Ban,
+  Phone, Mail,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
 import { useMyBookings, useCancelBooking } from "@/hooks/useBookings";
 import { useAuthStore } from "@/store/authStore";
 import { MOCK_BOOKINGS } from "@/lib/mock-data";
 import { fallbackImageFor } from "@/lib/salon-images";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, whatsAppLink } from "@/lib/utils";
 import type { Booking } from "@/types";
+
+/** Salon contact strip — phone/email as plain links, WhatsApp as a click-to-chat icon. */
+function SalonContactRow({ salon }: { salon: Booking["salon"] }) {
+  if (!salon.phone && !salon.contactEmail && !salon.whatsapp) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500">
+      {salon.phone && (
+        <a href={`tel:${salon.phone}`} className="flex items-center gap-1.5 hover:text-brand-purple-700">
+          <Phone className="h-3.5 w-3.5 shrink-0" />
+          {salon.phone}
+        </a>
+      )}
+      {salon.contactEmail && (
+        <a href={`mailto:${salon.contactEmail}`} className="flex items-center gap-1.5 hover:text-brand-purple-700">
+          <Mail className="h-3.5 w-3.5 shrink-0" />
+          {salon.contactEmail}
+        </a>
+      )}
+      {salon.whatsapp && (
+        <a
+          href={whatsAppLink(salon.whatsapp)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Message on WhatsApp"
+          className="flex items-center gap-1.5 font-semibold text-green-600 hover:text-green-700"
+        >
+          <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+          WhatsApp
+        </a>
+      )}
+    </div>
+  );
+}
 
 type TabKey = "all" | "requests" | "accepted" | "rejected";
 
@@ -122,6 +157,7 @@ function BookingCard({ booking }: { booking: Booking }) {
               <MapPin className="h-3.5 w-3.5 shrink-0" />
               {booking.salon.address || booking.salon.area}
             </p>
+            <SalonContactRow salon={booking.salon} />
           </div>
           <div className="shrink-0 text-right">
             <p className="text-lg font-bold text-brand-purple-700">
@@ -243,6 +279,7 @@ function RequestCard({ booking }: { booking: Booking }) {
               <MapPin className="h-3.5 w-3.5 shrink-0" />
               {booking.salon.address || booking.salon.area}
             </p>
+            <SalonContactRow salon={booking.salon} />
           </div>
         </div>
 

@@ -45,6 +45,9 @@ type Step = 1 | 2 | 3 | "success";
 interface BookingPerson {
   id: string;
   serviceIds: string[];
+  /** A one-off service not on the salon's menu — "Add custom service" in Step 1. */
+  customServiceName: string;
+  customServicePrice: number;
   isBridal: boolean;
   eventType: string;
   date: string; // yyyy-mm-dd
@@ -55,6 +58,8 @@ function emptyPerson(): BookingPerson {
   return {
     id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     serviceIds: [],
+    customServiceName: "",
+    customServicePrice: 0,
     isBridal: false,
     eventType: EVENT_TYPES[0],
     date: "",
@@ -74,15 +79,17 @@ function toIso(date: string, slot: string): string {
 }
 
 /**
- * A slot is unbookable once its actual date+time has arrived or passed —
- * for any future date every slot is naturally still ahead of "now", so this
- * alone handles both "block times already gone today" (e.g. it's 5:30pm,
- * so 5:00pm is blocked but 6:00pm isn't) and "future dates are wide open"
- * without a separate isToday check.
+ * A slot is unbookable once it's within the next hour (or already passed) —
+ * walk-ins aside, the salon needs at least an hour's notice, so "right now"
+ * isn't bookable even though it's technically still in the future. For any
+ * date beyond today every slot is naturally well past that 1-hour line, so
+ * this alone handles both "today, too soon" and "future dates are wide
+ * open" without a separate isToday check.
  */
 function isSlotPast(date: string, slot: string): boolean {
   if (!date) return false;
-  return new Date(toIso(date, slot)) <= new Date();
+  const ONE_HOUR_MS = 60 * 60 * 1000;
+  return new Date(toIso(date, slot)).getTime() < Date.now() + ONE_HOUR_MS;
 }
 
 function formatAppointment(date: string, slot: string): string {
@@ -166,6 +173,8 @@ export function BookingWizard({
   }));
   /** index in `people` being edited, or null when adding a new person */
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  /** Whether the "Add custom service" mini-form is expanded in Step 1. */
+  const [showCustomService, setShowCustomService] = useState(false);
 
   const serviceById = useMemo(
     () => new Map(services.map((s) => [s.id, s])),
@@ -199,7 +208,8 @@ export function BookingWizard({
   }, [open]);
 
   function priceOf(person: BookingPerson) {
-    return person.serviceIds.reduce((sum, id) => sum + (serviceById.get(id)?.price ?? 0), 0);
+    const base = person.serviceIds.reduce((sum, id) => sum + (serviceById.get(id)?.price ?? 0), 0);
+    return base + (person.customServiceName ? person.customServicePrice : 0);
   }
 
   const totalPrice = people.reduce((sum, p) => sum + priceOf(p), 0);
@@ -213,6 +223,7 @@ export function BookingWizard({
     setPeople([]);
     setDraft({ ...emptyPerson(), serviceIds: initialServiceIds });
     setEditingIndex(null);
+    setShowCustomService(false);
   }
 
   function handleClose() {
@@ -240,6 +251,7 @@ export function BookingWizard({
     });
     setEditingIndex(null);
     setDraft(emptyPerson());
+    setShowCustomService(false);
     setStep(3);
   }
 
@@ -251,6 +263,8 @@ export function BookingWizard({
         await bookingsApi.create({
           salonId: salon.id,
           serviceIds: person.serviceIds,
+          customServiceName: person.customServiceName || undefined,
+          customServicePrice: person.customServiceName ? person.customServicePrice : undefined,
           slotTime: toIso(person.date, person.slot),
           notes: `Event: ${person.eventType} · Bridal Makeover: ${person.isBridal ? "Yes" : "No"}`,
         });
@@ -280,7 +294,8 @@ export function BookingWizard({
   }
 
   const stepNumber = step === "success" ? 3 : step;
-  const canContinueStep1 = draft.serviceIds.length > 0;
+  const canContinueStep1 =
+    draft.serviceIds.length > 0 || Boolean(draft.customServiceName.trim() && draft.customServicePrice > 0);
   const canContinueStep2 = Boolean(draft.date && draft.slot);
 
   return (
@@ -463,6 +478,54 @@ export function BookingWizard({
                       )}
                     </div>
 
+                    {/* Custom service — anything not on the salon's published menu */}
+                    <div>
+                      {draft.customServiceName || showCustomService ? (
+                        <div className="rounded-xl border border-gray-200 p-3.5">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                              Custom Service
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraft((d) => ({ ...d, customServiceName: "", customServicePrice: 0 }));
+                                setShowCustomService(false);
+                              }}
+                              aria-label="Remove custom service"
+                              className="text-gray-400 hover:text-red-500"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px]">
+                            <input
+                              value={draft.customServiceName}
+                              onChange={(e) => setDraft((d) => ({ ...d, customServiceName: e.target.value }))}
+                              placeholder="e.g. Party Hairstyling"
+                              className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[#B8536B]"
+                            />
+                            <input
+                              type="number"
+                              min={0}
+                              value={draft.customServicePrice || ""}
+                              onChange={(e) => setDraft((d) => ({ ...d, customServicePrice: +e.target.value }))}
+                              placeholder="Price (PKR)"
+                              className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[#B8536B]"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowCustomService(true)}
+                          className="text-sm font-semibold text-[#B8536B] hover:underline"
+                        >
+                          + Add a custom service
+                        </button>
+                      )}
+                    </div>
+
                     {/* Bridal toggle */}
                     <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 px-4 py-3.5">
                       <div>
@@ -496,14 +559,28 @@ export function BookingWizard({
                         Event Type / Occasion
                       </label>
                       <select
-                        value={draft.eventType}
-                        onChange={(e) => setDraft((d) => ({ ...d, eventType: e.target.value }))}
+                        value={EVENT_TYPES.includes(draft.eventType) ? draft.eventType : "__custom__"}
+                        onChange={(e) =>
+                          setDraft((d) => ({
+                            ...d,
+                            eventType: e.target.value === "__custom__" ? "" : e.target.value,
+                          }))
+                        }
                         className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
                       >
                         {EVENT_TYPES.map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
+                        <option value="__custom__">Other (specify)…</option>
                       </select>
+                      {!EVENT_TYPES.includes(draft.eventType) && (
+                        <input
+                          value={draft.eventType}
+                          onChange={(e) => setDraft((d) => ({ ...d, eventType: e.target.value }))}
+                          placeholder="Enter your event / occasion…"
+                          className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
+                        />
+                      )}
                     </div>
 
                     {/* Info */}
@@ -555,7 +632,7 @@ export function BookingWizard({
                               type="button"
                               disabled={disabled}
                               onClick={() => setDraft((d) => ({ ...d, slot }))}
-                              title={disabled ? "This time has already passed today" : undefined}
+                              title={disabled ? "Bookings need at least 1 hour's notice" : undefined}
                               className={cn(
                                 "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
                                 disabled
@@ -572,7 +649,7 @@ export function BookingWizard({
                       </div>
                       {draft.date && TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
                         <p className="mt-3 text-xs font-medium text-[#B8536B]">
-                          No more slots left for today. Please pick another date.
+                          No more slots left today (bookings need at least 1 hour's notice). Please pick another date.
                         </p>
                       ) : (
                         !canContinueStep2 && (
@@ -605,6 +682,7 @@ export function BookingWizard({
                               onClick={() => {
                                 setDraft(person);
                                 setEditingIndex(i);
+                                setShowCustomService(Boolean(person.customServiceName));
                                 setStep(1);
                               }}
                               className="inline-flex items-center gap-1 text-xs font-semibold text-[#B8536B] hover:underline"
@@ -632,6 +710,11 @@ export function BookingWizard({
                               {serviceById.get(id)?.name ?? id}
                             </span>
                           ))}
+                          {person.customServiceName && (
+                            <span className="rounded-full bg-[#FCE7EA] px-3 py-1 text-[11px] font-semibold text-[#8A4751]">
+                              {person.customServiceName} (custom)
+                            </span>
+                          )}
                         </div>
 
                         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -681,6 +764,7 @@ export function BookingWizard({
                       onClick={() => {
                         setDraft(emptyPerson());
                         setEditingIndex(null);
+                        setShowCustomService(false);
                         setStep(1);
                       }}
                       className="inline-flex items-center gap-2 rounded-xl border border-[#B8536B]/40 px-5 py-2.5 text-sm font-semibold text-[#B8536B] transition-colors hover:bg-[#FBF1F3]"
@@ -702,8 +786,7 @@ export function BookingWizard({
                         Total Estimated Price
                       </p>
                       <p className="text-2xl font-extrabold text-gray-900">
-                        {formatPrice(totalPrice)}{" "}
-                        <span className="text-xs font-normal text-gray-500">incl. tax</span>
+                        {formatPrice(totalPrice)}
                       </p>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

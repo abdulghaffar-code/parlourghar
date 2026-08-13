@@ -6,6 +6,10 @@ export const createBookingSchema = z.object({
   stylistId: z.string().optional(),
   slotTime: z.string().refine((v) => !isNaN(Date.parse(v)), { message: "Invalid date string" }),
   notes: z.string().optional(),
+  // A one-off service the salon's menu didn't list, added from the booking
+  // wizard's "Add custom service" option.
+  customServiceName: z.string().trim().min(1).optional(),
+  customServicePrice: z.number().nonnegative().optional(),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 

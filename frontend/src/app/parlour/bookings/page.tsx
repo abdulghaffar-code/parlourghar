@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
 import { useToastStore } from "@/store/toastStore";
 import type { BookingStatus } from "@/types";
 import type { Booking } from "@/types/parlour";
@@ -55,16 +56,6 @@ const STATUS_DOT: Record<string, string> = {
   COMPLETED: "bg-pink-400",
   CANCELLED: "bg-red-400",
 };
-
-/** Brand WhatsApp glyph — lucide has no official mark, so this is inlined. */
-function WhatsAppIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.87.5 3.62 1.44 5.13L2 22l5.09-1.53a9.9 9.9 0 0 0 4.95 1.33h.005c5.46 0 9.9-4.45 9.9-9.91C21.955 6.44 17.5 2 12.04 2zm5.8 15.7a8.2 8.2 0 0 1-5.8 2.4h-.004a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.02.9.91-2.94-.2-.31a8.17 8.17 0 0 1-1.26-4.4c0-4.53 3.7-8.22 8.26-8.22 2.21 0 4.28.86 5.84 2.42a8.15 8.15 0 0 1 2.42 5.81c0 4.53-3.7 8.22-8.24 8.22z" />
-    </svg>
-  );
-}
 
 function BookingCard({
   booking,

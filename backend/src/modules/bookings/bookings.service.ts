@@ -36,12 +36,37 @@ interface RawBooking {
   discount: number;
   total: number;
   createdAt: Date;
-  salon?: { id: string; slug: string; name: string; area: string; address: string } | null;
+  // Set only when the client added a one-off service the salon's menu
+  // didn't list — see the "custom service" step in the booking wizard.
+  customServiceName?: string | null;
+  customServicePrice?: number | null;
+  salon?: {
+    id: string;
+    slug: string;
+    name: string;
+    area: string;
+    address: string;
+    whatsapp: string | null;
+    phone: string | null;
+    contactEmail: string | null;
+  } | null;
   services?: RawBookingService[];
   stylist?: { id: string; salonId: string; name: string; title: string; avatarUrl: string | null } | null;
 }
 
 function toClientBooking(b: RawBooking) {
+  const services = (b.services ?? []).map((s) => s.service);
+  if (b.customServiceName) {
+    services.push({
+      id: `custom-${b.id}`,
+      salonId: b.salon?.id ?? "",
+      name: b.customServiceName,
+      description: "",
+      category: "Custom",
+      durationMins: 0,
+      price: b.customServicePrice ?? 0,
+    });
+  }
   return {
     id: b.id,
     bookingRef: b.bookingRef,
@@ -53,9 +78,12 @@ function toClientBooking(b: RawBooking) {
           name: b.salon.name,
           area: b.salon.area,
           address: b.salon.address,
+          whatsapp: b.salon.whatsapp ?? undefined,
+          phone: b.salon.phone ?? undefined,
+          contactEmail: b.salon.contactEmail ?? undefined,
         }
       : null,
-    services: (b.services ?? []).map((s) => s.service),
+    services,
     stylist: b.stylist
       ? {
           id: b.stylist.id,
@@ -91,14 +119,17 @@ export async function create(clientId: string, dto: CreateBookingInput) {
     throw new BadRequestError("This salon isn't accepting new bookings right now.");
   }
 
-  if (dto.serviceIds.length === 0) {
+  const hasCustomService = Boolean(dto.customServiceName?.trim());
+  if (dto.serviceIds.length === 0 && !hasCustomService) {
     throw new BadRequestError("Select at least one service to book.");
   }
 
   // Dedupe — duplicate ids would otherwise trip the composite PK on the join
   // table (@@id([bookingId, serviceId])) and crash to an uncaught 500.
   const serviceIds = [...new Set(dto.serviceIds)];
-  const services = await prisma.service.findMany({ where: { id: { in: serviceIds } } });
+  const services = serviceIds.length
+    ? await prisma.service.findMany({ where: { id: { in: serviceIds } } })
+    : [];
 
   // Defend against stale/foreign service IDs: creating the join rows with an
   // unknown serviceId would throw a raw FK constraint error (→ 500). Return a
@@ -114,7 +145,8 @@ export async function create(clientId: string, dto: CreateBookingInput) {
     throw new BadRequestError("Selected services don't belong to this salon.");
   }
 
-  const subtotal = services.reduce((acc, s) => acc + s.price, 0);
+  const customPrice = hasCustomService ? Math.max(0, dto.customServicePrice ?? 0) : 0;
+  const subtotal = services.reduce((acc, s) => acc + s.price, 0) + customPrice;
   const total = subtotal + SERVICE_FEE;
 
   const booking = await prisma.booking.create({
@@ -127,7 +159,9 @@ export async function create(clientId: string, dto: CreateBookingInput) {
       subtotal,
       serviceFee: SERVICE_FEE,
       total,
-      services: { create: serviceIds.map((id) => ({ serviceId: id })) },
+      customServiceName: hasCustomService ? dto.customServiceName!.trim() : undefined,
+      customServicePrice: hasCustomService ? customPrice : undefined,
+      services: serviceIds.length ? { create: serviceIds.map((id) => ({ serviceId: id })) } : undefined,
       bookingRef: `PG-${Date.now().toString(36).toUpperCase()}`,
     },
     include: {
@@ -162,7 +196,12 @@ export async function cancel(id: string, clientId: string) {
     where: { id },
     data: { status: "CANCELLED" },
     include: {
-      salon: { select: { id: true, slug: true, name: true, area: true, address: true } },
+      salon: {
+        select: {
+          id: true, slug: true, name: true, area: true, address: true,
+          whatsapp: true, phone: true, contactEmail: true,
+        },
+      },
       services: { include: { service: true } },
       stylist: true,
     },
