@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { SidebarNav } from "@/components/parlour/layout/SidebarNav";
 import { TopBar } from "@/components/parlour/layout/TopBar";
+import { ProfileCompletenessAlert } from "@/components/parlour/layout/ProfileCompletenessAlert";
 
 const BASIC_INFO_ROUTE = "/parlour/onboarding/basic-info";
 
@@ -84,7 +85,10 @@ export function ParlourShell({ children }: { children: React.ReactNode }) {
       <SidebarNav mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar title={sectionTitle} onMenuClick={() => setMobileNavOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
+        <div className="flex-1 overflow-y-auto">
+          <ProfileCompletenessAlert />
+          <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+        </div>
       </div>
     </div>
   );

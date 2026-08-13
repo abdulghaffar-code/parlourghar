@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma";
 import { NotFoundError } from "../../common/app-error";
+import { SALON_COMPLETENESS_WHERE } from "../../lib/salon-completeness";
 
 export interface SalonFilters {
   area?: string;
@@ -20,6 +21,7 @@ export async function findAll(filters: SalonFilters = {}) {
 
   const where: Record<string, unknown> = {
     onboardingStatus: "APPROVED",
+    AND: SALON_COMPLETENESS_WHERE,
   };
   if (rest.area) where.area = { contains: rest.area, mode: "insensitive" };
   if (rest.openNow) where.isOpenNow = true;
@@ -47,7 +49,7 @@ export async function findAll(filters: SalonFilters = {}) {
  */
 export async function findAllApproved() {
   return prisma.salon.findMany({
-    where: { onboardingStatus: "APPROVED" },
+    where: { onboardingStatus: "APPROVED", AND: SALON_COMPLETENESS_WHERE },
     select: {
       id: true,
       name: true,
@@ -123,6 +125,13 @@ export async function findNearby(lat: number, lng: number, radiusKm: number) {
       WHERE "lat" BETWEEN ${minLat} AND ${maxLat}
         AND "lng" BETWEEN ${minLng} AND ${maxLng}
         AND "onboardingStatus" = 'APPROVED'
+        -- Mirrors SALON_COMPLETENESS_WHERE (lib/salon-completeness.ts) — a
+        -- raw query can't share that Prisma where-fragment, keep both in sync.
+        AND "lat" <> 0 AND "lng" <> 0
+        AND "logoUrl" IS NOT NULL AND "logoUrl" <> ''
+        AND "coverBannerUrl" IS NOT NULL AND "coverBannerUrl" <> ''
+        AND EXISTS (SELECT 1 FROM "services" WHERE "services"."salonId" = "salons"."id")
+        AND EXISTS (SELECT 1 FROM "stylists" WHERE "stylists"."salonId" = "salons"."id")
     ) AS s
     WHERE s.distance_km <= ${radiusKm}
     ORDER BY s.distance_km ASC
@@ -133,7 +142,7 @@ export async function findNearby(lat: number, lng: number, radiusKm: number) {
 
 export async function findFeatured() {
   return prisma.salon.findMany({
-    where: { onboardingStatus: "APPROVED", isVerified: true },
+    where: { onboardingStatus: "APPROVED", isVerified: true, AND: SALON_COMPLETENESS_WHERE },
     orderBy: { rating: "desc" },
     take: 3,
   });
@@ -141,7 +150,7 @@ export async function findFeatured() {
 
 export async function findBySlug(slug: string) {
   const salon = await prisma.salon.findFirst({
-    where: { slug, onboardingStatus: "APPROVED" },
+    where: { slug, onboardingStatus: "APPROVED", AND: SALON_COMPLETENESS_WHERE },
     include: {
       portfolioImages: { select: { imageUrl: true }, orderBy: { order: "asc" as const } },
       workingHours: {

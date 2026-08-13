@@ -10,6 +10,11 @@ merchantDashboardRouter.use(requireAuth, requireRoles("SALON_OWNER"), requireApp
 merchantDashboardRouter.get("/stats", asyncHandler(async (req, res) => res.json(await service.getStats(req.user!.id))));
 
 merchantDashboardRouter.get(
+  "/completeness",
+  asyncHandler(async (req, res) => res.json(await service.getCompleteness(req.user!.id)))
+);
+
+merchantDashboardRouter.get(
   "/today-schedule",
   asyncHandler(async (req, res) => res.json(await service.getTodaySchedule(req.user!.id)))
 );

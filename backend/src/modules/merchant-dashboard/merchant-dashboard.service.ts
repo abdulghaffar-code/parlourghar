@@ -2,6 +2,7 @@ import { prisma } from "../../lib/prisma";
 import { BadRequestError, NotFoundError } from "../../common/app-error";
 import { assertValidLatLng } from "../../lib/geo";
 import { emitBookingNew, emitSalonStatus } from "../../realtime/io";
+import { computeSalonCompleteness, type SalonCompleteness } from "../../lib/salon-completeness";
 import type { BookingStatus } from "../../generated/prisma/client";
 
 async function getSalon(ownerId: string) {
@@ -333,6 +334,15 @@ export async function createManualBooking(ownerId: string, dto: CreateManualBook
   emitBookingNew(booking.salonId, booking);
 
   return toMerchantBooking(booking);
+}
+
+/** Powers the Parlour Panel's "complete your profile" banner + reminder. */
+export async function getCompleteness(ownerId: string): Promise<SalonCompleteness> {
+  const salon = await getSalon(ownerId);
+  if (!salon) {
+    return { location: false, media: false, services: false, staff: false, isComplete: false };
+  }
+  return computeSalonCompleteness(salon, salon.id);
 }
 
 export async function getServices(ownerId: string) {

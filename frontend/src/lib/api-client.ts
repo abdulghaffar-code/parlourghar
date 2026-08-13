@@ -192,6 +192,8 @@ export const dashboardApi = {
   updateMedia: (data: unknown) => api.put("/merchant-dashboard/media", data),
   getSettings: () => api.get("/merchant-dashboard/settings"),
   updateSettings: (data: unknown) => api.put("/merchant-dashboard/settings", data),
+  /** Whether this salon has a location pin, media, services & staff — required for public visibility. */
+  getCompleteness: () => api.get("/merchant-dashboard/completeness"),
 };
 
 export const merchantBookingsApi = {
