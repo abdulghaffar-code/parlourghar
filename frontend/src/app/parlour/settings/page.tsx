@@ -74,6 +74,10 @@ export default function SettingsPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["merchant-settings"] });
+      // Location just changed — recheck immediately instead of waiting for
+      // the completeness banner's own poll, so it clears (and the 10s
+      // reminder stops) right after saving, not up to 15s later.
+      qc.invalidateQueries({ queryKey: ["salon-completeness"] });
       pushToast({ variant: "success", title: "Settings saved", description: "Your contact & working hours have been updated." });
     },
     onError: () => {

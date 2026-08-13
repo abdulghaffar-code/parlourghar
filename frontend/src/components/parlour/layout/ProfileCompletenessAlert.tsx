@@ -41,8 +41,7 @@ export function ProfileCompletenessAlert() {
         description: `Missing: ${missing.map((m) => m.label).join(", ")}. Complete your profile to start receiving bookings.`,
       });
 
-    fire();
-    reminderTimer.current = setInterval(fire, 5000);
+    reminderTimer.current = setInterval(fire, 10_000);
     return () => {
       if (reminderTimer.current) clearInterval(reminderTimer.current);
     };

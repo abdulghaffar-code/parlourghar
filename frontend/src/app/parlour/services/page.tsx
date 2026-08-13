@@ -111,6 +111,7 @@ function ServiceFormModal({ open, onClose, service }: ServiceFormModalProps) {
         : servicesApi.create(form).then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["services"] });
+      qc.invalidateQueries({ queryKey: ["salon-completeness"] });
       pushToast({ variant: "success", title: "Service saved", description: "Your service has been saved successfully." });
       onClose();
     },
@@ -232,7 +233,12 @@ export default function ServicesPage() {
 
   const deleteSvc = useMutation({
     mutationFn: (id: string) => servicesApi.remove(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["services"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["services"] });
+      // Deleting the last remaining service can flip the salon back to
+      // incomplete (hidden from clients) — recheck right away.
+      qc.invalidateQueries({ queryKey: ["salon-completeness"] });
+    },
   });
 
   const list = (services ?? []).filter(

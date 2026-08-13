@@ -54,6 +54,7 @@ export default function MediaPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["salon-media"] });
       qc.invalidateQueries({ queryKey: ["salon"] });
+      qc.invalidateQueries({ queryKey: ["salon-completeness"] });
       pushToast({ variant: "success", title: "Media updated", description: "Your media assets have been saved and now appear on your salon profile." });
     },
     onError: () => {
