@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { MapPin, CheckCircle } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
@@ -12,6 +13,8 @@ const AREAS = [
 ];
 
 export function MapCoverageSection() {
+  const router = useRouter();
+
   return (
     <section className="relative py-24 overflow-hidden bg-white">
       <div className="pointer-events-none absolute inset-0">
@@ -138,6 +141,7 @@ export function MapCoverageSection() {
             </div>
 
             <motion.button
+              onClick={() => router.push("/map")}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className="mt-8 inline-flex items-center gap-2 rounded-full border-2 border-[#B8536B] px-6 py-3 text-sm font-semibold text-[#B8536B] hover:bg-[#B8536B] hover:text-white transition-all"

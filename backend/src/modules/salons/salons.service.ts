@@ -162,10 +162,11 @@ export async function findBySlug(slug: string) {
   if (!salon) throw new NotFoundError(`Salon '${slug}' not found`);
 
   // Fire-and-forget page-view increment — never let a view-count write slow
-  // down (or fail) the page load itself.
+  // down (or fail) the page load itself, but log rather than swallow a
+  // failure silently forever.
   prisma.salon
     .update({ where: { id: salon.id }, data: { viewCount: { increment: 1 } } })
-    .catch(() => {});
+    .catch((err) => console.error(`[VIEW_COUNT] Failed to increment for salon ${salon.id}:`, err));
 
   // Flatten the portfolio relation into a galleryImages array the client UI
   // can render directly (falls back to generic images when empty), and pass

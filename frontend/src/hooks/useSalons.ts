@@ -33,6 +33,11 @@ export function useSalonBySlug(slug: string) {
       return data;
     },
     enabled: !!slug,
+    // Overrides the app-wide 5-minute default: this fetch is also what
+    // increments the salon's page-view counter server-side, so serving a
+    // cached response (as "fresh" data normally would for 5 minutes) would
+    // silently skip counting real repeat visits within that window.
+    staleTime: 0,
   });
 }
 
