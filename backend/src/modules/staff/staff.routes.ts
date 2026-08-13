@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { asyncHandler } from "../../common/async-handler";
 import { requireAuth } from "../../middleware/auth.middleware";
-import { requireRoles } from "../../middleware/roles.middleware";
+import { requireRoles, requireApprovedSalon } from "../../middleware/roles.middleware";
 import * as staffService from "./staff.service";
 
 export const staffRouter = Router();
-staffRouter.use(requireAuth, requireRoles("SALON_OWNER"));
+staffRouter.use(requireAuth, requireRoles("SALON_OWNER"), requireApprovedSalon);
 
 staffRouter.get("/", asyncHandler(async (req, res) => res.json(await staffService.list(req.user!.id))));
 

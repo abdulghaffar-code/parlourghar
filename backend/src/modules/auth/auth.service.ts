@@ -178,23 +178,12 @@ export async function login(dto: LoginInput) {
     });
   }
 
-  // SALON_OWNER accounts must be approved by admin before they can log in.
-  if (user.role === "SALON_OWNER") {
-    const salon = await prisma.salon.findUnique({
-      where: { ownerId: user.id },
-      select: { onboardingStatus: true },
-    });
-    if (!salon || salon.onboardingStatus !== "APPROVED") {
-      throw new ForbiddenError(
-        salon?.onboardingStatus === "PENDING_REVIEW"
-          ? "Your salon registration is under review. We'll notify you once it's approved."
-          : salon?.onboardingStatus === "REJECTED"
-            ? "Your salon registration was not approved. Please contact support for more information."
-            : "Please complete your salon registration first."
-      );
-    }
-  }
-
+  // SALON_OWNER accounts are allowed to log in at any onboarding stage —
+  // buildAuthResult attaches onboardingStatus so the frontend can route them
+  // to the dashboard, the "under review" screen, or back into the wizard.
+  // Actual dashboard *data* access is still gated by requireApprovedSalon on
+  // the merchant-dashboard/staff/payouts routes, so an unapproved owner
+  // logging in doesn't get real access to anything.
   return buildAuthResult(toSafeUser(user));
 }
 
@@ -264,22 +253,9 @@ export async function googleLogin(idToken: string) {
     throw new ForbiddenError("Your account has been suspended. Contact support for help.");
   }
 
-  if (user.role === "SALON_OWNER") {
-    const salon = await prisma.salon.findUnique({
-      where: { ownerId: user.id },
-      select: { onboardingStatus: true },
-    });
-    if (!salon || salon.onboardingStatus !== "APPROVED") {
-      throw new ForbiddenError(
-        salon?.onboardingStatus === "PENDING_REVIEW"
-          ? "Your salon registration is under review. We'll notify you once it's approved."
-          : salon?.onboardingStatus === "REJECTED"
-            ? "Your salon registration was not approved. Please contact support for more information."
-            : "Please complete your salon registration first."
-      );
-    }
-  }
-
+  // Same as password login — SALON_OWNER accounts sign in regardless of
+  // onboarding stage; onboardingStatus tells the frontend where to route
+  // them, and requireApprovedSalon gates the actual dashboard APIs.
   return buildAuthResult(toSafeUser(user));
 }
 
