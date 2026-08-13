@@ -4,8 +4,6 @@ import { emitBookingNew, emitBookingCancelled, emitBookingStatus } from "../../r
 import type { BookingStatus } from "../../generated/prisma/client";
 import type { CreateBookingInput } from "./bookings.schemas";
 
-const SERVICE_FEE = 150;
-
 // ─── Client-facing serialization ─────────────────────────────────────────────
 // The frontend `Booking` type declares a nested `priceBreakdown` object and a
 // flat `services: Service[]` array, but Prisma stores flat scalar fields
@@ -147,7 +145,10 @@ export async function create(clientId: string, dto: CreateBookingInput) {
 
   const customPrice = hasCustomService ? Math.max(0, dto.customServicePrice ?? 0) : 0;
   const subtotal = services.reduce((acc, s) => acc + s.price, 0) + customPrice;
-  const total = subtotal + SERVICE_FEE;
+  // No platform/service fee — the total charged must match exactly what
+  // the client saw in the booking wizard before confirming, or it reads as
+  // the price silently jumping afterward.
+  const total = subtotal;
 
   const booking = await prisma.booking.create({
     data: {
@@ -157,7 +158,7 @@ export async function create(clientId: string, dto: CreateBookingInput) {
       slotTime: new Date(dto.slotTime),
       notes: dto.notes,
       subtotal,
-      serviceFee: SERVICE_FEE,
+      serviceFee: 0,
       total,
       customServiceName: hasCustomService ? dto.customServiceName!.trim() : undefined,
       customServicePrice: hasCustomService ? customPrice : undefined,

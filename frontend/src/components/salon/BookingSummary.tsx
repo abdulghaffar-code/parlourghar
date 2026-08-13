@@ -6,12 +6,10 @@ import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { formatPrice } from "@/lib/utils";
 
-const SERVICE_FEE = 150;
-
 export function BookingSummary() {
   const router = useRouter();
   const pathname = usePathname();
-  const { items, removeService, subtotal, total } = useBookingStore();
+  const { items, removeService, total } = useBookingStore();
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   function handleProceed() {
@@ -58,14 +56,6 @@ export function BookingSummary() {
       )}
 
       <div className="space-y-1.5 border-t pt-3 text-sm">
-        <div className="flex justify-between text-gray-600">
-          <span>Subtotal</span>
-          <span>{formatPrice(subtotal())}</span>
-        </div>
-        <div className="flex justify-between text-gray-600">
-          <span>Service Fee</span>
-          <span>{formatPrice(items.length > 0 ? SERVICE_FEE : 0)}</span>
-        </div>
         <div className="flex justify-between border-t pt-2 font-bold text-gray-900">
           <span>Total</span>
           <span className="text-brand-magenta-500">{formatPrice(total())}</span>

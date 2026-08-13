@@ -11,11 +11,8 @@ interface BookingStore {
   hasService: (serviceId: string) => boolean;
   clear: () => void;
   subtotal: () => number;
-  serviceFee: () => number;
   total: () => number;
 }
-
-const SERVICE_FEE = 150;
 
 export const useBookingStore = create<BookingStore>()(
   persist(
@@ -45,9 +42,10 @@ export const useBookingStore = create<BookingStore>()(
       subtotal: () =>
         get().items.reduce((acc, i) => acc + i.service.price, 0),
 
-      serviceFee: () => (get().items.length > 0 ? SERVICE_FEE : 0),
-
-      total: () => get().subtotal() + get().serviceFee(),
+      // No separate platform/service fee — what's shown here (and in the
+      // booking wizard) must match exactly what the booking is actually
+      // saved with, or the total on /appointments silently jumps afterward.
+      total: () => get().subtotal(),
     }),
     { name: "parlourghar-booking-cart", skipHydration: true }
   )
