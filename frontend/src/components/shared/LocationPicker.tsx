@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { LocateFixed, MapPin, ChevronDown, Loader2, Crosshair, Search, X, Check, AlertTriangle } from "lucide-react";
+import { LocateFixed, MapPin, ChevronDown, Loader2, Crosshair, Search, X, AlertTriangle } from "lucide-react";
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { reverseGeocode, searchAddress, type GeocodeSuggestion } from "@/lib/geocode";
 import { MAPBOX_STYLE, DEFAULT_CENTER, isMapboxConfigured, loadMapboxGl } from "@/lib/mapbox";
@@ -57,10 +57,12 @@ function getPosition(options: PositionOptions): Promise<GeolocationPosition> {
  *    pans the map underneath (InDrive/Careem-style) to fine-tune the exact spot
  *  - a quick "select a known area" dropdown that just seeds the pin
  *
- * Search/GPS/area-select all commit immediately (onChange fires right away,
- * matching this app's existing autosave-style forms). Panning the map is the
- * one interaction that stages a pending position — the user hits "Confirm",
- * so an accidental nudge never silently overwrites a saved pin.
+ * Every interaction — search, GPS, area-select, and panning the map — commits
+ * immediately (onChange fires right away, matching this app's existing
+ * autosave-style forms). Panning used to stage a "pending" position behind a
+ * separate Confirm button, but that button was easy to miss (a small overlay
+ * on the map) — silently leaving the old position saved even though the pin
+ * visibly moved. Committing on every moveend removes that trap entirely.
  */
 export function LocationPicker({ value, onChange, placeholder = "Select your area", showMap = true }: LocationPickerProps) {
   const [locating, setLocating] = useState(false);
@@ -71,9 +73,8 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [dragging, setDragging] = useState(false);
 
-  // The pin's current position — seeded from `value`, then updated by
-  // search/GPS/area-select/panning the map. May be "ahead of" the committed
-  // `value` coords right after a manual pan, until Confirm is clicked.
+  // The pin's current position — seeded from `value`, then updated (and
+  // immediately committed via onChange) by search/GPS/area-select/panning.
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(
     value.lat !== undefined && value.lng !== undefined ? { lat: value.lat, lng: value.lng } : null
   );
@@ -87,9 +88,6 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
   // those already know their exact label, so the moveend the flight itself
   // triggers shouldn't re-resolve (and re-stage) a redundant pending pin.
   const suppressNextMoveEndRef = useRef(false);
-
-  const pendingConfirm =
-    pin !== null && (pin.lat !== value.lat || pin.lng !== value.lng);
 
   // ── Initialize the map once ──────────────────────────────────────────────
   useEffect(() => {
@@ -156,15 +154,22 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showMap]);
 
-  // A map pan lands here: stage the new position and kick off a
-  // reverse-geocode preview, but don't commit yet.
+  // A map pan lands here: update the pin immediately and commit it — a
+  // reverse-geocode call fills in a readable label a moment later, but the
+  // coordinates themselves (what actually gets saved) are already final.
   function handlePinMoved(lat: number, lng: number) {
     setPin({ lat, lng });
     setError("");
     setResolvingLabel(true);
+    const fallbackLabel = `Pin at ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    setPinLabel(fallbackLabel);
+    onChange({ label: fallbackLabel, lat, lng });
     reverseGeocode(lat, lng).then((geo) => {
       setResolvingLabel(false);
-      setPinLabel(geo?.shortLabel || `Pin at ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      if (!geo?.shortLabel) return;
+      setPinLabel(geo.shortLabel);
+      setSearchText(geo.shortLabel);
+      onChange({ label: geo.shortLabel, lat, lng });
     });
   }
 
@@ -265,13 +270,6 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     } finally {
       setLocating(false);
     }
-  }
-
-  function confirmPin() {
-    if (!pin) return;
-    const label = pinLabel || `Pin at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`;
-    setSearchText(label);
-    onChange({ label, lat: pin.lat, lng: pin.lng });
   }
 
   return (
@@ -401,21 +399,11 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
               )}
 
               {pin && (
-                <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-lg bg-white/95 px-3 py-2 shadow">
-                  <p className="flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-gray-700">
-                    <Crosshair className="h-3 w-3 shrink-0 text-brand-magenta-500" />
+                <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-lg bg-white/95 px-3 py-2 shadow">
+                  <Crosshair className="h-3 w-3 shrink-0 text-brand-magenta-500" />
+                  <p className="min-w-0 truncate text-xs font-medium text-gray-700">
                     {resolvingLabel ? "Resolving address…" : pinLabel || "Pin dropped"}
                   </p>
-                  {pendingConfirm && (
-                    <button
-                      type="button"
-                      onClick={confirmPin}
-                      className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg bg-brand-purple-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-purple-800"
-                    >
-                      <Check className="h-3 w-3" />
-                      Confirm
-                    </button>
-                  )}
                 </div>
               )}
             </div>

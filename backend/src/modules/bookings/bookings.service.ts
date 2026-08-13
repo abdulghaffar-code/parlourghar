@@ -47,6 +47,7 @@ interface RawBooking {
     whatsapp: string | null;
     phone: string | null;
     contactEmail: string | null;
+    logoUrl: string | null;
   } | null;
   services?: RawBookingService[];
   stylist?: { id: string; salonId: string; name: string; title: string; avatarUrl: string | null } | null;
@@ -79,6 +80,7 @@ function toClientBooking(b: RawBooking) {
           whatsapp: b.salon.whatsapp ?? undefined,
           phone: b.salon.phone ?? undefined,
           contactEmail: b.salon.contactEmail ?? undefined,
+          logoUrl: b.salon.logoUrl ?? undefined,
         }
       : null,
     services,
@@ -200,7 +202,7 @@ export async function cancel(id: string, clientId: string) {
       salon: {
         select: {
           id: true, slug: true, name: true, area: true, address: true,
-          whatsapp: true, phone: true, contactEmail: true,
+          whatsapp: true, phone: true, contactEmail: true, logoUrl: true,
         },
       },
       services: { include: { service: true } },

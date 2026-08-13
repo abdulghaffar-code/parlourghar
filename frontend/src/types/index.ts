@@ -118,7 +118,7 @@ export interface Booking {
   id: string;
   bookingRef: string;
   clientId: string;
-  salon: Pick<Salon, "id" | "slug" | "name" | "area" | "address" | "whatsapp" | "phone" | "contactEmail">;
+  salon: Pick<Salon, "id" | "slug" | "name" | "area" | "address" | "whatsapp" | "phone" | "contactEmail" | "logoUrl">;
   services: Service[];
   stylist?: Stylist;
   slotTime: string;

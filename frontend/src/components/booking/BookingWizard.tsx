@@ -45,7 +45,6 @@ type Step = 1 | 2 | 3 | "success";
 interface BookingPerson {
   id: string;
   serviceIds: string[];
-  isBridal: boolean;
   eventType: string;
   date: string; // yyyy-mm-dd
   slot: string; // "02:00 PM"
@@ -55,7 +54,6 @@ function emptyPerson(): BookingPerson {
   return {
     id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     serviceIds: [],
-    isBridal: false,
     eventType: EVENT_TYPES[0],
     date: "",
     slot: "",
@@ -254,7 +252,7 @@ export function BookingWizard({
           salonId: salon.id,
           serviceIds: person.serviceIds,
           slotTime: toIso(person.date, person.slot),
-          notes: `Event: ${person.eventType} · Bridal Makeover: ${person.isBridal ? "Yes" : "No"}`,
+          notes: `Event: ${person.eventType}`,
         });
       }
     },
@@ -465,33 +463,6 @@ export function BookingWizard({
                       )}
                     </div>
 
-                    {/* Bridal toggle */}
-                    <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 px-4 py-3.5">
-                      <div>
-                        <p className="text-sm font-bold text-gray-900">Bridal Makeover</p>
-                        <p className="text-xs text-gray-600">
-                          Is this booking specifically for a Dulhan/Groom?
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setDraft((d) => ({ ...d, isBridal: !d.isBridal }))}
-                        role="switch"
-                        aria-checked={draft.isBridal}
-                        aria-label="Bridal makeover"
-                        className={cn(
-                          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-                          draft.isBridal ? "bg-[#B8536B]" : "bg-gray-300"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all",
-                            draft.isBridal ? "left-5" : "left-0.5"
-                          )}
-                        />
-                      </button>
-                    </div>
-
                     {/* Event type */}
                     <div>
                       <label className="text-sm font-semibold text-gray-800">
@@ -656,14 +627,6 @@ export function BookingWizard({
                               Event Type
                             </p>
                             <p className="text-sm text-gray-800">{person.eventType}</p>
-                          </div>
-                          <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                              Bridal Status
-                            </p>
-                            <p className="text-sm text-gray-800">
-                              Bridal Makeover: {person.isBridal ? "Yes" : "No"}
-                            </p>
                           </div>
                           <div>
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">

@@ -125,9 +125,9 @@ function BookingCard({
               title="Message on WhatsApp"
               aria-label={`Message ${booking.clientName ?? "client"} on WhatsApp`}
               onClick={(e) => e.stopPropagation()}
-              className="flex h-5 w-5 items-center justify-center rounded-full text-green-600 transition-colors hover:bg-green-50"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-500 text-white shadow-sm transition-transform hover:scale-110 hover:bg-green-600"
             >
-              <WhatsAppIcon className="h-3.5 w-3.5" />
+              <WhatsAppIcon className="h-5 w-5" />
             </a>
           )}
         </span>

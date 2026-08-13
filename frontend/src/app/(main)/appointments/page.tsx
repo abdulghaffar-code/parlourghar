@@ -40,9 +40,9 @@ function SalonContactRow({ salon }: { salon: Booking["salon"] }) {
           target="_blank"
           rel="noopener noreferrer"
           title="Message on WhatsApp"
-          className="flex items-center gap-1.5 font-semibold text-green-600 hover:text-green-700"
+          className="flex items-center gap-1.5 rounded-full bg-green-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-transform hover:scale-105 hover:bg-green-600"
         >
-          <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+          <WhatsAppIcon className="h-4 w-4 shrink-0" />
           WhatsApp
         </a>
       )}
@@ -117,14 +117,17 @@ function StatCard({
 }
 
 function SalonThumb({ booking, grayscale }: { booking: Booking; grayscale?: boolean }) {
+  const logoUrl = booking.salon.logoUrl;
   return (
-    <Image
-      src={fallbackImageFor({ id: booking.salon.id, name: booking.salon.name })}
-      alt={booking.salon.name}
-      fill
-      sizes="(max-width: 768px) 100vw, 288px"
-      className={cn("object-cover", grayscale && "grayscale")}
-    />
+    <div className={cn("relative h-full w-full", logoUrl && "bg-white")}>
+      <Image
+        src={logoUrl || fallbackImageFor({ id: booking.salon.id, name: booking.salon.name })}
+        alt={booking.salon.name}
+        fill
+        sizes="(max-width: 768px) 100vw, 288px"
+        className={cn(logoUrl ? "object-contain p-4" : "object-cover", grayscale && "grayscale")}
+      />
+    </div>
   );
 }
 
