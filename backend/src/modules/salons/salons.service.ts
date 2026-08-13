@@ -160,12 +160,26 @@ export async function findBySlug(slug: string) {
     },
   });
   if (!salon) throw new NotFoundError(`Salon '${slug}' not found`);
+
+  // Fire-and-forget page-view increment — never let a view-count write slow
+  // down (or fail) the page load itself.
+  prisma.salon
+    .update({ where: { id: salon.id }, data: { viewCount: { increment: 1 } } })
+    .catch(() => {});
+
   // Flatten the portfolio relation into a galleryImages array the client UI
   // can render directly (falls back to generic images when empty), and pass
   // the per-day schedule through as-is for the "kis din kitne baje khulti
   // hai" hours grid on the detail page.
   const { portfolioImages, workingHours, ...rest } = salon;
-  return { ...rest, galleryImages: portfolioImages.map((p) => p.imageUrl), workingHours };
+  return {
+    ...rest,
+    // Optimistic +1 — reflects the increment just fired above without
+    // waiting on a second round-trip read.
+    viewCount: salon.viewCount + 1,
+    galleryImages: portfolioImages.map((p) => p.imageUrl),
+    workingHours,
+  };
 }
 
 export async function getServices(salonId: string) {

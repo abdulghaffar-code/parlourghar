@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, Settings, ExternalLink, Menu } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bell, Settings, ExternalLink, Menu, ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { getInitials } from "@/lib/utils";
@@ -10,10 +11,13 @@ import { useNotificationStore } from "@/store/notificationStore";
 interface TopBarProps {
   title?: string;
   onMenuClick: () => void;
+  /** Shown on every dashboard page except the Dashboard itself. */
+  showBack?: boolean;
 }
 
-export function TopBar({ title, onMenuClick }: TopBarProps) {
+export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
   const hydrated = useHydration();
+  const router = useRouter();
   const { user } = useAuthStore();
   const { items, unread, markAllRead } = useNotificationStore();
   const [open, setOpen] = useState(false);
@@ -33,6 +37,16 @@ export function TopBar({ title, onMenuClick }: TopBarProps) {
         >
           <Menu className="h-5 w-5" />
         </button>
+        {showBack && (
+          <button
+            onClick={() => router.push("/parlour/dashboard")}
+            className="mr-1 rounded-lg p-1.5 text-brand-dark-800 hover:bg-brand-purple-500/5"
+            aria-label="Back to Dashboard"
+            title="Back to Dashboard"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
         {title && (
           <>
             <h1 className="text-lg font-semibold text-brand-dark-800">{title}</h1>

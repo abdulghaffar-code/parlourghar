@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 const MISSING_ITEMS: { key: "location" | "media" | "services" | "staff"; label: string; href: string; icon: typeof MapPin }[] = [
   { key: "location", label: "Location", href: "/parlour/settings", icon: MapPin },
-  { key: "media", label: "Media (logo & cover photo)", href: "/parlour/media", icon: ImageIcon },
+  { key: "media", label: "Media", href: "/parlour/media", icon: ImageIcon },
   { key: "services", label: "Services", href: "/parlour/services", icon: Scissors },
   { key: "staff", label: "Staff", href: "/parlour/staff", icon: Users },
 ];

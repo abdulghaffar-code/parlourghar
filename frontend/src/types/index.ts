@@ -36,6 +36,8 @@ export interface Salon {
   lng: number;
   rating: number;
   totalReviews: number;
+  /** Raw page-view counter — how many times the public profile has loaded. */
+  viewCount?: number;
   coverImage: string;
   images: string[];
   amenities: string[];

@@ -84,7 +84,11 @@ export function ParlourShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen overflow-hidden bg-gradient-to-br from-brand-cream-100 via-brand-cream-200 to-brand-purple-50/60">
       <SidebarNav mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar title={sectionTitle} onMenuClick={() => setMobileNavOpen(true)} />
+        <TopBar
+          title={sectionTitle}
+          showBack={pathname !== "/parlour/dashboard"}
+          onMenuClick={() => setMobileNavOpen(true)}
+        />
         <div className="flex-1 overflow-y-auto">
           <ProfileCompletenessAlert />
           <main className="p-4 sm:p-6 lg:p-8">{children}</main>

@@ -127,6 +127,10 @@ model Salon {
   lng                 Float            @default(0)
   rating              Float            @default(0)
   totalReviews        Int              @default(0)
+  // Raw page-view counter — incremented every time the public salon page
+  // is loaded (findBySlug). Not deduped by visitor/session; a simple
+  // "profile views" number, same spirit as most small-platform view counts.
+  viewCount           Int              @default(0)
   coverImage          String           @default("")
   images              String[]
   amenities           String[]

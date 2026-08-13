@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { MapPin, Star, Heart, Tag, Gift, ChevronRight, Clock } from "lucide-react";
+import { MapPin, Star, Heart, Tag, Gift, ChevronRight, Clock, Eye } from "lucide-react";
 import { ServiceTabs } from "@/components/salon/ServiceTabs";
 import { ReviewList } from "@/components/salon/ReviewList";
 import { SalonGallery } from "@/components/salon/SalonGallery";
@@ -107,9 +107,13 @@ export default function SalonDetailPage() {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple-50 px-3 py-1.5 text-sm font-semibold text-gray-800">
                   <Star className="h-4 w-4 fill-brand-purple-600 text-brand-purple-600" />
                   {salon.rating}
-                  <span className="font-normal text-gray-500">
-                    ({salon.totalReviews.toLocaleString()} Reviews)
-                  </span>
+                </span>
+                {/* Page-view count — shown instead of the review count, which
+                    sits at 0 for most salons until their first completed
+                    booking, reading as broken rather than just "new". */}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-600">
+                  <Eye className="h-4 w-4 text-gray-400" />
+                  {(salon.viewCount ?? 0).toLocaleString()} views
                 </span>
                 <span className="flex items-center gap-1 text-sm text-gray-600">
                   <MapPin className="h-4 w-4 shrink-0" />
