@@ -43,32 +43,37 @@ interface LocationPickerProps {
   showMap?: boolean;
 }
 
+/** navigator.geolocation.getCurrentPosition, promise-wrapped. */
+function getPosition(options: PositionOptions): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+}
+
 /**
  * Production location picker for both parlour registration/edit and client
  * "preferred area" selection:
- *  - address search (Mapbox Geocoding) with a result list to pick from
+ *  - address search (backed by the /geocode proxy) with a result list to pick from
  *  - a "Use My Current Location" GPS button
- *  - an interactive Mapbox map with a draggable marker the owner can
- *    manually fine-tune to the exact building
+ *  - an interactive Mapbox map with a pin fixed dead-center that the owner
+ *    pans the map underneath (InDrive/Careem-style) to fine-tune the exact spot
  *  - a quick "select a known area" dropdown that just seeds the pin
  *
  * Search/GPS/area-select all commit immediately (onChange fires right away,
- * matching this app's existing autosave-style forms). A manual drag is the
- * one interaction that stages a pending position — the user hits
- * "Confirm Location" to save it, so an accidental nudge never silently
- * overwrites a saved pin.
+ * matching this app's existing autosave-style forms). Panning the map is the
+ * one interaction that stages a pending position — the user hits "Confirm",
+ * so an accidental nudge never silently overwrites a saved pin.
  */
 export function LocationPicker({ value, onChange, placeholder = "Select your area", showMap = true }: LocationPickerProps) {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState(value.label ?? "");
   const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
-  // The marker's current position — seeded from `value`, then updated by
-  // search/GPS/drag/area-select/map-click. May be "ahead of" the committed
-  // `value` coords right after a manual drag, until Confirm is clicked.
+  // The pin's current position — seeded from `value`, then updated by
+  // search/GPS/area-select/panning the map. May be "ahead of" the committed
+  // `value` coords right after a manual pan, until Confirm is clicked.
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(
     value.lat !== undefined && value.lng !== undefined ? { lat: value.lat, lng: value.lng } : null
   );
@@ -77,8 +82,11 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
-  const markerRef = useRef<any>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  // Set right before an explicit selection (search/area/GPS) flies the map —
+  // those already know their exact label, so the moveend the flight itself
+  // triggers shouldn't re-resolve (and re-stage) a redundant pending pin.
+  const suppressNextMoveEndRef = useRef(false);
 
   const pendingConfirm =
     pin !== null && (pin.lat !== value.lat || pin.lng !== value.lng);
@@ -105,11 +113,19 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
       map.addControl(new mb.NavigationControl({ showCompass: false }), "bottom-right");
       map.addControl(new mb.AttributionControl({ compact: true }));
 
-      // Click anywhere on the map to drop/move the pin — same convention as
-      // the client nearby-search map's click-to-set-location.
-      map.on("click", (e: any) => placeMarker(map, mb, e.lngLat.lat, e.lngLat.lng, true));
-
-      if (pin) placeMarker(map, mb, pin.lat, pin.lng, false);
+      // InDrive-style: the pin stays fixed dead-center (rendered as a plain
+      // overlay below, not a map marker) and the map pans underneath it —
+      // there's only ever one pin, and it never drifts off-center.
+      map.on("movestart", () => setDragging(true));
+      map.on("moveend", () => {
+        setDragging(false);
+        if (suppressNextMoveEndRef.current) {
+          suppressNextMoveEndRef.current = false;
+          return;
+        }
+        const c = map.getCenter();
+        handlePinMoved(c.lat, c.lng);
+      });
 
       mapRef.current = map;
 
@@ -124,22 +140,6 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
       }
     });
 
-    function placeMarker(map: any, mb: any, lat: number, lng: number, fromDrag: boolean) {
-      if (markerRef.current) {
-        markerRef.current.setLngLat([lng, lat]);
-      } else {
-        const marker = new mb.Marker({ draggable: true, color: "#B8536B" })
-          .setLngLat([lng, lat])
-          .addTo(map);
-        marker.on("dragend", () => {
-          const pos = marker.getLngLat();
-          handlePinMoved(pos.lat, pos.lng);
-        });
-        markerRef.current = marker;
-      }
-      if (fromDrag) handlePinMoved(lat, lng);
-    }
-
     return () => {
       cancelled = true;
       resizeObserver?.disconnect();
@@ -149,16 +149,15 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
         // ignore teardown races
       }
       mapRef.current = null;
-      markerRef.current = null;
     };
     // Only ever re-run this on showMap toggling — position updates are
-    // handled imperatively below so the map/marker aren't torn down and
-    // rebuilt on every keystroke or drag.
+    // handled imperatively below so the map isn't torn down and rebuilt on
+    // every keystroke or pan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showMap]);
 
-  // A click on the map or a marker dragend lands here: stage the new
-  // position and kick off a reverse-geocode preview, but don't commit yet.
+  // A map pan lands here: stage the new position and kick off a
+  // reverse-geocode preview, but don't commit yet.
   function handlePinMoved(lat: number, lng: number) {
     setPin({ lat, lng });
     setError("");
@@ -169,23 +168,13 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     });
   }
 
-  // Fly the map to a newly-committed position and (re)place the marker.
-  function flyAndMark(lat: number, lng: number) {
+  // Fly the map to a newly-committed position (search/area/GPS) — the pin
+  // itself never moves on screen, only the map underneath it.
+  function flyToPosition(lat: number, lng: number) {
     const map = mapRef.current;
     if (!map) return;
+    suppressNextMoveEndRef.current = true;
     map.flyTo({ center: [lng, lat], zoom: 15, essential: true });
-    loadMapboxGl().then((mb) => {
-      if (markerRef.current) {
-        markerRef.current.setLngLat([lng, lat]);
-      } else {
-        const marker = new mb.Marker({ draggable: true, color: "#B8536B" }).setLngLat([lng, lat]).addTo(map);
-        marker.on("dragend", () => {
-          const pos = marker.getLngLat();
-          handlePinMoved(pos.lat, pos.lng);
-        });
-        markerRef.current = marker;
-      }
-    });
   }
 
   // ── Address search (debounced) ───────────────────────────────────────────
@@ -197,12 +186,12 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     }
     setSearching(true);
     const handle = setTimeout(() => {
-      searchAddress(q, pin ? { proximity: [pin.lng, pin.lat] } : undefined)
+      searchAddress(q, { limit: 6 })
         .then((results) => setSuggestions(results))
         .finally(() => setSearching(false));
     }, 350);
     return () => clearTimeout(handle);
-  }, [searchText, pin]);
+  }, [searchText]);
 
   // Dismiss the suggestions dropdown on outside click.
   useEffect(() => {
@@ -216,62 +205,73 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
   }, []);
 
   function selectSuggestion(s: GeocodeSuggestion) {
-    setSearchText("");
+    const label = s.shortLabel || s.label;
+    setSearchText(label);
     setSuggestions([]);
     setShowSuggestions(false);
     setPin({ lat: s.lat, lng: s.lng });
-    setPinLabel(s.shortLabel || s.label);
-    flyAndMark(s.lat, s.lng);
-    onChange({ label: s.shortLabel || s.label, lat: s.lat, lng: s.lng });
+    setPinLabel(label);
+    flyToPosition(s.lat, s.lng);
+    onChange({ label, lat: s.lat, lng: s.lng });
   }
 
   function handleSelectArea(area: string) {
     const coords = AREA_COORDS[area];
     if (!coords) return;
     const [lat, lng] = coords;
+    setSearchText(area);
     setPin({ lat, lng });
     setPinLabel(area);
-    flyAndMark(lat, lng);
+    flyToPosition(lat, lng);
     onChange({ label: area, lat, lng });
   }
 
-  function handleCurrentLocation() {
+  async function handleCurrentLocation() {
     if (!navigator.geolocation) {
       setError("Location isn't supported on this browser.");
       return;
     }
     setLocating(true);
     setError("");
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        setLocating(false);
-        setPin({ lat, lng });
-        flyAndMark(lat, lng);
-        const geo = await reverseGeocode(lat, lng);
-        const label = geo?.shortLabel ?? `Current Location (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
-        setPinLabel(label);
-        onChange({ label, lat, lng });
-        if (!geo) setError("Couldn't resolve an exact address. Using coordinates instead.");
-      },
-      (err) => {
-        setLocating(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setError("Location access denied. Allow location access in your browser, or search/drag the pin instead.");
-        } else if (err.code === err.TIMEOUT) {
-          setError("Location request timed out. Please try again.");
-        } else {
-          setError("Couldn't access your location. Please search or drag the pin instead.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    try {
+      let pos: GeolocationPosition;
+      try {
+        pos = await getPosition({ enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+      } catch {
+        // Desktops/laptops without GPS often fail (or stall) on a strict
+        // high-accuracy request but resolve fine via wifi/IP positioning on
+        // a second, more lenient one — retry silently instead of surfacing
+        // an error the moment the first attempt hiccups.
+        pos = await getPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+      }
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      setPin({ lat, lng });
+      flyToPosition(lat, lng);
+      const geo = await reverseGeocode(lat, lng);
+      const label = geo?.shortLabel ?? `Current Location (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+      setPinLabel(label);
+      setSearchText(label);
+      onChange({ label, lat, lng });
+      if (!geo) setError("Couldn't resolve an exact address. Using coordinates instead.");
+    } catch (err: any) {
+      if (err.code === err.PERMISSION_DENIED) {
+        setError("Location access denied. Allow location access in your browser, or search/drag the map instead.");
+      } else if (err.code === err.TIMEOUT) {
+        setError("Location request timed out. Please try again.");
+      } else {
+        setError("Couldn't access your location. Please search or drag the map instead.");
+      }
+    } finally {
+      setLocating(false);
+    }
   }
 
   function confirmPin() {
     if (!pin) return;
-    onChange({ label: pinLabel || `Pin at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`, lat: pin.lat, lng: pin.lng });
+    const label = pinLabel || `Pin at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`;
+    setSearchText(label);
+    onChange({ label, lat: pin.lat, lng: pin.lng });
   }
 
   return (
@@ -311,7 +311,7 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
                 setShowSuggestions(false);
               }
             }}
-            placeholder="Search an address…"
+            placeholder="Search an address — e.g. Lee Market, Kharadar…"
             className="w-full min-w-0 rounded-xl border border-input bg-white py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand-purple-400 focus:ring-2 focus:ring-brand-purple-100"
           />
           {searching ? (
@@ -379,35 +379,44 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
           ) : (
             <div className="relative overflow-hidden rounded-xl border border-gray-200">
               <div ref={mapContainerRef} className="h-[220px] w-full sm:h-[280px]" />
+
+              {/* Fixed center pin — the map pans underneath it, InDrive-style,
+                  instead of a draggable marker, so there's only ever one pin
+                  and it's always dead-center. */}
+              <div
+                className={cn(
+                  "pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 transition-transform duration-150 ease-out",
+                  dragging ? "-translate-y-[calc(100%+8px)] scale-105" : "-translate-y-full"
+                )}
+              >
+                <MapPin className="h-8 w-8 fill-brand-magenta-500 text-white drop-shadow-md" strokeWidth={1.5} />
+              </div>
+              {/* Ground shadow — sells the "lifted while panning" effect */}
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-1.5 w-3 -translate-x-1/2 translate-y-0.5 rounded-full bg-black/25 blur-[1.5px]" />
+
               {!pin && (
-                <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-white/95 px-2.5 py-1.5 text-center text-[11px] text-gray-500 shadow">
-                  Search, use your location, or tap the map to drop a pin
+                <div className="pointer-events-none absolute inset-x-2 top-2 rounded-lg bg-white/95 px-2.5 py-1.5 text-center text-[11px] text-gray-500 shadow">
+                  Search, use your location, or drag the map to place your pin
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Coordinates + confirm bar */}
-          {pin && (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-2">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 truncate text-xs font-medium text-gray-700">
-                  <Crosshair className="h-3 w-3 shrink-0 text-brand-magenta-500" />
-                  {resolvingLabel ? "Resolving address…" : pinLabel || "Pin dropped"}
-                </p>
-                <p className="mt-0.5 font-mono text-[10px] text-gray-400">
-                  {pin.lat.toFixed(6)}, {pin.lng.toFixed(6)}
-                </p>
-              </div>
-              {pendingConfirm && (
-                <button
-                  type="button"
-                  onClick={confirmPin}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-purple-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-purple-800"
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  Confirm Location
-                </button>
+              {pin && (
+                <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-lg bg-white/95 px-3 py-2 shadow">
+                  <p className="flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-gray-700">
+                    <Crosshair className="h-3 w-3 shrink-0 text-brand-magenta-500" />
+                    {resolvingLabel ? "Resolving address…" : pinLabel || "Pin dropped"}
+                  </p>
+                  {pendingConfirm && (
+                    <button
+                      type="button"
+                      onClick={confirmPin}
+                      className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg bg-brand-purple-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-purple-800"
+                    >
+                      <Check className="h-3 w-3" />
+                      Confirm
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}

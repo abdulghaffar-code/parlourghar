@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Building2, MapPin, Phone, KeyRound, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Building2, MapPin, Phone, KeyRound, Eye, EyeOff, CheckCircle2, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { basicInfoSchema, type BasicInfoForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep1 } from "@/hooks/useOnboardingWizard";
 import { useOnboardingStore } from "@/store/onboardingStore";
@@ -16,6 +17,99 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+/**
+ * WhatsApp contact field — "+92" is fixed (not typed), the input only takes
+ * the 10-digit local number, extra keystrokes past 10 digits are dropped
+ * instead of being appended, and a check mark appears the instant the
+ * number reaches the valid length.
+ */
+function PhoneField({
+  value,
+  onChange,
+  error,
+}: {
+  value: string;
+  onChange: (fullValue: string) => void;
+  error?: string;
+}) {
+  const digits = value.startsWith("+92") ? value.slice(3) : value.replace(/\D/g, "");
+  const isValid = /^[0-9]{10}$/.test(digits);
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const raw = e.target.value.replace(/\D/g, "").slice(0, 10);
+    onChange(raw ? `+92${raw}` : "");
+  }
+
+  return (
+    <div>
+      <div
+        className={cn(
+          "mt-1.5 flex items-center gap-2 rounded-xl border border-input px-3 py-2 focus-within:border-brand-purple-400 focus-within:ring-2 focus-within:ring-brand-purple-100",
+          error && "border-red-300"
+        )}
+      >
+        <span className="shrink-0 select-none rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
+          +92
+        </span>
+        <input
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          value={digits}
+          onChange={handleChange}
+          maxLength={10}
+          placeholder="3xx-xxxxxxx"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+        />
+        {digits.length > 0 && (
+          isValid ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
+          ) : (
+            <span className="shrink-0 text-[10px] font-medium text-gray-400">{digits.length}/10</span>
+          )
+        )}
+      </div>
+      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+    </div>
+  );
+}
+
+const PASSWORD_RULES: { label: string; test: (pw: string) => boolean }[] = [
+  { label: "8+ characters", test: (pw) => pw.length >= 8 },
+  { label: "Uppercase letter", test: (pw) => /[A-Z]/.test(pw) },
+  { label: "Lowercase letter", test: (pw) => /[a-z]/.test(pw) },
+  { label: "Number", test: (pw) => /[0-9]/.test(pw) },
+  { label: "Symbol", test: (pw) => /[^A-Za-z0-9]/.test(pw) },
+];
+
+function passwordIssues(pw: string): string[] {
+  return PASSWORD_RULES.filter((r) => !r.test(pw)).map((r) => r.label);
+}
+
+/** Live checklist shown under the password field so the requirement is never a surprise at submit. */
+function PasswordChecklist({ password }: { password: string }) {
+  if (!password) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {PASSWORD_RULES.map((rule) => {
+        const ok = rule.test(password);
+        return (
+          <span
+            key={rule.label}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors",
+              ok ? "bg-green-50 text-green-600" : "bg-gray-100 text-gray-400"
+            )}
+          >
+            {ok && <Check className="h-2.5 w-2.5" />}
+            {rule.label}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Section header used across the field groups below. */
 function SectionHeading({ icon: Icon, title, subtitle }: { icon: typeof Building2; title: string; subtitle: string }) {
@@ -173,8 +267,13 @@ export default function BasicInfoPage() {
 
   async function onSubmit(data: BasicInfoForm) {
     if (isAnonymous) {
-      if (password.length < 8) {
-        pushToast({ variant: "error", title: "Password too short", description: "Password must be at least 8 characters." });
+      const issues = passwordIssues(password);
+      if (issues.length) {
+        pushToast({
+          variant: "error",
+          title: "Password too weak",
+          description: `Your password still needs: ${issues.join(", ")}.`,
+        });
         return;
       }
       if (password !== confirmPassword) {
@@ -322,7 +421,7 @@ export default function BasicInfoPage() {
           <SectionHeading icon={MapPin} title="Physical Location" subtitle="Where clients will find and visit you" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <Label>Area Selector (Karachi Region)</Label>
+              <Label>Area Selector</Label>
               <div className="mt-1.5">
                 <LocationPicker value={location} onChange={handleLocationChange} placeholder="Select your area or add a custom location" />
               </div>
@@ -349,8 +448,11 @@ export default function BasicInfoPage() {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <Label>Active Business WhatsApp Contact</Label>
-              <Input {...register("whatsapp")} type="tel" autoComplete="tel" placeholder="+92 3xx-xxxxxxx" className="mt-1.5" />
-              {errors.whatsapp && <p className="mt-1 text-xs text-red-500">{errors.whatsapp.message}</p>}
+              <PhoneField
+                value={watch("whatsapp") ?? ""}
+                onChange={(v) => setValue("whatsapp", v, { shouldValidate: true })}
+                error={errors.whatsapp?.message}
+              />
             </div>
             <div>
               <Label>Primary Contact Email Address</Label>
@@ -402,7 +504,7 @@ export default function BasicInfoPage() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-gray-400">At least 8 characters.</p>
+                <PasswordChecklist password={password} />
               </div>
               <div>
                 <Label>Confirm Password</Label>

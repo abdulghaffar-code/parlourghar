@@ -197,6 +197,11 @@ export const dashboardApi = {
 export const merchantBookingsApi = {
   list: (params?: Record<string, unknown>) => api.get("/merchant-dashboard/bookings", { params }),
   updateStatus: (id: string, status: string) => api.patch(`/bookings/${id}/status`, { status }),
+  /** Records a walk-in / offline booking entered by the salon owner. */
+  create: (data: Record<string, unknown>) => api.post("/merchant-dashboard/bookings", data),
+  /** Working hours + already-booked slot times for a given date (YYYY-MM-DD). */
+  availability: (date: string) =>
+    api.get("/merchant-dashboard/bookings/availability", { params: { date } }),
 };
 
 export const staffApi = {

@@ -24,6 +24,16 @@ merchantDashboardRouter.get(
   asyncHandler(async (req, res) => res.json(await service.getBookings(req.user!.id, req.query.status as string | undefined)))
 );
 
+merchantDashboardRouter.get(
+  "/bookings/availability",
+  asyncHandler(async (req, res) => res.json(await service.getBookingAvailability(req.user!.id, req.query.date as string)))
+);
+
+merchantDashboardRouter.post(
+  "/bookings",
+  asyncHandler(async (req, res) => res.json(await service.createManualBooking(req.user!.id, req.body)))
+);
+
 merchantDashboardRouter.get("/services", asyncHandler(async (req, res) => res.json(await service.getServices(req.user!.id))));
 
 merchantDashboardRouter.post(

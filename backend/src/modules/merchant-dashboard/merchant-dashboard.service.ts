@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma";
-import { NotFoundError } from "../../common/app-error";
+import { BadRequestError, NotFoundError } from "../../common/app-error";
 import { assertValidLatLng } from "../../lib/geo";
-import { emitSalonStatus } from "../../realtime/io";
+import { emitBookingNew, emitSalonStatus } from "../../realtime/io";
 import type { BookingStatus } from "../../generated/prisma/client";
 
 async function getSalon(ownerId: string) {
@@ -36,6 +36,10 @@ interface MerchantRawBooking {
   serviceFee: number;
   discount: number;
   total: number;
+  customServiceName?: string | null;
+  customServicePrice?: number | null;
+  paymentStatus?: string | null;
+  source?: string;
   createdAt: Date;
   client?: { name: string; phone: string | null } | null;
   stylist?: { name: string } | null;
@@ -43,6 +47,8 @@ interface MerchantRawBooking {
 }
 
 function toMerchantBooking(b: MerchantRawBooking) {
+  const serviceNames = (b.services ?? []).map((s) => s.service.name);
+  if (b.customServiceName) serviceNames.push(b.customServiceName);
   return {
     id: b.id,
     bookingRef: b.bookingRef,
@@ -59,7 +65,9 @@ function toMerchantBooking(b: MerchantRawBooking) {
     serviceFee: b.serviceFee,
     discount: b.discount,
     total: b.total,
-    serviceNames: (b.services ?? []).map((s) => s.service.name),
+    paymentStatus: b.paymentStatus ?? undefined,
+    source: b.source ?? "CLIENT",
+    serviceNames,
     createdAt: b.createdAt.toISOString(),
   };
 }
@@ -194,6 +202,137 @@ export async function getBookings(ownerId: string, status?: string) {
     take: 50,
   });
   return bookings.map(toMerchantBooking);
+}
+
+/**
+ * Working hours + already-taken slots for a given day — powers the "Add
+ * Custom Booking" date/time picker so it can grey out slots that are
+ * already booked instead of letting the owner double-book a walk-in.
+ */
+export async function getBookingAvailability(ownerId: string, date: string) {
+  const salon = await getSalon(ownerId);
+  if (!salon || !date) {
+    return { openTime: "10:00", closeTime: "20:00", isOffDay: false, bookedSlots: [] as string[] };
+  }
+
+  const dayStart = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(dayStart.getTime())) throw new BadRequestError("Invalid date");
+  const dayEnd = new Date(dayStart.getTime() + 86_400_000);
+  const dayOfWeek = dayStart.getDay();
+
+  const [workingHours, bookings] = await Promise.all([
+    prisma.salonWorkingHours.findUnique({
+      where: { salonId_dayOfWeek: { salonId: salon.id, dayOfWeek } },
+    }),
+    prisma.booking.findMany({
+      where: { salonId: salon.id, slotTime: { gte: dayStart, lt: dayEnd }, status: { not: "CANCELLED" } },
+      select: { slotTime: true },
+    }),
+  ]);
+
+  const bookedSlots = bookings.map(
+    (b) => `${String(b.slotTime.getHours()).padStart(2, "0")}:${String(b.slotTime.getMinutes()).padStart(2, "0")}`
+  );
+
+  return {
+    openTime: workingHours?.openTime ?? "10:00",
+    closeTime: workingHours?.closeTime ?? "20:00",
+    isOffDay: workingHours?.isOffDay ?? false,
+    bookedSlots,
+  };
+}
+
+interface CreateManualBookingInput {
+  clientName: string;
+  clientPhone?: string;
+  serviceIds?: string[];
+  customServiceName?: string;
+  customServicePrice?: number;
+  slotTime: string;
+  discount?: number;
+  paymentStatus?: string;
+  notes?: string;
+}
+
+/** Finds or creates a lightweight guest account for a walk-in client, keyed by phone. */
+async function upsertGuestClient(clientName: string, clientPhone?: string) {
+  const name = clientName.trim();
+  const digits = (clientPhone ?? "").replace(/\D/g, "");
+  // No phone → nothing to dedupe on, so each walk-in gets its own guest row.
+  const email = digits
+    ? `walkin-${digits}@guest.parlourghar.internal`
+    : `walkin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@guest.parlourghar.internal`;
+
+  return prisma.user.upsert({
+    where: { email },
+    update: { name, phone: clientPhone || undefined },
+    create: { name, phone: clientPhone || undefined, email, role: "CLIENT", isEmailVerified: true },
+  });
+}
+
+/** Salon owner manually recording a walk-in / offline booking (Parlour Panel → "Add Custom Booking"). */
+export async function createManualBooking(ownerId: string, dto: CreateManualBookingInput) {
+  const salon = await getSalon(ownerId);
+  if (!salon) throw new NotFoundError("Salon not found");
+
+  if (!dto.clientName?.trim()) throw new BadRequestError("Customer name is required.");
+  const slotTime = new Date(dto.slotTime);
+  if (Number.isNaN(slotTime.getTime())) throw new BadRequestError("Invalid date/time.");
+
+  const serviceIds = [...new Set(dto.serviceIds ?? [])];
+  const hasCustomService = Boolean(dto.customServiceName?.trim());
+  if (serviceIds.length === 0 && !hasCustomService) {
+    throw new BadRequestError("Select a service or add a custom service.");
+  }
+
+  const services = serviceIds.length
+    ? await prisma.service.findMany({ where: { id: { in: serviceIds }, salonId: salon.id } })
+    : [];
+  if (services.length !== serviceIds.length) {
+    throw new BadRequestError("Some selected services are no longer available. Please refresh and try again.");
+  }
+
+  // One appointment slot per salon at a time — block double-booking a walk-in
+  // into a slot a client (or another walk-in) already holds.
+  const conflict = await prisma.booking.findFirst({
+    where: { salonId: salon.id, slotTime, status: { not: "CANCELLED" } },
+  });
+  if (conflict) throw new BadRequestError("This time slot is already booked. Please choose another.");
+
+  const customPrice = hasCustomService ? Math.max(0, dto.customServicePrice ?? 0) : 0;
+  const subtotal = services.reduce((sum, s) => sum + s.price, 0) + customPrice;
+  const discount = Math.max(0, Math.min(dto.discount ?? 0, subtotal));
+  const total = subtotal - discount;
+
+  const client = await upsertGuestClient(dto.clientName, dto.clientPhone);
+
+  const booking = await prisma.booking.create({
+    data: {
+      clientId: client.id,
+      salonId: salon.id,
+      slotTime,
+      status: "CONFIRMED",
+      notes: dto.notes || undefined,
+      subtotal,
+      serviceFee: 0,
+      discount,
+      total,
+      customServiceName: hasCustomService ? dto.customServiceName!.trim() : undefined,
+      customServicePrice: hasCustomService ? customPrice : undefined,
+      paymentStatus: dto.paymentStatus,
+      source: "MANUAL",
+      services: services.length ? { create: services.map((s) => ({ serviceId: s.id })) } : undefined,
+    },
+    include: {
+      client: { select: { name: true, phone: true } },
+      stylist: { select: { name: true } },
+      services: { include: { service: { select: { name: true, price: true, durationMins: true } } } },
+    },
+  });
+
+  emitBookingNew(booking.salonId, booking);
+
+  return toMerchantBooking(booking);
 }
 
 export async function getServices(ownerId: string) {

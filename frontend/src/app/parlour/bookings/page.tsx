@@ -7,12 +7,13 @@ import {
 import { useMerchantBookings, useUpdateBookingStatus } from "@/hooks/useMerchantBookings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { servicesApi, merchantBookingsApi } from "@/lib/api-client";
-import { cn, formatTime, formatDate, formatPrice, getInitials, parseBookingNotes } from "@/lib/utils";
+import { cn, formatTime, formatDate, formatPrice, getInitials, parseBookingNotes, whatsAppLink } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToastStore } from "@/store/toastStore";
 import type { BookingStatus } from "@/types";
 import type { Booking } from "@/types/parlour";
@@ -54,6 +55,16 @@ const STATUS_DOT: Record<string, string> = {
   COMPLETED: "bg-pink-400",
   CANCELLED: "bg-red-400",
 };
+
+/** Brand WhatsApp glyph — lucide has no official mark, so this is inlined. */
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.87.5 3.62 1.44 5.13L2 22l5.09-1.53a9.9 9.9 0 0 0 4.95 1.33h.005c5.46 0 9.9-4.45 9.9-9.91C21.955 6.44 17.5 2 12.04 2zm5.8 15.7a8.2 8.2 0 0 1-5.8 2.4h-.004a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.02.9.91-2.94-.2-.31a8.17 8.17 0 0 1-1.26-4.4c0-4.53 3.7-8.22 8.26-8.22 2.21 0 4.28.86 5.84 2.42a8.15 8.15 0 0 1 2.42 5.81c0 4.53-3.7 8.22-8.24 8.22z" />
+    </svg>
+  );
+}
 
 function BookingCard({
   booking,
@@ -113,8 +124,21 @@ function BookingCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between text-sm">
-        <span className="flex items-center gap-1 text-xs text-gray-400">
+        <span className="flex items-center gap-1.5 text-xs text-gray-400">
           <Phone className="h-3 w-3" /> {booking.clientPhone || "No phone"}
+          {booking.clientPhone && (
+            <a
+              href={whatsAppLink(booking.clientPhone)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Message on WhatsApp"
+              aria-label={`Message ${booking.clientName ?? "client"} on WhatsApp`}
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-5 w-5 items-center justify-center rounded-full text-green-600 transition-colors hover:bg-green-50"
+            >
+              <WhatsAppIcon className="h-3.5 w-3.5" />
+            </a>
+          )}
         </span>
         <span className="font-semibold text-brand-magenta-500">{formatPrice(booking.total)}</span>
       </div>
@@ -196,37 +220,139 @@ function BookingCard({
   );
 }
 
+// ─── Add Custom Booking — helpers ────────────────────────────────────────────
+
+/** "14:30" → "2:30 PM" */
+function formatSlotLabel(value: string): string {
+  const [hStr, m] = value.split(":");
+  const h = Number(hStr);
+  const period = h < 12 ? "AM" : "PM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m} ${period}`;
+}
+
+/** Half-hour slots between two "HH:mm" times, e.g. "10:00" → "20:00". */
+function generateTimeSlots(openTime: string, closeTime: string, stepMins = 30): string[] {
+  const toMins = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+  };
+  const start = toMins(openTime);
+  const end = toMins(closeTime);
+  const slots: string[] = [];
+  for (let t = start; t < end; t += stepMins) {
+    slots.push(`${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`);
+  }
+  return slots;
+}
+
+/** A "HH:mm" slot on the given date has already gone by. */
+function isPastSlot(dateStr: string, time: string): boolean {
+  if (!dateStr) return false;
+  const [h, m] = time.split(":").map(Number);
+  const d = new Date(`${dateStr}T00:00:00`);
+  d.setHours(h, m, 0, 0);
+  return d <= new Date();
+}
+
+/** date "YYYY-MM-DD" + time "HH:mm" → ISO string, in the browser's local time. */
+function toIsoSlot(dateStr: string, time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const d = new Date(`${dateStr}T00:00:00`);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
+
+interface BookingAvailability {
+  openTime: string;
+  closeTime: string;
+  isOffDay: boolean;
+  bookedSlots: string[];
+}
+
+function emptyCustomBookingForm() {
+  return {
+    clientName: "",
+    clientPhone: "",
+    serviceMode: "catalog" as "catalog" | "custom",
+    serviceId: "",
+    customServiceName: "",
+    customServicePrice: 0,
+    date: new Date().toISOString().slice(0, 10),
+    timeSlot: "",
+    paymentStatus: "CASH_PENDING",
+    discount: 0,
+    notes: "",
+  };
+}
+
 /** Modal for manually entering walk-in / offline bookings. */
 function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const pushToast = useToastStore((s) => s.push);
-  const [form, setForm] = useState({
-    clientName: "",
-    clientPhone: "",
-    service: "",
-    date: new Date().toISOString().slice(0, 10),
-    timeSlot: "10:00",
-    paymentStatus: "CASH_PENDING" as string,
-    amount: 0,
-    notes: "",
-  });
+  const [form, setForm] = useState(emptyCustomBookingForm);
 
-  // Fetch services for dropdown
+  // Fetch services for the "from menu" picker
   const { data: services } = useQuery<ParlourService[]>({
     queryKey: ["services"],
     queryFn: () => servicesApi.list().then((r) => r.data),
+    enabled: open,
   });
 
+  // Working hours + already-booked slot times for the chosen date — fetched
+  // the moment a date exists (today, by default) so timings show right away
+  // instead of waiting for a separate action.
+  const { data: availability, isFetching: loadingSlots } = useQuery<BookingAvailability>({
+    queryKey: ["booking-availability", form.date],
+    queryFn: () => merchantBookingsApi.availability(form.date).then((r) => r.data),
+    enabled: open && !!form.date,
+  });
+
+  const slots = useMemo(
+    () => (availability && !availability.isOffDay ? generateTimeSlots(availability.openTime, availability.closeTime) : []),
+    [availability]
+  );
+
+  const selectedService = services?.find((s) => s.id === form.serviceId);
+  const baseAmount = form.serviceMode === "custom" ? form.customServicePrice || 0 : selectedService?.price ?? 0;
+  const discount = Math.min(Math.max(form.discount || 0, 0), baseAmount);
+  const totalAmount = Math.max(0, baseAmount - discount);
+
+  function resetForm() {
+    setForm(emptyCustomBookingForm());
+  }
+
+  function handleClose() {
+    resetForm();
+    onClose();
+  }
+
   const createBooking = useMutation({
-    mutationFn: (data: typeof form) =>
-      merchantBookingsApi.list({ ...data, type: "MANUAL" }).then((r) => r.data),
+    mutationFn: () =>
+      merchantBookingsApi
+        .create({
+          clientName: form.clientName.trim(),
+          clientPhone: form.clientPhone.trim() || undefined,
+          serviceIds: form.serviceMode === "catalog" && form.serviceId ? [form.serviceId] : [],
+          customServiceName: form.serviceMode === "custom" ? form.customServiceName.trim() : undefined,
+          customServicePrice: form.serviceMode === "custom" ? form.customServicePrice : undefined,
+          slotTime: toIsoSlot(form.date, form.timeSlot),
+          discount,
+          paymentStatus: form.paymentStatus,
+          notes: form.notes.trim() || undefined,
+        })
+        .then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["merchant-bookings"] });
+      qc.invalidateQueries({ queryKey: ["booking-availability"] });
       pushToast({ variant: "success", title: "Booking added", description: "Custom booking has been recorded." });
-      onClose();
+      handleClose();
     },
-    onError: () => {
-      pushToast({ variant: "error", title: "Failed", description: "Couldn't add the booking. Please try again." });
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        "Couldn't add the booking. Please try again.";
+      pushToast({ variant: "error", title: "Failed", description: String(message) });
     },
   });
 
@@ -235,19 +361,23 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
       pushToast({ variant: "error", title: "Name required", description: "Please enter the customer name." });
       return;
     }
-    if (!form.service) {
+    if (form.serviceMode === "catalog" && !form.serviceId) {
       pushToast({ variant: "error", title: "Service required", description: "Please select a service." });
       return;
     }
-    if (!form.amount || form.amount <= 0) {
-      pushToast({ variant: "error", title: "Amount required", description: "Please enter the booking amount." });
+    if (form.serviceMode === "custom" && (!form.customServiceName.trim() || !form.customServicePrice || form.customServicePrice <= 0)) {
+      pushToast({ variant: "error", title: "Custom service required", description: "Enter a name and price for the custom service." });
       return;
     }
-    createBooking.mutate(form);
+    if (!form.date || !form.timeSlot) {
+      pushToast({ variant: "error", title: "Time slot required", description: "Pick a date and an available time slot." });
+      return;
+    }
+    createBooking.mutate();
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -257,7 +387,7 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
         </DialogHeader>
         <p className="text-sm text-gray-500 -mt-2 mb-2">Record a walk-in or offline booking manually.</p>
 
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+        <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Customer Name <span className="text-red-500">*</span></Label>
@@ -273,72 +403,167 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
               <Input
                 value={form.clientPhone}
                 onChange={(e) => setForm({ ...form, clientPhone: e.target.value })}
-                placeholder="+923xxxxxxxxx"
+                placeholder="03xx-xxxxxxx"
+                inputMode="tel"
                 className="mt-1"
               />
             </div>
           </div>
 
+          {/* Service — from the salon's menu, or a one-off custom service */}
           <div>
-            <Label>Selected Service <span className="text-red-500">*</span></Label>
-            <select
-              value={form.service}
-              onChange={(e) => setForm({ ...form, service: e.target.value })}
-              className="mt-1 w-full rounded-xl border px-4 py-2.5 text-sm focus:border-brand-purple-400 focus:outline-none"
-            >
-              <option value="">Select a service…</option>
-              {(services ?? []).map((s) => (
-                <option key={s.id} value={s.name}>{s.name} ({formatPrice(s.price)})</option>
-              ))}
-            </select>
+            <div className="flex items-center justify-between">
+              <Label>Service <span className="text-red-500">*</span></Label>
+              <div className="flex gap-1 rounded-lg bg-gray-100 p-0.5">
+                {(["catalog", "custom"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, serviceMode: mode }))}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+                      form.serviceMode === mode ? "bg-white text-brand-purple-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                    )}
+                  >
+                    {mode === "catalog" ? "From Menu" : "Custom Service"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {form.serviceMode === "catalog" ? (
+              <Select value={form.serviceId} onValueChange={(v) => setForm((f) => ({ ...f, serviceId: v }))}>
+                <SelectTrigger className="mt-1.5">
+                  <SelectValue placeholder="Select a service…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(services ?? []).map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name} — {formatPrice(s.price)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <Input
+                  value={form.customServiceName}
+                  onChange={(e) => setForm((f) => ({ ...f, customServiceName: e.target.value }))}
+                  placeholder="e.g. Party Hairstyling"
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.customServicePrice || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, customServicePrice: +e.target.value }))}
+                  placeholder="Price (PKR)"
+                />
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Date</Label>
-              <Input
-                type="date"
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="mt-1"
-              />
+          {/* Amount — auto-filled from the selected/custom service, with an optional discount */}
+          <div className="rounded-xl border border-brand-purple-100 bg-brand-purple-50/40 p-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-600">Amount</span>
+              <span className="font-semibold text-gray-900">{formatPrice(baseAmount)}</span>
             </div>
-            <div>
-              <Label>Time Slot</Label>
-              <Input
-                type="time"
-                value={form.timeSlot}
-                onChange={(e) => setForm({ ...form, timeSlot: e.target.value })}
-                className="mt-1"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Payment Status</Label>
-              <select
-                value={form.paymentStatus}
-                onChange={(e) => setForm({ ...form, paymentStatus: e.target.value })}
-                className="mt-1 w-full rounded-xl border px-4 py-2.5 text-sm focus:border-brand-purple-400 focus:outline-none"
-              >
-                <option value="CASH_PENDING">Cash (Pending)</option>
-                <option value="CASH_PAID">Cash (Paid)</option>
-                <option value="BANK_TRANSFER">Bank Transfer</option>
-                <option value="EASYPAISA">Easypaisa</option>
-                <option value="JAZZCASH">JazzCash</option>
-              </select>
-            </div>
-            <div>
-              <Label>Amount (PKR) <span className="text-red-500">*</span></Label>
+            <div className="mt-3">
+              <Label className="text-xs text-gray-500">Discount (PKR) <span className="font-normal text-gray-400">— optional</span></Label>
               <Input
                 type="number"
-                value={form.amount || ""}
-                onChange={(e) => setForm({ ...form, amount: +e.target.value })}
+                min={0}
+                max={baseAmount || undefined}
+                value={form.discount || ""}
+                onChange={(e) => setForm((f) => ({ ...f, discount: +e.target.value }))}
                 placeholder="0"
                 className="mt-1"
               />
             </div>
+            <div className="mt-3 flex items-center justify-between border-t border-brand-purple-100 pt-2.5">
+              <span className="text-sm font-bold text-gray-700">Total Payable</span>
+              <span className="text-base font-bold text-brand-magenta-600">{formatPrice(totalAmount)}</span>
+            </div>
+          </div>
+
+          <div>
+            <Label>Date <span className="text-red-500">*</span></Label>
+            <Input
+              type="date"
+              value={form.date}
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setForm({ ...form, date: e.target.value, timeSlot: "" })}
+              className="mt-1"
+            />
+          </div>
+
+          {/* Time slot grid — shows the moment a date is picked, already-booked
+              and past slots are struck through and can't be selected. */}
+          <div>
+            <Label className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-brand-purple-500" />
+              Time Slot <span className="text-red-500">*</span>
+            </Label>
+            {loadingSlots ? (
+              <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-brand-purple-50/60 text-xs text-gray-400">
+                Loading available times…
+              </div>
+            ) : availability?.isOffDay ? (
+              <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-700">
+                The salon is marked closed on this day — pick another date.
+              </p>
+            ) : (
+              <>
+                <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {slots.map((slot) => {
+                    const booked = availability?.bookedSlots.includes(slot);
+                    const past = isPastSlot(form.date, slot);
+                    const disabled = booked || past;
+                    const active = form.timeSlot === slot;
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        disabled={disabled}
+                        title={booked ? "Already booked" : past ? "This time has passed" : undefined}
+                        onClick={() => setForm((f) => ({ ...f, timeSlot: slot }))}
+                        className={cn(
+                          "rounded-lg border px-2 py-2 text-xs font-semibold transition-all",
+                          disabled
+                            ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
+                            : active
+                              ? "border-brand-purple-600 bg-brand-purple-600 text-white shadow-sm"
+                              : "border-gray-200 bg-white text-gray-700 hover:border-brand-purple-300 hover:bg-brand-purple-50"
+                        )}
+                      >
+                        {formatSlotLabel(slot)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {slots.length > 0 && slots.every((s) => availability?.bookedSlots.includes(s) || isPastSlot(form.date, s)) && (
+                  <p className="mt-2 text-xs font-medium text-brand-magenta-600">
+                    No slots left on this date. Please pick another date.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div>
+            <Label>Payment Status</Label>
+            <Select value={form.paymentStatus} onValueChange={(v) => setForm({ ...form, paymentStatus: v })}>
+              <SelectTrigger className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="CASH_PENDING">Cash (Pending)</SelectItem>
+                <SelectItem value="CASH_PAID">Cash (Paid)</SelectItem>
+                <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                <SelectItem value="EASYPAISA">Easypaisa</SelectItem>
+                <SelectItem value="JAZZCASH">JazzCash</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
@@ -353,7 +578,7 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
           </div>
 
           <div className="flex gap-3 pt-1">
-            <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" className="flex-1" onClick={handleClose}>Cancel</Button>
             <Button variant="magenta" className="flex-1" onClick={handleSubmit} disabled={createBooking.isPending}>
               {createBooking.isPending ? "Saving…" : "Add Booking"}
             </Button>

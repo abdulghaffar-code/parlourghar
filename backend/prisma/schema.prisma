@@ -27,6 +27,11 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum BookingSource {
+  CLIENT
+  MANUAL
+}
+
 enum TicketStatus {
   OPEN
   IN_PROGRESS
@@ -273,6 +278,17 @@ model Booking {
   serviceFee Float         @default(150)
   discount   Float         @default(0)
   total      Float         @default(0)
+  // Set only for salon-owner-entered walk-in/offline bookings (Parlour Panel
+  // → "Add Custom Booking") that cover a service not in the salon's catalog.
+  customServiceName  String?
+  customServicePrice Float?
+  // How a manual booking was (or will be) paid — e.g. CASH_PENDING,
+  // CASH_PAID, BANK_TRANSFER, EASYPAISA, JAZZCASH. Null for client bookings.
+  paymentStatus String?
+  // "CLIENT" (booked through the public site) vs "MANUAL" (entered by the
+  // salon owner for a walk-in/offline appointment) — lets the dashboard and
+  // any future reporting tell the two apart.
+  source     BookingSource @default(CLIENT)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 

@@ -26,6 +26,7 @@ import { adminReviewsRouter } from "./modules/admin-reviews/admin-reviews.routes
 import { adminNotificationsRouter } from "./modules/admin-notifications/admin-notifications.routes";
 import { adminSettingsRouter } from "./modules/admin-settings/admin-settings.routes";
 import { directionsRouter } from "./modules/directions/directions.routes";
+import { geocodeRouter } from "./modules/geocode/geocode.routes";
 import { notFoundMiddleware } from "./middleware/not-found.middleware";
 import { errorMiddleware } from "./middleware/error.middleware";
 
@@ -77,6 +78,11 @@ app.use("/admin/settings", adminSettingsRouter);
 // runaway client (or abuse) can't drive up usage unbounded.
 const directionsRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
 app.use("/directions", directionsRateLimit, directionsRouter);
+// Nominatim's usage policy caps us at ~1 request/sec app-wide (enforced in
+// the service itself) — this per-IP limit just keeps one runaway client from
+// eating that whole shared budget.
+const geocodeRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+app.use("/geocode", geocodeRateLimit, geocodeRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

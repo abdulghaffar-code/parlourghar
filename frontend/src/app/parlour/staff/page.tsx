@@ -47,8 +47,16 @@ function ServiceMultiSelect({
   onChange: (values: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Selections are staged here while the dropdown is open and only
+  // committed to the parent (via onChange) when "Add Selected" is
+  // pressed (or the dropdown is dismissed) — checking a box used to call
+  // onChange immediately, which read as "it adds itself" with no chance
+  // to pick several services before committing.
+  const [draft, setDraft] = useState<string[]>(selected);
   const [customRole, setCustomRole] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
   // Fetch active services from the parlour
   const { data: services } = useQuery<ParlourService[]>({
@@ -60,38 +68,52 @@ function ServiceMultiSelect({
     return (services ?? []).map((s) => s.name);
   }, [services]);
 
-  // Close dropdown on outside click
+  function openDropdown() {
+    setDraft(selected);
+    setCustomRole("");
+    setOpen(true);
+  }
+
+  function commitAndClose() {
+    onChange(draftRef.current);
+    setOpen(false);
+  }
+
+  // Close (and commit whatever was staged) on outside click.
   useEffect(() => {
+    if (!open) return;
     function handleClickOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        commitAndClose();
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  function toggle(name: string) {
-    if (selected.includes(name)) {
-      onChange(selected.filter((s) => s !== name));
-    } else {
-      onChange([...selected, name]);
+  function toggleDraft(name: string) {
+    setDraft((d) => (d.includes(name) ? d.filter((s) => s !== name) : [...d, name]));
+  }
+
+  function addCustomToDraft() {
+    const role = customRole.trim();
+    if (role && !draft.includes(role)) {
+      setDraft((d) => [...d, role]);
+      setCustomRole("");
     }
   }
 
-  function addCustom() {
-    const role = customRole.trim();
-    if (role && !selected.includes(role)) {
-      onChange([...selected, role]);
-      setCustomRole("");
-    }
+  /** Remove an already-committed tag directly — independent of the staging dropdown. */
+  function removeCommitted(name: string) {
+    onChange(selected.filter((s) => s !== name));
   }
 
   return (
     <div ref={dropdownRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? commitAndClose() : openDropdown())}
         className="w-full flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm text-left focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100 bg-white"
       >
         <span className={cn("truncate", !selected.length && "text-gray-400")}>
@@ -106,7 +128,7 @@ function ServiceMultiSelect({
           {selected.map((s) => (
             <span key={s} className="inline-flex items-center gap-1 rounded-full bg-brand-purple-100 px-2.5 py-1 text-xs font-medium text-brand-purple-700">
               {s}
-              <button type="button" onClick={() => toggle(s)} className="hover:text-red-500 transition-colors">
+              <button type="button" onClick={() => removeCommitted(s)} className="hover:text-red-500 transition-colors">
                 <X className="h-3 w-3" />
               </button>
             </span>
@@ -116,55 +138,86 @@ function ServiceMultiSelect({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-brand-magenta-100 bg-white shadow-xl">
-          {/* Custom role input */}
-          <div className="sticky top-0 border-b bg-white p-2">
-            <div className="flex items-center gap-2">
-              <input
-                value={customRole}
-                onChange={(e) => setCustomRole(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } }}
-                placeholder="Add custom role…"
-                className="min-w-0 flex-1 rounded-lg border px-3 py-1.5 text-xs outline-none focus:border-brand-purple-400"
-              />
-              <button
-                type="button"
-                onClick={addCustom}
-                className="shrink-0 rounded-lg bg-brand-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-purple-700"
-              >
-                Add
-              </button>
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 flex max-h-80 flex-col overflow-hidden rounded-xl border border-brand-magenta-100 bg-white shadow-xl">
+          <div className="max-h-56 overflow-y-auto">
+            {/* Custom role input */}
+            <div className="sticky top-0 border-b bg-white p-2">
+              <div className="flex items-center gap-2">
+                <input
+                  value={customRole}
+                  onChange={(e) => setCustomRole(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomToDraft(); } }}
+                  placeholder="Add custom role…"
+                  className="min-w-0 flex-1 rounded-lg border px-3 py-1.5 text-xs outline-none focus:border-brand-purple-400"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomToDraft}
+                  className="shrink-0 rounded-lg bg-brand-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-purple-700"
+                >
+                  +
+                </button>
+              </div>
             </div>
+
+            {serviceNames.length === 0 && draft.length === 0 ? (
+              <p className="px-4 py-4 text-center text-xs text-gray-400">
+                No services found. Add services first, or type a custom role above.
+              </p>
+            ) : (
+              <>
+                {serviceNames.map((name) => {
+                  const isChecked = draft.includes(name);
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => toggleDraft(name)}
+                      className={cn(
+                        "flex w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-brand-purple-50",
+                        isChecked && "bg-brand-purple-50"
+                      )}
+                    >
+                      <div className={cn(
+                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                        isChecked ? "border-brand-purple-500 bg-brand-purple-500 text-white" : "border-gray-300"
+                      )}>
+                        {isChecked && <Check className="h-3 w-3" />}
+                      </div>
+                      <span className="text-left">{name}</span>
+                    </button>
+                  );
+                })}
+                {/* Custom roles typed in above that aren't part of the salon's service list */}
+                {draft.filter((d) => !serviceNames.includes(d)).map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleDraft(name)}
+                    className="flex w-full items-center gap-3 bg-brand-purple-50 px-4 py-2.5 text-sm transition-colors hover:bg-brand-purple-100"
+                  >
+                    <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-brand-purple-500 bg-brand-purple-500 text-white">
+                      <Check className="h-3 w-3" />
+                    </div>
+                    <span className="text-left">{name}</span>
+                    <span className="ml-auto shrink-0 text-[10px] font-semibold uppercase tracking-wide text-brand-purple-400">Custom</span>
+                  </button>
+                ))}
+              </>
+            )}
           </div>
 
-          {serviceNames.length === 0 ? (
-            <p className="px-4 py-4 text-center text-xs text-gray-400">
-              No services found. Add services first, or type a custom role above.
-            </p>
-          ) : (
-            serviceNames.map((name) => {
-              const isChecked = selected.includes(name);
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => toggle(name)}
-                  className={cn(
-                    "flex w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-brand-purple-50",
-                    isChecked && "bg-brand-purple-50"
-                  )}
-                >
-                  <div className={cn(
-                    "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                    isChecked ? "border-brand-purple-500 bg-brand-purple-500 text-white" : "border-gray-300"
-                  )}>
-                    {isChecked && <Check className="h-3 w-3" />}
-                  </div>
-                  <span className="text-left">{name}</span>
-                </button>
-              );
-            })
-          )}
+          {/* Confirm — commits the staged selection and closes the dropdown */}
+          <div className="shrink-0 border-t bg-white p-2">
+            <button
+              type="button"
+              onClick={commitAndClose}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-purple-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-purple-700"
+            >
+              <Check className="h-3.5 w-3.5" />
+              Add Selected{draft.length > 0 ? ` (${draft.length})` : ""}
+            </button>
+          </div>
         </div>
       )}
     </div>

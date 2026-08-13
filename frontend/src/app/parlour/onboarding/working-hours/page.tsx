@@ -6,19 +6,9 @@ import { useOnboardingStore } from "@/store/onboardingStore";
 import { useHydration } from "@/hooks/useHydration";
 import { useToastStore } from "@/store/toastStore";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { WorkingHoursEditor, DAYS } from "@/components/parlour/WorkingHoursEditor";
 import { useRouter } from "next/navigation";
-
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const TIMES = Array.from({ length: 25 }, (_, i) => {
-  const h = Math.floor(i / 2) + 8;
-  const m = i % 2 === 0 ? "00" : "30";
-  if (h > 22) return null;
-  const period = h < 12 ? "AM" : "PM";
-  const h12 = h > 12 ? h - 12 : h === 0 ? 12 : h;
-  return { value: `${String(h).padStart(2, "0")}:${m}`, label: `${h12}:${m} ${period}` };
-}).filter(Boolean) as { value: string; label: string }[];
 
 const AMENITIES = [
   { key: "AC", label: "Air Conditioning" },
@@ -148,55 +138,10 @@ export default function WorkingHoursPage() {
             <h2 className="font-bold text-gray-900">Working Hours</h2>
           </div>
 
-          <div className="space-y-3">
-            {DAYS.map((day, idx) => (
-              <div key={day} className="flex items-center gap-3">
-                <span className={`w-24 text-sm font-medium ${idx === 0 ? "text-brand-magenta-500" : "text-gray-700"}`}>
-                  {day}
-                </span>
-
-                {hours[idx].isOffDay ? (
-                  <div className="flex flex-1 items-center justify-between">
-                    <span className="text-sm text-gray-400">Mark as Off-day</span>
-                    <Switch
-                      checked={hours[idx].isOffDay}
-                      onCheckedChange={(v) => updateHours(idx, "isOffDay", v)}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-1 items-center gap-2">
-                    <select
-                      value={hours[idx].openTime}
-                      onChange={(e) => updateHours(idx, "openTime", e.target.value)}
-                      className="flex-1 rounded-lg border px-3 py-2 text-sm"
-                    >
-                      {TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                    </select>
-                    <span className="text-xs text-gray-400">to</span>
-                    <select
-                      value={hours[idx].closeTime}
-                      onChange={(e) => updateHours(idx, "closeTime", e.target.value)}
-                      className="flex-1 rounded-lg border px-3 py-2 text-sm"
-                    >
-                      {TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                    </select>
-                    {idx === 0 && (
-                      <Switch
-                        checked={hours[idx].isOffDay}
-                        onCheckedChange={(v) => updateHours(idx, "isOffDay", v)}
-                      />
-                    )}
-                  </div>
-                )}
-                {idx !== 0 && (
-                  <Switch
-                    checked={hours[idx].isOffDay}
-                    onCheckedChange={(v) => updateHours(idx, "isOffDay", v)}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
+          <WorkingHoursEditor
+            hours={hours.map((h, dayOfWeek) => ({ dayOfWeek, ...h }))}
+            onChange={updateHours}
+          />
         </div>
 
         {/* Customer Experience */}

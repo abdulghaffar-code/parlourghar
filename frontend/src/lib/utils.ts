@@ -9,6 +9,23 @@ export function formatPrice(amount: number): string {
   return `PKR ${amount.toLocaleString("en-PK")}`;
 }
 
+/**
+ * Normalizes a Pakistani phone number ("0300-1234567", "+92 300 1234567",
+ * "923001234567" …) into the digits-only, country-code-prefixed form WhatsApp's
+ * click-to-chat links require, e.g. "923001234567".
+ */
+export function toWhatsAppDigits(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `92${digits.slice(1)}`;
+  else if (!digits.startsWith("92")) digits = `92${digits}`;
+  return digits;
+}
+
+/** Click-to-chat WhatsApp link for a Pakistani phone number. */
+export function whatsAppLink(phone: string): string {
+  return `https://wa.me/${toWhatsAppDigits(phone)}`;
+}
+
 export function formatDate(dateStr: string | Date): string {
   return new Date(dateStr).toLocaleDateString("en-PK", {
     day: "2-digit",
