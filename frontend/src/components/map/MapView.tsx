@@ -24,10 +24,17 @@ interface MapViewProps {
   language?: MapLanguage;
   /** Road route geometry from the Directions API — drawn when a "Get Route" result is available. */
   routeGeometry?: { type: "LineString"; coordinates: [number, number][] } | null;
+  /** "Book Now" clicked inside a marker's popup. */
+  onBookSalon?: (salon: Salon) => void;
+  /** "View" clicked inside a marker's popup. */
+  onViewDetails?: (salon: Salon) => void;
 }
 
+// A clicked/selected marker turns pink so it's obvious which pin was tapped.
+const MARKER_SELECTED_COLOR = "#EC4899";
+
 function salonMarkerEl(salon: Salon, isSelected: boolean) {
-  const color = salon.isOpenNow ? "#C2185B" : "#9CA3AF";
+  const color = isSelected ? MARKER_SELECTED_COLOR : salon.isOpenNow ? "#C2185B" : "#9CA3AF";
   const size = isSelected ? 36 : 28;
   const el = document.createElement("div");
   el.style.width = `${size}px`;
@@ -43,6 +50,57 @@ function salonMarkerEl(salon: Salon, isSelected: boolean) {
     transition:all 0.2s;
   "></div>`;
   return el;
+}
+
+// Popup content for a marker — built as real DOM nodes (not an HTML string) so
+// the Book Now / View buttons can bind directly to closures instead of
+// re-wiring listeners every time Mapbox re-opens the popup.
+function salonPopupContent(salon: Salon, handlers: { onBook?: () => void; onViewDetails?: () => void }) {
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "min-width:190px;font-family:inherit";
+
+  const title = document.createElement("p");
+  title.style.cssText = "font-weight:700;margin:0 0 2px;font-size:14px;color:#111";
+  title.textContent = salon.name;
+  wrap.appendChild(title);
+
+  const address = document.createElement("p");
+  address.style.cssText = "font-size:12px;color:#666;margin:0 0 6px";
+  address.textContent = salon.address ?? "";
+  wrap.appendChild(address);
+
+  const status = document.createElement("span");
+  status.style.cssText = `font-size:11px;font-weight:600;color:${salon.isOpenNow ? "#16a34a" : "#dc2626"}`;
+  status.textContent = salon.isOpenNow ? "● Open Now" : "● Busy";
+  wrap.appendChild(status);
+
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:6px;margin-top:8px";
+
+  const bookBtn = document.createElement("button");
+  bookBtn.type = "button";
+  bookBtn.textContent = "Book Now";
+  bookBtn.style.cssText =
+    "flex:1;background:#D66E7C;color:#fff;font-size:12px;font-weight:600;border:none;border-radius:8px;padding:6px 8px;cursor:pointer";
+  bookBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    handlers.onBook?.();
+  });
+  actions.appendChild(bookBtn);
+
+  const viewBtn = document.createElement("button");
+  viewBtn.type = "button";
+  viewBtn.textContent = "View";
+  viewBtn.style.cssText =
+    "border:1px solid #DB96A7;color:#803349;background:#fff;font-size:12px;font-weight:600;border-radius:8px;padding:6px 8px;cursor:pointer";
+  viewBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    handlers.onViewDetails?.();
+  });
+  actions.appendChild(viewBtn);
+
+  wrap.appendChild(actions);
+  return wrap;
 }
 
 function userMarkerEl() {
@@ -66,6 +124,8 @@ export function MapView({
   onMapClick,
   language = "local",
   routeGeometry,
+  onBookSalon,
+  onViewDetails,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -264,15 +324,12 @@ export function MapView({
           onSalonClick(salon);
         });
 
-        const popup = new mb.Popup({ offset: 20, closeButton: false }).setHTML(`
-          <div style="min-width:160px;font-family:system-ui">
-            <p style="font-weight:700;margin:0 0 4px">${salon.name}</p>
-            <p style="font-size:12px;color:#666;margin:0 0 4px">${salon.address}</p>
-            <span style="font-size:11px;color:${salon.isOpenNow ? "#16a34a" : "#dc2626"}">
-              ${salon.isOpenNow ? "● Open Now" : "● Closed"}
-            </span>
-          </div>
-        `);
+        const popup = new mb.Popup({ offset: 20, closeButton: true }).setDOMContent(
+          salonPopupContent(salon, {
+            onBook: () => onBookSalon?.(salon),
+            onViewDetails: () => onViewDetails?.(salon),
+          })
+        );
 
         const marker = new mb.Marker({ element: el, anchor: "bottom" })
           .setLngLat([salon.lng, salon.lat])

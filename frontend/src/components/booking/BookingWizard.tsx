@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, ArrowRight, Info, X, User, Pencil, Calendar, Clock,
   UserPlus, Send, CheckCircle2, Check,
@@ -155,6 +155,7 @@ export function BookingWizard({
   initialServiceIds = [],
 }: BookingWizardProps) {
   const router = useRouter();
+  const qc = useQueryClient();
   const pushToast = useToastStore((s) => s.push);
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
@@ -264,7 +265,10 @@ export function BookingWizard({
         });
       }
     },
-    onSuccess: () => setStep("success"),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["bookings", "my"] });
+      setStep("success");
+    },
     onError: (err: unknown) => {
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??

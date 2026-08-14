@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useMemo, useEffect } from "react";
+import { Suspense, useState, useMemo, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -17,9 +17,9 @@ import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonsApi, directionsApi } from "@/lib/api-client";
 import { useSalonServices } from "@/hooks/useSalons";
-import { reverseGeocode, forwardGeocode } from "@/lib/geocode";
+import { reverseGeocode, forwardGeocode, searchAddress, type GeocodeSuggestion } from "@/lib/geocode";
 import type { Salon, Service } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
 interface RouteResult { distanceKm: number; durationMin: number }
 
@@ -99,15 +99,21 @@ function SalonListItem({
       )}
     >
       <div className="flex gap-3">
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg">
-          <Image
-            src={salon.coverImage}
-            alt={salon.name}
-            fill
-            sizes="56px"
-            className="object-cover"
-          />
-        </div>
+        {salon.logoUrl ? (
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-gray-100">
+            <Image
+              src={salon.logoUrl}
+              alt={salon.name}
+              fill
+              sizes="56px"
+              className="object-contain p-1.5"
+            />
+          </div>
+        ) : (
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-purple-100 text-lg font-bold text-brand-purple-700">
+            {getInitials(salon.name)}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1">
             <p className="truncate text-sm font-semibold text-gray-900">{salon.name}</p>
@@ -141,7 +147,7 @@ function SalonListItem({
               className="flex-1 rounded-lg bg-brand-magenta-500 py-1.5 text-xs font-semibold text-white hover:bg-brand-magenta-600"
               onClick={(e) => { e.stopPropagation(); requireAuth(() => onBook(salon)); }}
             >
-              Book Appointment
+              Book Now
             </button>
             <button
               className="rounded-lg border border-brand-purple-300 px-3 py-1.5 text-xs font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
@@ -183,16 +189,170 @@ function SalonListItem({
   );
 }
 
+/**
+ * The "where am I searching from" controls — quick area select, GPS, and a
+ * custom-address search box with live Google-Maps-style suggestions.
+ * Rendered in two places (the always-visible mobile bar above the map, and
+ * the desktop sidebar) so it owns its own suggestions-dropdown state; only
+ * the actually-applied location lives in the parent.
+ */
+function LocationSearchBar({
+  selectedArea,
+  onSelectArea,
+  useMyLocation,
+  onUseMyLocation,
+  customQuery,
+  onCustomQueryChange,
+  onSelectSuggestion,
+  onSubmitCustomLocation,
+  geocoding,
+  geoHint,
+}: {
+  selectedArea: string;
+  onSelectArea: (area: string) => void;
+  useMyLocation: boolean;
+  onUseMyLocation: () => void;
+  customQuery: string;
+  onCustomQueryChange: (value: string) => void;
+  onSelectSuggestion: (suggestion: GeocodeSuggestion) => void;
+  onSubmitCustomLocation: () => void;
+  geocoding: boolean;
+  geoHint: string;
+}) {
+  const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+
+  // Debounced search-as-you-type, Google-Maps style.
+  useEffect(() => {
+    const q = customQuery.trim();
+    if (q.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    setSearching(true);
+    const handle = setTimeout(() => {
+      searchAddress(q, { limit: 6 })
+        .then((results) => setSuggestions(results))
+        .finally(() => setSearching(false));
+    }, 350);
+    return () => clearTimeout(handle);
+  }, [customQuery]);
+
+  // Dismiss the suggestions dropdown on outside click.
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  function pickSuggestion(s: GeocodeSuggestion) {
+    onSelectSuggestion(s);
+    setSuggestions([]);
+    setShowSuggestions(false);
+  }
+
+  return (
+    <div>
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+        Select Center Location
+      </p>
+      <div className="relative mt-1">
+        <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-magenta-500" />
+        <select
+          value={selectedArea}
+          onChange={(e) => onSelectArea(e.target.value)}
+          className="w-full appearance-none rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-8 text-sm font-semibold text-gray-800 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+        >
+          {KARACHI_AREAS.map((a) => (
+            <option key={a} value={a}>{a}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+      </div>
+
+      {/* Use My Location */}
+      <button
+        onClick={onUseMyLocation}
+        className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-brand-purple-200 py-1.5 text-xs font-semibold text-brand-purple-600 transition hover:bg-brand-purple-50"
+      >
+        <Crosshair className="h-3.5 w-3.5" />
+        {useMyLocation ? "Using Your Location" : "Use My Location"}
+      </button>
+
+      {/* Custom location input (manual address entry, with live suggestions) */}
+      <div ref={searchBoxRef} className="relative mt-2">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <input
+          value={customQuery}
+          onChange={(e) => {
+            onCustomQueryChange(e.target.value);
+            setShowSuggestions(true);
+          }}
+          onFocus={() => setShowSuggestions(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (suggestions[0]) pickSuggestion(suggestions[0]);
+              else onSubmitCustomLocation();
+            } else if (e.key === "Escape") {
+              setShowSuggestions(false);
+            }
+          }}
+          placeholder="Search a custom location…"
+          className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-16 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
+        />
+        <button
+          onClick={onSubmitCustomLocation}
+          disabled={geocoding}
+          className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md bg-brand-magenta-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-brand-magenta-600 disabled:opacity-60"
+        >
+          {geocoding || searching ? <Loader2 className="h-3 w-3 animate-spin" /> : "Go"}
+        </button>
+
+        {showSuggestions && suggestions.length > 0 && (
+          <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg">
+            {suggestions.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => pickSuggestion(s)}
+                className="flex w-full items-start gap-2 px-3.5 py-2.5 text-left text-sm hover:bg-brand-purple-50"
+              >
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-magenta-500" />
+                <span className="min-w-0 truncate">{s.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {geoHint && (
+        <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-brand-purple-700">
+          <MapPin className="h-3 w-3 shrink-0" />
+          {geoHint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function MapPageContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const areaParam = searchParams.get("area") ?? "";
+  const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   const [selectedArea, setSelectedArea] = useState(areaParam || "KDA Scheme 1");
   const [radiusKm, setRadiusKm] = useState(5);
   const [selectedSalonId, setSelectedSalonId] = useState<string | null>(null);
   const [useMyLocation, setUseMyLocation] = useState(false);
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
-  const [mapLanguage, setMapLanguage] = useState<"en" | "local">("local");
   const [bookingSalon, setBookingSalon] = useState<Salon | null>(null);
   // "Get Route" state — one route active at a time. `routeSalonId` tags which
   // salon the current result/error belongs to, so switching the selected
@@ -394,98 +554,49 @@ function MapPageContent() {
     });
   }
 
-  // Shared between the permanent desktop sidebar and the mobile slide-in
-  // drawer below — the panel's fixed width (w-72) never fit a phone screen,
-  // so it now renders as a proper collapsible drawer under lg instead of a
-  // permanently-visible panel eating most of the viewport.
-  const sidebarContent = (
+  // A suggestion picked from LocationSearchBar's dropdown.
+  function handleSelectSuggestion(s: GeocodeSuggestion) {
+    const label = s.shortLabel || s.label;
+    setCustomQuery(label);
+    setGeoHint(label);
+    setSelectedArea("");
+    setUseMyLocation(false);
+    setUserCoords([s.lat, s.lng]);
+  }
+
+  // "Book Now" / "View" from a map marker's popup — same auth-gated flow as
+  // the sidebar list's buttons.
+  function handleBookFromMap(salon: Salon) {
+    requireAuth(() => setBookingSalon(salon));
+  }
+  function handleViewDetailsFromMap(salon: Salon) {
+    requireAuth(() => router.push(`/salon/${salon.slug}`));
+  }
+
+  const locationBarProps = {
+    selectedArea,
+    onSelectArea: (area: string) => {
+      setSelectedArea(area);
+      setUseMyLocation(false);
+      setUserCoords(null);
+      setCustomQuery("");
+    },
+    useMyLocation,
+    onUseMyLocation: handleGetMyLocation,
+    customQuery,
+    onCustomQueryChange: setCustomQuery,
+    onSelectSuggestion: handleSelectSuggestion,
+    onSubmitCustomLocation: () => handleCustomLocation(),
+    geocoding,
+    geoHint,
+  };
+
+  // Filters only (radius, live-results hint, salon list, status bar) — used
+  // by both the desktop sidebar and the mobile "Filters" drawer. The
+  // location controls live separately (LocationSearchBar) since on mobile
+  // they now sit permanently above the map instead of behind this drawer.
+  const filtersContent = (
     <>
-      {/* Header */}
-        <div className="border-b border-gray-100 px-4 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-            Select Center Location
-          </p>
-          <div className="relative mt-1">
-            <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-magenta-500" />
-            <select
-              value={selectedArea}
-              onChange={(e) => {
-                setSelectedArea(e.target.value);
-                setUseMyLocation(false);
-                setUserCoords(null);
-                setCustomQuery("");
-              }}
-              className="w-full appearance-none rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-8 text-sm font-semibold text-gray-800 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
-            >
-              {KARACHI_AREAS.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-          </div>
-
-          {/* Use My Location */}
-          <button
-            onClick={handleGetMyLocation}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-brand-purple-200 py-1.5 text-xs font-semibold text-brand-purple-600 transition hover:bg-brand-purple-50"
-          >
-            <Crosshair className="h-3.5 w-3.5" />
-            {useMyLocation ? "Using Your Location" : "Use My Location"}
-          </button>
-
-          {/* Custom location input (manual address entry) */}
-          <div className="relative mt-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input
-              value={customQuery}
-              onChange={(e) => setCustomQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleCustomLocation();
-                }
-              }}
-              placeholder="Search a custom location…"
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-16 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-purple-400 focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
-            />
-            <button
-              onClick={() => handleCustomLocation()}
-              disabled={geocoding}
-              className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md bg-brand-magenta-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-brand-magenta-600 disabled:opacity-60"
-            >
-              {geocoding ? <Loader2 className="h-3 w-3 animate-spin" /> : "Go"}
-            </button>
-          </div>
-          {geoHint && (
-            <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-brand-purple-700">
-              <MapPin className="h-3 w-3 shrink-0" />
-              {geoHint}
-            </p>
-          )}
-
-          {/* Map label language */}
-          <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
-            <button
-              onClick={() => setMapLanguage("en")}
-              className={cn(
-                "rounded-md py-1.5 text-xs font-semibold transition-colors",
-                mapLanguage === "en" ? "bg-white text-brand-purple-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              English
-            </button>
-            <button
-              onClick={() => setMapLanguage("local")}
-              className={cn(
-                "rounded-md py-1.5 text-xs font-semibold transition-colors",
-                mapLanguage === "local" ? "bg-white text-brand-purple-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              اردو
-            </button>
-          </div>
-        </div>
-
         {/* Radius quick-select */}
         <div className="border-b border-gray-100 px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
@@ -578,57 +689,76 @@ function MapPageContent() {
     </>
   );
 
+  // Desktop sidebar shows location controls + filters together, permanently
+  // visible (never behind a menu).
+  const sidebarContent = (
+    <>
+      <div className="border-b border-gray-100 px-4 py-3">
+        <LocationSearchBar {...locationBarProps} />
+      </div>
+      {filtersContent}
+    </>
+  );
+
   return (
-    <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#FBF4F1]">
-      {/* Mobile/tablet drawer */}
-      {filtersOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setFiltersOpen(false)}
-          />
-          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white shadow-xl animate-in slide-in-from-left">
-            <button
+    <div className="flex h-[calc(100vh-64px)] flex-col overflow-hidden bg-[#FBF4F1] lg:flex-row">
+      {/* Mobile-only: location controls sit directly above the map, not
+          hidden behind the Filters menu. */}
+      <div className="border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
+        <LocationSearchBar {...locationBarProps} />
+      </div>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Mobile/tablet filters drawer (radius + parlour list) */}
+        {filtersOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <div
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
               onClick={() => setFiltersOpen(false)}
-              className="absolute right-3 top-3 z-10 rounded-full bg-white/80 p-1 text-gray-400 hover:bg-gray-100"
-              aria-label="Close filters"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            {sidebarContent}
-          </aside>
-        </div>
-      )}
+            />
+            <aside className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white shadow-xl animate-in slide-in-from-left">
+              <button
+                onClick={() => setFiltersOpen(false)}
+                className="absolute right-3 top-3 z-10 rounded-full bg-white/80 p-1 text-gray-400 hover:bg-gray-100"
+                aria-label="Close filters"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              {filtersContent}
+            </aside>
+          </div>
+        )}
 
-      {/* Desktop + tablet-landscape sidebar */}
-      <aside className="hidden w-72 shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white shadow-sm lg:flex">
-        {sidebarContent}
-      </aside>
+        {/* Desktop + tablet-landscape sidebar */}
+        <aside className="hidden w-72 shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white shadow-sm lg:flex">
+          {sidebarContent}
+        </aside>
 
-      {/* ── Map ── */}
-      <div className="relative flex-1">
-        {/* Mobile/tablet filters toggle */}
-        <button
-          onClick={() => setFiltersOpen(true)}
-          className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-lg lg:hidden"
-        >
-          <Menu className="h-4 w-4" />
-          Filters
-          <span className="rounded-full bg-brand-magenta-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-            {displaySalons.length}
-          </span>
-        </button>
+        {/* ── Map ── */}
+        <div className="relative flex-1">
+          {/* Mobile/tablet filters toggle */}
+          <button
+            onClick={() => setFiltersOpen(true)}
+            className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-lg lg:hidden"
+          >
+            <Menu className="h-4 w-4" />
+            Filters
+            <span className="rounded-full bg-brand-magenta-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {displaySalons.length}
+            </span>
+          </button>
 
-        <MapView
-          center={center}
-          radiusKm={radiusKm}
-          salons={mapSalons}
-          selectedSalonId={selectedSalonId}
-          routeGeometry={routeGeometry}
-          onSalonClick={(s) => selectSalon(selectedSalonId === s.id ? null : s.id)}
-          onMapClick={handleMapClick}
-          language={mapLanguage}
-        />
+          <MapView
+            center={center}
+            radiusKm={radiusKm}
+            salons={mapSalons}
+            selectedSalonId={selectedSalonId}
+            routeGeometry={routeGeometry}
+            onSalonClick={(s) => selectSalon(selectedSalonId === s.id ? null : s.id)}
+            onMapClick={handleMapClick}
+            onBookSalon={handleBookFromMap}
+            onViewDetails={handleViewDetailsFromMap}
+          />
 
         {/* Current view badge */}
         <div className="absolute bottom-6 left-4 rounded-xl border border-gray-200 bg-white/95 px-4 py-2 shadow-lg backdrop-blur-sm">
@@ -678,6 +808,7 @@ function MapPageContent() {
           </button>
         </div>
       </div>
+      </div>
 
       {/* 3-step booking flow */}
       {bookingSalon && (
@@ -689,6 +820,9 @@ function MapPageContent() {
           servicesLoading={isServicesLoading}
         />
       )}
+
+      {/* Login prompt for "Book Now"/"View" clicked from a map marker popup */}
+      <LoginPromptModal open={showLoginModal} onClose={closeLoginModal} redirectTo="/map" />
     </div>
   );
 }
