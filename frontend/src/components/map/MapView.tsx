@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Salon } from "@/types";
 import { MAPBOX_STYLE, isMapboxConfigured, loadMapboxGl, circlePolygon } from "@/lib/mapbox";
@@ -132,6 +132,17 @@ export function MapView({
   const markersRef = useRef<any[]>([]);
   const userMarkerRef = useRef<any>(null);
   const loadedRef = useRef(false);
+  // Below lg, the small anchored popup gets skipped in favour of the
+  // mobile bottom sheet the page renders for the selected salon instead.
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // ── Initialize the map once ──────────────────────────────────────────────
   useEffect(() => {
@@ -324,17 +335,22 @@ export function MapView({
           onSalonClick(salon);
         });
 
-        const popup = new mb.Popup({ offset: 20, closeButton: true }).setDOMContent(
-          salonPopupContent(salon, {
-            onBook: () => onBookSalon?.(salon),
-            onViewDetails: () => onViewDetails?.(salon),
-          })
-        );
-
         const marker = new mb.Marker({ element: el, anchor: "bottom" })
           .setLngLat([salon.lng, salon.lat])
-          .setPopup(popup)
           .addTo(map);
+
+        // Desktop: small anchored popup right at the pin. Mobile: skipped —
+        // the page shows a bottom sheet for the selected salon instead.
+        if (isDesktop) {
+          const popup = new mb.Popup({ offset: 20, closeButton: true }).setDOMContent(
+            salonPopupContent(salon, {
+              onBook: () => onBookSalon?.(salon),
+              onViewDetails: () => onViewDetails?.(salon),
+            })
+          );
+          marker.setPopup(popup);
+        }
+
         markersRef.current.push(marker);
       });
     });
@@ -343,7 +359,7 @@ export function MapView({
       cancelled = true;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [salons, selectedSalonId]);
+  }, [salons, selectedSalonId, isDesktop]);
 
   if (!isMapboxConfigured) {
     return (

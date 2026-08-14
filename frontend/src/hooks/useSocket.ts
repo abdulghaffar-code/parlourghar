@@ -10,7 +10,7 @@ interface BookingEventPayload {
   id: string;
   bookingRef?: string;
   status?: string;
-  salon?: { name?: string } | null;
+  salon?: { name?: string; phone?: string; whatsapp?: string } | null;
   client?: { name?: string } | null;
   services?: { service?: { name?: string } }[];
 }
@@ -70,10 +70,16 @@ export function useSocket() {
 
       const salonName = booking.salon?.name ?? "Your salon";
       const status = (booking.status ?? "updated").toLowerCase();
+      const confirmed = status === "confirmed";
       useToastStore.getState().push({
         variant: status === "cancelled" ? "warning" : "info",
-        title: `Booking ${status}`,
+        title: confirmed ? "Booking confirmed! 🎉" : `Booking ${status}`,
         description: booking.bookingRef ? `${salonName} · ${booking.bookingRef}` : salonName,
+        href: "/appointments",
+        // Accepted — surface the salon's contact number + WhatsApp right here
+        // so the client can reach out immediately, not just from the card.
+        phone: confirmed ? booking.salon?.phone : undefined,
+        whatsapp: confirmed ? booking.salon?.whatsapp : undefined,
       });
       useNotificationStore.getState().add({
         title: `Booking ${status}`,

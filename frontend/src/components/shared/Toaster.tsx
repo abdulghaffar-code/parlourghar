@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Info, AlertTriangle, XCircle, Bell, X } from "lucide-react";
+import { CheckCircle2, Info, AlertTriangle, XCircle, Bell, X, Phone } from "lucide-react";
 import { useToastStore, type ToastVariant } from "@/store/toastStore";
-import { cn } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
+import { cn, whatsAppLink } from "@/lib/utils";
 
 const VARIANT_STYLES: Record<ToastVariant, { border: string; icon: React.ReactNode }> = {
   default: { border: "border-l-brand-purple-500", icon: <Bell className="h-5 w-5 text-brand-purple-500" /> },
@@ -42,6 +43,29 @@ export function Toaster() {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-gray-900">{t.title}</p>
               {t.description && <p className="mt-0.5 text-xs text-gray-500">{t.description}</p>}
+              {(t.phone || t.whatsapp) && (
+                <div onClick={(e) => e.stopPropagation()} className="mt-1.5 flex items-center gap-2">
+                  {t.phone && (
+                    <a
+                      href={`tel:${t.phone}`}
+                      className="flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-brand-purple-700"
+                    >
+                      <Phone className="h-3 w-3" /> {t.phone}
+                    </a>
+                  )}
+                  {t.whatsapp && (
+                    <a
+                      href={whatsAppLink(t.whatsapp)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Message on WhatsApp"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-500 text-white shadow-sm transition-transform hover:scale-110 hover:bg-green-600"
+                    >
+                      <WhatsAppIcon className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
             <button
               onClick={(e) => {

@@ -6,8 +6,9 @@ import {
 } from "lucide-react";
 import { useMerchantBookings, useUpdateBookingStatus } from "@/hooks/useMerchantBookings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNow } from "@/hooks/useNow";
 import { servicesApi, merchantBookingsApi } from "@/lib/api-client";
-import { cn, formatTime, formatDate, formatPrice, getInitials, parseBookingNotes, whatsAppLink } from "@/lib/utils";
+import { cn, formatTime, formatDate, formatPrice, getInitials, parseBookingNotes, whatsAppLink, formatDuration } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -68,6 +69,9 @@ function BookingCard({
 }) {
   const isPending = booking.status === "PENDING" || booking.status === "AWAITING_SLOT";
   const isConfirmed = booking.status === "CONFIRMED";
+  // Live "how long has this client been waiting" — ticks every second.
+  const now = useNow();
+  const waitingMs = Math.max(0, now - new Date(booking.createdAt).getTime());
   // The client wizard packs occasion details into the notes string
   // ("Event: Nikkah · Bridal Makeover: Yes") — surface them as chips.
   const parsed = parseBookingNotes(booking.notes);
@@ -91,6 +95,12 @@ function BookingCard({
               <Clock className="h-3 w-3" />
               {formatDate(booking.slotTime)} · {formatTime(booking.slotTime)}
             </p>
+            {isPending && (
+              <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-600">
+                <Clock className="h-3 w-3" />
+                Waiting {formatDuration(waitingMs)}
+              </p>
+            )}
           </div>
         </div>
         <Badge variant={STATUS_BADGE[booking.status] ?? "default"} className="shrink-0">

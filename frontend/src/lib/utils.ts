@@ -9,6 +9,29 @@ export function formatPrice(amount: number): string {
   return `PKR ${amount.toLocaleString("en-PK")}`;
 }
 
+/** ms → "1d 4h", "3h 12m", "5m 30s", "42s" — compact elapsed/remaining duration. */
+export function formatDuration(ms: number): string {
+  const totalSecs = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(totalSecs / 86400);
+  const h = Math.floor((totalSecs % 86400) / 3600);
+  const m = Math.floor((totalSecs % 3600) / 60);
+  const s = totalSecs % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+/** ms → "12:05" or "1:02:05" — ticking countdown-clock format. */
+export function formatCountdownClock(ms: number): string {
+  const totalSecs = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSecs / 3600);
+  const m = Math.floor((totalSecs % 3600) / 60);
+  const s = totalSecs % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 /**
  * Normalizes a Pakistani phone number ("0300-1234567", "+92 300 1234567",
  * "923001234567" …) into the digits-only, country-code-prefixed form WhatsApp's

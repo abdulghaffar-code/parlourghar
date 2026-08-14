@@ -9,6 +9,9 @@ export interface Toast {
   variant: ToastVariant;
   /** When set, clicking the toast (outside the dismiss button) navigates here. */
   href?: string;
+  /** Salon contact number to show + a WhatsApp click-to-chat icon (e.g. on a "booking confirmed" toast). */
+  phone?: string;
+  whatsapp?: string;
 }
 
 interface ToastStore {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useMemo, useEffect, useRef } from "react";
+import { Suspense, useState, useMemo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -186,6 +186,197 @@ function SalonListItem({
         redirectTo="/map"
       />
     </div>
+  );
+}
+
+/**
+ * Mobile-only bottom sheet — slides up from the bottom when a parlour marker
+ * is tapped, showing the same book/view/route actions as the desktop
+ * sidebar's expanded list item. Dismissible by dragging the handle down,
+ * tapping the backdrop, or the close button.
+ */
+function MobileSalonSheet({
+  salon,
+  onClose,
+  onBook,
+  onViewDetails,
+  onGetRoute,
+  routing,
+  routeResult,
+  routeError,
+}: {
+  salon: NearbySalon | null;
+  onClose: () => void;
+  onBook: (salon: NearbySalon) => void;
+  onViewDetails: (salon: NearbySalon) => void;
+  onGetRoute: (salon: NearbySalon) => void;
+  routing: boolean;
+  routeResult: RouteResult | null;
+  routeError: string;
+}) {
+  // Keep rendering the last salon's details while the close animation plays,
+  // so the sheet doesn't go blank mid-slide-down.
+  const [displayedSalon, setDisplayedSalon] = useState<NearbySalon | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const draggingRef = useRef(false);
+  const startYRef = useRef(0);
+
+  useEffect(() => {
+    if (salon) {
+      setDisplayedSalon(salon);
+      setDragY(0);
+    }
+  }, [salon]);
+
+  const open = Boolean(salon);
+
+  function onDragStart(e: ReactPointerEvent<HTMLDivElement>) {
+    draggingRef.current = true;
+    startYRef.current = e.clientY;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onDragMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!draggingRef.current) return;
+    const delta = e.clientY - startYRef.current;
+    if (delta > 0) setDragY(delta);
+  }
+  function onDragEnd() {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    if (dragY > 90) onClose();
+    else setDragY(0);
+  }
+
+  const salonToShow = displayedSalon;
+
+  return (
+    <>
+      {/* Backdrop — tap to dismiss */}
+      <div
+        onClick={onClose}
+        className={cn(
+          "absolute inset-0 z-30 bg-black/20 transition-opacity duration-300 lg:hidden",
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        )}
+      />
+
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 z-40 lg:hidden",
+          "transition-transform duration-300 ease-out",
+          open ? "translate-y-0" : "translate-y-full"
+        )}
+        style={open && dragY ? { transform: `translateY(${dragY}px)`, transitionDuration: "0ms" } : undefined}
+        onTransitionEnd={() => {
+          if (!open) setDisplayedSalon(null);
+        }}
+      >
+        {salonToShow && (
+          <div className="mx-auto max-w-md rounded-t-2xl bg-white shadow-2xl">
+            {/* Drag handle */}
+            <div
+              className="flex touch-none cursor-grab flex-col items-center gap-2 pb-1 pt-2.5 active:cursor-grabbing"
+              onPointerDown={onDragStart}
+              onPointerMove={onDragMove}
+              onPointerUp={onDragEnd}
+              onPointerCancel={onDragEnd}
+            >
+              <span className="h-1.5 w-10 rounded-full bg-gray-300" />
+            </div>
+
+            <div className="px-4 pb-5 pt-1">
+              <div className="flex items-start gap-3">
+                {salonToShow.logoUrl ? (
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-gray-100">
+                    <Image
+                      src={salonToShow.logoUrl}
+                      alt={salonToShow.name}
+                      fill
+                      sizes="56px"
+                      className="object-contain p-1.5"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-purple-100 text-lg font-bold text-brand-purple-700">
+                    {getInitials(salonToShow.name)}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="truncate text-base font-bold text-gray-900">{salonToShow.name}</h3>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                        isSalonOpen(salonToShow) ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"
+                      )}
+                    >
+                      {isSalonOpen(salonToShow) ? "OPEN" : "BUSY"}
+                    </span>
+                  </div>
+                  <p className="truncate text-xs text-gray-500">{salonToShow.address}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="flex items-center gap-0.5 text-xs text-amber-500">
+                      <Star className="h-3 w-3 fill-current" />
+                      {salonToShow.rating}
+                    </span>
+                    {salonToShow._distKm !== undefined && (
+                      <span className="text-xs text-gray-400">{salonToShow._distKm.toFixed(1)} km</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="shrink-0 rounded-full p-1 text-gray-400 hover:bg-gray-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => onBook(salonToShow)}
+                  className="flex-1 rounded-lg bg-brand-magenta-500 py-2 text-sm font-semibold text-white hover:bg-brand-magenta-600"
+                >
+                  Book Now
+                </button>
+                <button
+                  onClick={() => onViewDetails(salonToShow)}
+                  className="rounded-lg border border-brand-purple-300 px-3 py-2 text-sm font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
+                >
+                  View Details
+                </button>
+                <button
+                  aria-label="Get route"
+                  title="Get route"
+                  disabled={routing}
+                  onClick={() => onGetRoute(salonToShow)}
+                  className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-60"
+                >
+                  {routing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Route className="h-4 w-4" />}
+                </button>
+              </div>
+
+              {routeResult && (
+                <div className="mt-2 flex items-center gap-3 rounded-lg bg-gray-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-purple-700 ring-1 ring-brand-purple-100">
+                  <span className="flex items-center gap-1">
+                    <Navigation className="h-3 w-3" /> {routeResult.distanceKm} km road
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" /> ~{routeResult.durationMin} min
+                  </span>
+                </div>
+              )}
+              {routeError && (
+                <p className="mt-1.5 flex items-center gap-1 text-[11px] text-red-500">
+                  <AlertTriangle className="h-3 w-3 shrink-0" /> {routeError}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -469,6 +660,18 @@ function MapPageContent() {
       );
     return merged;
   }, [allSalons, displaySalons]);
+
+  // The salon behind a marker tap — drives the mobile bottom sheet. Prefer
+  // the /nearby result (has distance); fall back to the merged map list for
+  // markers outside the current radius.
+  const selectedSalonForSheet = useMemo<NearbySalon | null>(() => {
+    if (!selectedSalonId) return null;
+    return (
+      displaySalons.find((s) => s.id === selectedSalonId) ??
+      (mapSalons.find((s) => s.id === selectedSalonId) as NearbySalon | undefined) ??
+      null
+    );
+  }, [selectedSalonId, displaySalons, mapSalons]);
 
   function handleGetMyLocation() {
     if (!navigator.geolocation) return;
@@ -758,6 +961,18 @@ function MapPageContent() {
             onMapClick={handleMapClick}
             onBookSalon={handleBookFromMap}
             onViewDetails={handleViewDetailsFromMap}
+          />
+
+          {/* Mobile: parlour details slide up from the bottom on marker tap */}
+          <MobileSalonSheet
+            salon={selectedSalonForSheet}
+            onClose={() => selectSalon(null)}
+            onBook={handleBookFromMap}
+            onViewDetails={handleViewDetailsFromMap}
+            onGetRoute={handleGetRoute}
+            routing={loadingRouteSalonId === selectedSalonForSheet?.id}
+            routeResult={routeSalonId === selectedSalonForSheet?.id ? routeResult : null}
+            routeError={routeSalonId === selectedSalonForSheet?.id ? routeError : ""}
           />
 
         {/* Current view badge */}

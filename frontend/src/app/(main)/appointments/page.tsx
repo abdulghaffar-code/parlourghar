@@ -1,21 +1,25 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   CalendarDays, CalendarClock, ClipboardList, CheckCircle2, XCircle,
   MapPin, Clock, Users, Scissors, History, CalendarX2, Info, Ban,
-  Phone, Mail,
+  Phone, Mail, AlertTriangle, Compass,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
 import { useMyBookings, useCancelBooking } from "@/hooks/useBookings";
 import { useAuthStore } from "@/store/authStore";
+import { useNow } from "@/hooks/useNow";
 import { MOCK_BOOKINGS } from "@/lib/mock-data";
 import { fallbackImageFor } from "@/lib/salon-images";
-import { cn, formatPrice, whatsAppLink } from "@/lib/utils";
+import { cn, formatPrice, whatsAppLink, formatDuration, formatCountdownClock } from "@/lib/utils";
 import type { Booking } from "@/types";
+
+// A parlour is expected to respond to a booking request within this window.
+const RESPONSE_WINDOW_MINS = 60;
 
 /** Salon contact strip — phone/email as plain links, WhatsApp as a click-to-chat icon. */
 function SalonContactRow({ salon }: { salon: Booking["salon"] }) {
@@ -81,13 +85,9 @@ function reasonFromNotes(notes?: string) {
   return match?.[1]?.trim();
 }
 
-/** Live countdown to a future date. */
+/** Live countdown to a future date — ticks every second. */
 function useCountdown(target?: string) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
 
   if (!target) return null;
   const diff = new Date(target).getTime() - now;
@@ -97,7 +97,20 @@ function useCountdown(target?: string) {
     days: Math.floor(diff / 86400000),
     hours: Math.floor((diff / 3600000) % 24),
     mins: Math.floor((diff / 60000) % 60),
+    secs: Math.floor((diff / 1000) % 60),
   };
+}
+
+/**
+ * Live "how long has the parlour taken to respond" timer for a pending
+ * request — counts down the usual 60-minute response window, then flips to
+ * an overdue state so the client can be nudged toward another parlour.
+ */
+function useResponseTimer(createdAt: string, windowMins = RESPONSE_WINDOW_MINS) {
+  const now = useNow();
+  const elapsedMs = Math.max(0, now - new Date(createdAt).getTime());
+  const remainingMs = windowMins * 60_000 - elapsedMs;
+  return { elapsedMs, remainingMs: Math.max(0, remainingMs), overdue: remainingMs <= 0 };
 }
 
 function StatCard({
@@ -211,7 +224,8 @@ function BookingCard({ booking }: { booking: Booking }) {
               <Clock className="h-3.5 w-3.5" />
               Starts in {String(countdown.days).padStart(2, "0")}d :{" "}
               {String(countdown.hours).padStart(2, "0")}h :{" "}
-              {String(countdown.mins).padStart(2, "0")}m
+              {String(countdown.mins).padStart(2, "0")}m :{" "}
+              {String(countdown.secs).padStart(2, "0")}s
             </span>
           ) : (
             <span />
@@ -264,6 +278,7 @@ function RequestCard({ booking }: { booking: Booking }) {
   const { date, time } = formatDateTime(booking.slotTime);
   const cancel = useCancelBooking();
   const event = eventFromNotes(booking.notes);
+  const { elapsedMs, remainingMs, overdue } = useResponseTimer(booking.createdAt);
 
   return (
     <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
@@ -331,10 +346,24 @@ function RequestCard({ booking }: { booking: Booking }) {
               {formatPrice(booking.priceBreakdown.total)}
             </p>
           </div>
-          <p className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
-            <Info className="h-3.5 w-3.5 shrink-0" />
-            Parlour usually responds within 30–60 minutes.
-          </p>
+          {overdue ? (
+            <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-800 ring-1 ring-amber-200">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+              <span>
+                This parlour is taking longer than usual to respond (waiting {formatDuration(elapsedMs)}).{" "}
+                <Link href="/find-parlour" className="inline-flex items-center gap-1 font-semibold underline hover:text-amber-900">
+                  <Compass className="h-3 w-3" /> Explore other parlours
+                </Link>{" "}
+                while you wait.
+              </span>
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+              <Info className="h-3.5 w-3.5 shrink-0" />
+              Parlour usually responds within 30–60 minutes ·{" "}
+              <span className="font-semibold text-gray-700">{formatCountdownClock(remainingMs)} left</span>
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button
@@ -534,6 +563,7 @@ export default function AppointmentsPage() {
                     { v: countdown.days, l: "Day" },
                     { v: countdown.hours, l: "Hrs" },
                     { v: countdown.mins, l: "Mins" },
+                    { v: countdown.secs, l: "Secs" },
                   ].map((u, i) => (
                     <div key={u.l} className="flex items-start gap-3">
                       {i > 0 && <span className="text-xl font-bold text-white/50">:</span>}
