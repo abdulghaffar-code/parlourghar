@@ -20,6 +20,20 @@ const DEFAULT_HOURS: HoursRow[] = DAYS.map((_, dayOfWeek) => ({
   isOffDay: dayOfWeek === 0,
 }));
 
+/** Per-container save button — all sections share the one settings form, so
+ * this just gives a convenient trigger at the bottom of whichever section
+ * was edited instead of making the merchant scroll back up. */
+function SectionSaveButton({ onSave, saving }: { onSave: () => void; saving: boolean }) {
+  return (
+    <div className="mt-5 flex justify-end border-t border-gray-100 pt-4">
+      <Button variant="magenta" size="sm" onClick={onSave} disabled={saving} className="gap-1.5">
+        <Save className="h-3.5 w-3.5" />
+        {saving ? "Saving…" : "Save Changes"}
+      </Button>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const qc = useQueryClient();
   const pushToast = useToastStore((s) => s.push);
@@ -123,6 +137,8 @@ export default function SettingsPage() {
           </p>
 
           <WorkingHoursEditor hours={hours} onChange={updateHours} />
+
+          <SectionSaveButton onSave={() => updateSettings.mutate()} saving={updateSettings.isPending} />
         </div>
 
         {/* Contact Information — phone and WhatsApp kept as separate
@@ -156,6 +172,8 @@ export default function SettingsPage() {
               <p className="mt-1 text-xs text-gray-400">Shown to clients on your listing.</p>
             </div>
           </div>
+
+          <SectionSaveButton onSave={() => updateSettings.mutate()} saving={updateSettings.isPending} />
         </div>
 
         {/* Location — feeds the "Location" map pin on your public salon
@@ -185,6 +203,8 @@ export default function SettingsPage() {
               <p className="mt-1 text-xs text-gray-400">Shown on your public salon page, under "Location".</p>
             </div>
           </div>
+
+          <SectionSaveButton onSave={() => updateSettings.mutate()} saving={updateSettings.isPending} />
         </div>
 
         {/* Emergency Shutdown */}

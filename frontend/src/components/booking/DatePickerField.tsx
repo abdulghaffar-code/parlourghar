@@ -77,7 +77,7 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
         )}
       >
         <Calendar className="h-4 w-4 shrink-0 text-[#B8536B]" />
-        <span className={value ? "font-semibold text-gray-900" : "text-gray-400"}>{label}</span>
+        <span className={value ? "font-semibold text-gray-900" : "text-black"}>{label}</span>
       </button>
 
       {open && (
