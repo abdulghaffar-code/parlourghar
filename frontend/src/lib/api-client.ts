@@ -85,6 +85,31 @@ function createApiClient(): AxiosInstance {
 
 export const api = createApiClient();
 
+/**
+ * Silent "am I already logged in?" check for app boot — restores a session
+ * from the httpOnly refresh-token cookie (valid up to 7 days) after e.g. a
+ * browser restart, where the sessionStorage-cached isAuthenticated flag is
+ * gone but the cookie itself is still good.
+ *
+ * Deliberately bypasses the shared `api` instance's interceptor: that
+ * interceptor hard-redirects to /login when a 401 survives a refresh
+ * attempt, which is correct for a page the user is actively using with a
+ * session that just expired, but wrong here — most visitors are anonymous,
+ * so "not logged in" is an expected, harmless outcome on boot, not a broken
+ * session to bounce them out of the page for. Still attempts one silent
+ * refresh (mirroring the interceptor) since the 15-minute access token is
+ * very likely expired by the time someone reopens the browser.
+ */
+export async function authBootCheck() {
+  try {
+    return await axios.get(`${API_URL}/auth/me`, { withCredentials: true });
+  } catch (err: any) {
+    if (err?.response?.status !== 401) throw err;
+    await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
+    return axios.get(`${API_URL}/auth/me`, { withCredentials: true });
+  }
+}
+
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export const authApi = {
   login: (email: string, password: string) =>

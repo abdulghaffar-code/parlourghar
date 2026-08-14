@@ -3,11 +3,14 @@ import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@ta
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
-import { authApi } from "@/lib/api-client";
+import { useNotificationStore } from "@/store/notificationStore";
+import { authApi, authBootCheck } from "@/lib/api-client";
 import { Toaster } from "@/components/shared/Toaster";
 import { RealtimeBridge } from "@/components/shared/RealtimeBridge";
 import { SessionCacheGuard } from "@/components/shared/SessionCacheGuard";
 import { ReviewPromptModal } from "@/components/shared/ReviewPromptModal";
+import { ReviewPromptWatcher } from "@/components/shared/ReviewPromptWatcher";
+import { useReviewPromptStore } from "@/store/reviewPromptStore";
 import { notifyApiError } from "@/lib/api-error";
 
 const Devtools = dynamic(
@@ -74,7 +77,27 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // mismatching the client HTML (which would otherwise eagerly read persisted
   // session state from sessionStorage synchronously during the first render).
   useEffect(() => {
-    useAuthStore.persist.rehydrate();
+    async function boot() {
+      await useAuthStore.persist.rehydrate();
+      useNotificationStore.persist.rehydrate();
+      useReviewPromptStore.persist.rehydrate();
+
+      // The cached "logged in" flag lives in sessionStorage, which doesn't
+      // survive a browser restart — so a returning visitor can land here
+      // looking logged out even though their httpOnly refresh-token cookie
+      // (valid up to 7 days) still is, server-side. Silently check once on
+      // boot and restore the session if so, instead of making them sign in
+      // again every time they reopen the browser.
+      if (!useAuthStore.getState().isAuthenticated) {
+        try {
+          const { data } = await authBootCheck();
+          if (data) useAuthStore.getState().restoreSession(data);
+        } catch {
+          // No valid session (or not logged in) — stay logged out.
+        }
+      }
+    }
+    boot();
   }, []);
 
 
@@ -86,6 +109,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SessionCacheGuard />
       <Toaster />
       <ReviewPromptModal />
+      <ReviewPromptWatcher />
       {process.env.NODE_ENV === "development" && (
         <Devtools initialIsOpen={false} />
       )}

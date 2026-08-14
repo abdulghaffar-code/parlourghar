@@ -1,6 +1,7 @@
 import { useOnboardingStore } from "@/store/onboardingStore";
 import { useBookingStore } from "@/store/bookingStore";
 import { useNotificationStore } from "@/store/notificationStore";
+import { useReviewPromptStore } from "@/store/reviewPromptStore";
 
 /**
  * Wipes every piece of client-side state that is scoped to "whoever is
@@ -18,4 +19,5 @@ export function resetUserScopedState() {
   useOnboardingStore.getState().reset();
   useBookingStore.getState().clear();
   useNotificationStore.getState().clear();
+  useReviewPromptStore.getState().reset();
 }

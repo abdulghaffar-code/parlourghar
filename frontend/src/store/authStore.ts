@@ -7,6 +7,11 @@ interface AuthStore {
   user: User | null;
   isAuthenticated: boolean;
   setAuth: (user: User) => void;
+  /** Restores an already-existing session (e.g. on app boot, from a still-
+   * valid refresh-token cookie) — unlike setAuth, does NOT reset the cart/
+   * notifications/etc, since this is the same account continuing, not a
+   * fresh sign-in. */
+  restoreSession: (user: User) => void;
   clearAuth: () => void;
   updateUser: (user: Partial<User>) => void;
 }
@@ -28,6 +33,8 @@ export const useAuthStore = create<AuthStore>()(
         resetUserScopedState();
         set({ user, isAuthenticated: true });
       },
+
+      restoreSession: (user) => set({ user, isAuthenticated: true }),
 
       clearAuth: () => {
         // Don't leave account-scoped data behind for the next person on a
