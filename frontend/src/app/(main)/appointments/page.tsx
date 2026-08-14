@@ -616,6 +616,11 @@ export default function AppointmentsPage() {
         <div className="mt-8 flex gap-2 overflow-x-auto border-b border-gray-200">
           {TABS.map(({ key, label, icon: Icon }) => {
             const active = tab === key;
+            const count =
+              key === "all" ? stats.total
+              : key === "requests" ? stats.requests
+              : key === "accepted" ? stats.accepted
+              : stats.rejected;
             return (
               <button
                 key={key}
@@ -629,6 +634,14 @@ export default function AppointmentsPage() {
               >
                 <Icon className="h-4 w-4" />
                 {label}
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                    active ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
+                  )}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}

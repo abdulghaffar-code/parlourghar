@@ -7,6 +7,7 @@ import { authApi } from "@/lib/api-client";
 import { Toaster } from "@/components/shared/Toaster";
 import { RealtimeBridge } from "@/components/shared/RealtimeBridge";
 import { SessionCacheGuard } from "@/components/shared/SessionCacheGuard";
+import { ReviewPromptModal } from "@/components/shared/ReviewPromptModal";
 import { notifyApiError } from "@/lib/api-error";
 
 const Devtools = dynamic(
@@ -84,6 +85,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <UserSync />
       <SessionCacheGuard />
       <Toaster />
+      <ReviewPromptModal />
       {process.env.NODE_ENV === "development" && (
         <Devtools initialIsOpen={false} />
       )}

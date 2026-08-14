@@ -4,13 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
 import { useNotificationStore } from "@/store/notificationStore";
+import { useReviewPromptStore } from "@/store/reviewPromptStore";
 import { getSocket, disconnectSocket } from "@/lib/socket";
 
 interface BookingEventPayload {
   id: string;
   bookingRef?: string;
   status?: string;
-  salon?: { name?: string; phone?: string; whatsapp?: string } | null;
+  salon?: { id?: string; slug?: string; name?: string; phone?: string; whatsapp?: string } | null;
   client?: { name?: string } | null;
   services?: { service?: { name?: string } }[];
 }
@@ -87,6 +88,16 @@ export function useSocket() {
         category: "booking",
         kind: status === "cancelled" ? "info" : "success",
       });
+
+      // Completed — prompt the client to leave a review right away.
+      if (status === "completed" && booking.salon?.id && booking.salon.slug) {
+        useReviewPromptStore.getState().open({
+          bookingId: booking.id,
+          salonId: booking.salon.id,
+          salonName,
+          salonSlug: booking.salon.slug,
+        });
+      }
     };
 
     // Booking cancelled by client → refresh owner's booking views
