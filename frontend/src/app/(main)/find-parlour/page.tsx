@@ -1,9 +1,10 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, Star, Navigation, ArrowRight, ChevronDown, Clock } from "lucide-react";
+import { Heart, Star, Navigation, ArrowRight, ChevronDown } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { BookingWizard } from "@/components/booking/BookingWizard";
@@ -13,6 +14,7 @@ import { useAuthStore } from "@/store/authStore";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonCoverImage } from "@/lib/salon-images";
+import { salonsApi } from "@/lib/api-client";
 import { MOCK_SALONS, KARACHI_AREAS } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import type { Salon, SalonFilters, Service } from "@/types";
@@ -164,6 +166,21 @@ function FindParlourContent() {
   const { data, isLoading, isError } = useSalons(filters);
   const salons = data?.data ?? (isError ? MOCK_SALONS : null);
 
+  // Every approved parlour, unfiltered — just to count how many sit in each
+  // area for the "All Areas" dropdown (the main list above is filtered).
+  const { data: allSalons } = useQuery<Salon[]>({
+    queryKey: ["salons", "all"],
+    queryFn: () => salonsApi.all().then((r) => r.data),
+    staleTime: 5 * 60 * 1000,
+  });
+  const areaCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    (allSalons ?? []).forEach((s) => {
+      counts[s.area] = (counts[s.area] ?? 0) + 1;
+    });
+    return counts;
+  }, [allSalons]);
+
   // Keep the URL in sync (?area=...) so filtered views stay shareable/
   // bookmarkable, same as the area/service params this page already reads on load.
   function updateArea(area: string) {
@@ -174,16 +191,12 @@ function FindParlourContent() {
     router.replace(`/find-parlour${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
   }
 
-  function toggleOpenNow() {
-    setFilters((f) => ({ ...f, openNow: !f.openNow }));
-  }
-
   function clearFilters() {
-    setFilters((f) => ({ ...f, area: "", openNow: false }));
+    setFilters((f) => ({ ...f, area: "" }));
     router.replace("/find-parlour", { scroll: false });
   }
 
-  const hasActiveFilters = Boolean(filters.area || filters.openNow);
+  const hasActiveFilters = Boolean(filters.area);
 
   // Real service menu for the parlour being booked, from GET /salons/:id/services
   const {
@@ -217,25 +230,12 @@ function FindParlourContent() {
               {KARACHI_AREAS.map((area) => (
                 <option key={area} value={area}>
                   {area}
+                  {areaCounts[area] ? ` (${areaCounts[area]})` : ""}
                 </option>
               ))}
             </select>
             <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
-
-          <button
-            onClick={toggleOpenNow}
-            aria-pressed={Boolean(filters.openNow)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors",
-              filters.openNow
-                ? "border-brand-magenta-400 bg-brand-magenta-50 text-brand-magenta-600"
-                : "border-gray-200 bg-white text-gray-600 hover:border-brand-purple-200"
-            )}
-          >
-            <Clock className="h-4 w-4" />
-            Open Now
-          </button>
 
           {hasActiveFilters && (
             <button

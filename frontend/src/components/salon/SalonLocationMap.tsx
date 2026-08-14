@@ -4,6 +4,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Navigation, Route, Loader2, Clock, AlertTriangle } from "lucide-react";
 import { directionsApi } from "@/lib/api-client";
 import { MAPBOX_STYLE, isMapboxConfigured, loadMapboxGl } from "@/lib/mapbox";
+import { getPositionWithFallback } from "@/lib/geolocation";
 import type { Salon } from "@/types";
 
 interface SalonLocationMapProps {
@@ -30,6 +31,12 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
   const [routing, setRouting] = useState(false);
   const [routeError, setRouteError] = useState("");
   const [route, setRoute] = useState<{ distanceKm: number; durationMin: number } | null>(null);
+  // The client's own coordinates, once "Get Route" resolves them — reused as
+  // an explicit &origin= on the Google Maps link below so it opens with
+  // the exact position we already confirmed, instead of asking Google Maps
+  // to re-detect location itself (a separate permission grant on their
+  // domain, which is why it used to show the wrong/no starting point).
+  const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   useEffect(() => {
     if (!hasCoords || !containerRef.current || !isMapboxConfigured) return;
@@ -72,7 +79,7 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salon.lat, salon.lng, hasCoords]);
 
-  function handleGetRoute() {
+  async function handleGetRoute() {
     if (!navigator.geolocation) {
       setRouteError("Location isn't supported on this browser.");
       return;
@@ -80,30 +87,39 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
     setRouting(true);
     setRouteError("");
     setRoute(null);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const originLat = pos.coords.latitude;
-        const originLng = pos.coords.longitude;
-        try {
-          const { data } = await directionsApi.route(originLat, originLng, salon.lat, salon.lng);
-          setRoute({ distanceKm: data.distanceKm, durationMin: data.durationMin });
-          await drawRoute(originLat, originLng, data.geometry);
-        } catch (err: any) {
-          setRouteError(err?.response?.data?.message ?? "Couldn't calculate a route right now. Please try again.");
-        } finally {
-          setRouting(false);
-        }
-      },
-      (err) => {
-        setRouting(false);
-        setRouteError(
-          err.code === err.PERMISSION_DENIED
-            ? "Location access denied. Allow location access to get a route."
+
+    // A strict high-accuracy GPS request often fails/stalls on desktops and
+    // laptops without GPS hardware even when location access is granted —
+    // retry once with lenient (wifi/IP) settings before treating it as a
+    // real failure, instead of surfacing a confusing "access denied"-sounding
+    // error the moment the first attempt hiccups.
+    let pos: GeolocationPosition;
+    try {
+      pos = await getPositionWithFallback();
+    } catch (err: any) {
+      setRouting(false);
+      setRouteError(
+        err.code === err.PERMISSION_DENIED
+          ? "Location access denied. Allow location access to get a route."
+          : err.code === err.TIMEOUT
+            ? "Location request timed out. Please try again."
             : "Couldn't access your location. Please try again."
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+      );
+      return;
+    }
+
+    const originLat = pos.coords.latitude;
+    const originLng = pos.coords.longitude;
+    setOriginCoords({ lat: originLat, lng: originLng });
+    try {
+      const { data } = await directionsApi.route(originLat, originLng, salon.lat, salon.lng);
+      setRoute({ distanceKm: data.distanceKm, durationMin: data.durationMin });
+      await drawRoute(originLat, originLng, data.geometry);
+    } catch (err: any) {
+      setRouteError(err?.response?.data?.message ?? "Couldn't calculate a route right now. Please try again.");
+    } finally {
+      setRouting(false);
+    }
   }
 
   async function drawRoute(originLat: number, originLng: number, geometry: { coordinates: [number, number][] }) {
@@ -159,7 +175,11 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
             <div className="relative mt-3 overflow-hidden rounded-2xl border border-gray-200">
               <div ref={containerRef} className="h-56 w-full" />
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`}
+                href={
+                  originCoords
+                    ? `https://www.google.com/maps/dir/?api=1&origin=${originCoords.lat},${originCoords.lng}&destination=${salon.lat},${salon.lng}&travelmode=driving`
+                    : `https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-purple-700 shadow-md ring-1 ring-black/5 hover:bg-brand-purple-50"

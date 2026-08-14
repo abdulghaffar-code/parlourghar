@@ -5,6 +5,7 @@ import { LocateFixed, MapPin, ChevronDown, Loader2, Crosshair, Search, X, AlertT
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { reverseGeocode, searchAddress, type GeocodeSuggestion } from "@/lib/geocode";
 import { MAPBOX_STYLE, DEFAULT_CENTER, isMapboxConfigured, loadMapboxGl } from "@/lib/mapbox";
+import { getPositionWithFallback } from "@/lib/geolocation";
 import { cn } from "@/lib/utils";
 
 // Approximate Karachi area centres used for the quick "select an area" seed —
@@ -41,11 +42,6 @@ interface LocationPickerProps {
   placeholder?: string;
   /** Hide the embedded interactive map (e.g. compact forms). */
   showMap?: boolean;
-}
-
-/** navigator.geolocation.getCurrentPosition, promise-wrapped. */
-function getPosition(options: PositionOptions): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
 }
 
 /**
@@ -239,16 +235,7 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     setLocating(true);
     setError("");
     try {
-      let pos: GeolocationPosition;
-      try {
-        pos = await getPosition({ enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
-      } catch {
-        // Desktops/laptops without GPS often fail (or stall) on a strict
-        // high-accuracy request but resolve fine via wifi/IP positioning on
-        // a second, more lenient one — retry silently instead of surfacing
-        // an error the moment the first attempt hiccups.
-        pos = await getPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
-      }
+      const pos = await getPositionWithFallback();
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
       setPin({ lat, lng });

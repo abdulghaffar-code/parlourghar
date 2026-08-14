@@ -70,6 +70,21 @@ function ServiceFormModal({ open, onClose, service }: ServiceFormModalProps) {
   const [durationMins, setDurationMins] = useState(service?.durationMins ?? 60);
   const [price, setPrice] = useState(service?.price ?? 0);
 
+  // This modal never unmounts — the parent just toggles `open` — so its form
+  // state has to be reset explicitly every time it opens, or a fresh "Add
+  // New Service" would keep showing whatever was left over from the last
+  // save/edit instead of starting blank.
+  useEffect(() => {
+    if (!open) return;
+    setSelectedCategory(service?.category ?? ALL_CATEGORIES[0]);
+    setSelectedService(service?.name ?? "");
+    setCustomService("");
+    setUseCustom(false);
+    setDurationMins(service?.durationMins ?? 60);
+    setPrice(service?.price ?? 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, service]);
+
   // When category changes, reset the service selection
   useEffect(() => {
     if (!service) {

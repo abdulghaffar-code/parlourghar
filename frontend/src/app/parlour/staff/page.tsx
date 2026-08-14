@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useRef, useEffect } from "react";
-import { Plus, Zap, CalendarDays, X, Check, ChevronDown } from "lucide-react";
-import { useStaffList, useStaffSchedule, useCreateStaff } from "@/hooks/useStaffRoster";
+import { Plus, Zap, CalendarDays, X, Check, ChevronDown, Pencil, Trash2 } from "lucide-react";
+import { useStaffList, useStaffSchedule, useCreateStaff, useUpdateStaff, useDeleteStaff } from "@/hooks/useStaffRoster";
 import { useQuery } from "@tanstack/react-query";
 import { servicesApi } from "@/lib/api-client";
 import { cn, getInitials, formatDate } from "@/lib/utils";
@@ -224,11 +224,34 @@ function ServiceMultiSelect({
   );
 }
 
-function AddStaffDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function StaffFormDialog({
+  open,
+  onClose,
+  staff,
+}: {
+  open: boolean;
+  onClose: () => void;
+  staff?: Staff;
+}) {
   const pushToast = useToastStore((s) => s.push);
   const createStaff = useCreateStaff();
+  const updateStaff = useUpdateStaff();
   const [name, setName] = useState("");
   const [assignedServices, setAssignedServices] = useState<string[]>([]);
+
+  // This dialog never unmounts — the parent just toggles `open` — so its
+  // form state must be reset explicitly every time it opens, or editing one
+  // staff member right after another (or after adding one) would keep
+  // showing the previous member's name/roles instead of the right ones.
+  useEffect(() => {
+    if (!open) return;
+    setName(staff?.name ?? "");
+    // Roles were joined with ", " when saved (see submit() below) — split
+    // them back out for the multi-select's staged selection.
+    setAssignedServices(staff?.title ? staff.title.split(", ").filter(Boolean) : []);
+  }, [open, staff]);
+
+  const saving = createStaff.isPending || updateStaff.isPending;
 
   function submit() {
     if (!name.trim()) {
@@ -239,27 +262,35 @@ function AddStaffDialog({ open, onClose }: { open: boolean; onClose: () => void 
       pushToast({ variant: "error", title: "Role required", description: "Please assign at least one service or role." });
       return;
     }
-    createStaff.mutate(
-      { name: name.trim(), title: assignedServices.join(", "), assignedServices },
-      {
-        onSuccess: () => {
-          pushToast({ variant: "success", title: "Staff added", description: `${name} has been added to your roster.` });
-          setName("");
-          setAssignedServices([]);
-          onClose();
-        },
-        onError: () => {
-          pushToast({ variant: "error", title: "Failed to add staff", description: "Something went wrong. Please try again." });
-        },
-      }
-    );
+    const payload = { name: name.trim(), title: assignedServices.join(", "), assignedServices };
+    const onSuccess = () => {
+      pushToast({
+        variant: "success",
+        title: staff ? "Staff updated" : "Staff added",
+        description: staff ? `${name}'s details have been updated.` : `${name} has been added to your roster.`,
+      });
+      onClose();
+    };
+    const onError = () => {
+      pushToast({
+        variant: "error",
+        title: staff ? "Failed to update staff" : "Failed to add staff",
+        description: "Something went wrong. Please try again.",
+      });
+    };
+
+    if (staff) {
+      updateStaff.mutate({ id: staff.id, data: payload }, { onSuccess, onError });
+    } else {
+      createStaff.mutate(payload, { onSuccess, onError });
+    }
   }
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add New Staff Member</DialogTitle>
+          <DialogTitle>{staff ? "Edit Staff Member" : "Add New Staff Member"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
@@ -281,8 +312,8 @@ function AddStaffDialog({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
           <div className="flex gap-3 pt-1">
             <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
-            <Button variant="magenta" className="flex-1" onClick={submit} disabled={createStaff.isPending}>
-              {createStaff.isPending ? "Adding…" : "Add Staff"}
+            <Button variant="magenta" className="flex-1" onClick={submit} disabled={saving}>
+              {saving ? "Saving…" : staff ? "Save Changes" : "Add Staff"}
             </Button>
           </div>
         </div>
@@ -293,11 +324,21 @@ function AddStaffDialog({ open, onClose }: { open: boolean; onClose: () => void 
 
 export default function StaffPage() {
   const [addOpen, setAddOpen] = useState(false);
+  const [editStaff, setEditStaff] = useState<Staff | undefined>();
+  const deleteStaff = useDeleteStaff();
+  const pushToast = useToastStore((s) => s.push);
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const { data: staff } = useStaffList();
   const { data: schedule } = useStaffSchedule(today);
   const list: Staff[] = (staff as Staff[] | undefined) ?? [];
   const scheduleList: StaffSchedule[] = (schedule as StaffSchedule[] | undefined) ?? [];
+
+  function handleDelete(s: Staff) {
+    deleteStaff.mutate(s.id, {
+      onSuccess: () => pushToast({ variant: "success", title: "Staff removed", description: `${s.name} has been removed from your roster.` }),
+      onError: () => pushToast({ variant: "error", title: "Failed to remove staff", description: "Something went wrong. Please try again." }),
+    });
+  }
 
   const stats = useMemo(() => {
     const total = list.length;
@@ -316,7 +357,7 @@ export default function StaffPage() {
           <h1 className="font-display text-2xl font-bold text-brand-purple-700">Stylists &amp; Assistant Rosters</h1>
           <p className="text-sm text-gray-500">Manage workloads, prevent over-scheduling, and optimize salon floor efficiency.</p>
         </div>
-        <Button variant="default" className="gap-2" onClick={() => setAddOpen(true)}>
+        <Button variant="default" className="gap-2" onClick={() => { setEditStaff(undefined); setAddOpen(true); }}>
           <Plus className="h-4 w-4" /> Add New Staff Member
         </Button>
       </div>
@@ -370,13 +411,32 @@ export default function StaffPage() {
               const cfg = STATUS_CONFIG[s.status];
               return (
                 <div key={s.id} className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5 transition-shadow hover:shadow-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="h-12 w-12 rounded-full bg-brand-purple-100 flex items-center justify-center text-sm font-bold text-brand-purple-700">
-                      {getInitials(s.name)}
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="h-12 w-12 shrink-0 rounded-full bg-brand-purple-100 flex items-center justify-center text-sm font-bold text-brand-purple-700">
+                        {getInitials(s.name)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-gray-900">{s.name}</p>
+                        <p className="truncate text-xs text-gray-500">{s.title}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-gray-900">{s.name}</p>
-                      <p className="text-xs text-gray-500">{s.title}</p>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        onClick={() => { setEditStaff(s); setAddOpen(true); }}
+                        aria-label={`Edit ${s.name}`}
+                        className="rounded-lg p-1.5 text-gray-400 hover:bg-brand-purple-50 hover:text-brand-purple-600 transition-colors"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(s)}
+                        disabled={deleteStaff.isPending}
+                        aria-label={`Remove ${s.name}`}
+                        className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors disabled:opacity-60"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                   <div className={cn("rounded-xl px-3 py-2 text-sm font-medium", cfg.badgeClass)}>
@@ -472,7 +532,11 @@ export default function StaffPage() {
         </div>
       </div>
 
-      <AddStaffDialog open={addOpen} onClose={() => setAddOpen(false)} />
+      <StaffFormDialog
+        open={addOpen}
+        onClose={() => { setAddOpen(false); setEditStaff(undefined); }}
+        staff={editStaff}
+      />
     </div>
   );
 }

@@ -115,10 +115,21 @@ export default function SalonDetailPage() {
                   <Eye className="h-4 w-4 text-gray-400" />
                   {(salon.viewCount ?? 0).toLocaleString()} views
                 </span>
-                <span className="flex items-center gap-1 text-sm text-gray-600">
+                <a
+                  href={
+                    salon.lat && salon.lng
+                      ? `https://www.google.com/maps/search/?api=1&query=${salon.lat},${salon.lng}`
+                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          salon.address || `${salon.area}, Karachi`
+                        )}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-sm text-gray-600 hover:text-brand-purple-700 hover:underline"
+                >
                   <MapPin className="h-4 w-4 shrink-0" />
                   {salon.address || `${salon.area}, Karachi`}
-                </span>
+                </a>
               </div>
             </div>
           </div>
