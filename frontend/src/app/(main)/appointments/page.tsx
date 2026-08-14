@@ -249,9 +249,13 @@ function BookingCard({ booking }: { booking: Booking }) {
             ) : (
               <>
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    booking.salon.address || booking.salon.name
-                  )}`}
+                  href={
+                    booking.salon.lat && booking.salon.lng
+                      ? `https://www.google.com/maps/dir/?api=1&destination=${booking.salon.lat},${booking.salon.lng}`
+                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          booking.salon.address || booking.salon.name
+                        )}`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="text-sm font-semibold text-brand-purple-700 hover:underline"
@@ -552,6 +556,31 @@ export default function AppointmentsPage() {
                     {formatDateTime(nextBooking.slotTime).time}
                   </span>
                 </p>
+                {(nextBooking.salon.phone || nextBooking.salon.whatsapp) && (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-white/90">
+                    {nextBooking.salon.phone && (
+                      <a
+                        href={`tel:${nextBooking.salon.phone}`}
+                        className="flex items-center gap-1.5 hover:text-white"
+                      >
+                        <Phone className="h-3.5 w-3.5 shrink-0" />
+                        {nextBooking.salon.phone}
+                      </a>
+                    )}
+                    {nextBooking.salon.whatsapp && (
+                      <a
+                        href={whatsAppLink(nextBooking.salon.whatsapp)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Message on WhatsApp"
+                        className="flex items-center gap-1.5 rounded-full bg-green-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-transform hover:scale-105 hover:bg-green-600"
+                      >
+                        <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                        WhatsApp
+                      </a>
+                    )}
+                  </p>
+                )}
               </div>
             </div>
 

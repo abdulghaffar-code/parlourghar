@@ -44,6 +44,8 @@ interface RawBooking {
     name: string;
     area: string;
     address: string;
+    lat: number;
+    lng: number;
     whatsapp: string | null;
     phone: string | null;
     contactEmail: string | null;
@@ -77,6 +79,8 @@ function toClientBooking(b: RawBooking) {
           name: b.salon.name,
           area: b.salon.area,
           address: b.salon.address,
+          lat: b.salon.lat,
+          lng: b.salon.lng,
           whatsapp: b.salon.whatsapp ?? undefined,
           phone: b.salon.phone ?? undefined,
           contactEmail: b.salon.contactEmail ?? undefined,
@@ -201,7 +205,7 @@ export async function cancel(id: string, clientId: string) {
     include: {
       salon: {
         select: {
-          id: true, slug: true, name: true, area: true, address: true,
+          id: true, slug: true, name: true, area: true, address: true, lat: true, lng: true,
           whatsapp: true, phone: true, contactEmail: true, logoUrl: true,
         },
       },
