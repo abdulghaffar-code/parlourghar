@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma";
 import { NotFoundError } from "../../common/app-error";
 import { assertValidLatLng } from "../../lib/geo";
+import { sendWhatsAppSubmitted } from "../approvals/notifications.service";
 
 export async function getProgress(ownerId: string) {
   return prisma.salon.findUnique({
@@ -93,7 +94,7 @@ export async function saveStep3(ownerId: string, data: any) {
     });
   }
 
-  return prisma.salon.update({
+  const updated = await prisma.salon.update({
     where: { id: salon.id },
     data: {
       amenities: data.amenities ?? [],
@@ -103,4 +104,16 @@ export async function saveStep3(ownerId: string, data: any) {
       onboardingStep: 3,
     },
   });
+
+  // Registration is now complete and sitting in the admin queue — let the
+  // owner know on WhatsApp right away rather than leaving them wondering.
+  // Fire-and-forget: a notification hiccup must never block the submission.
+  sendWhatsAppSubmitted({
+    ownerName: updated.ownerName ?? "there",
+    ownerEmail: updated.contactEmail ?? "",
+    ownerPhone: updated.whatsapp,
+    salonName: updated.name,
+  }).catch((err) => console.error("[ONBOARDING] Failed to send submitted WhatsApp notice:", err));
+
+  return updated;
 }

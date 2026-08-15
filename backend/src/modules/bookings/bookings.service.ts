@@ -38,6 +38,7 @@ interface RawBooking {
   // didn't list — see the "custom service" step in the booking wizard.
   customServiceName?: string | null;
   customServicePrice?: number | null;
+  groupId?: string | null;
   salon?: {
     id: string;
     slug: string;
@@ -99,6 +100,7 @@ function toClientBooking(b: RawBooking) {
       : undefined,
     slotTime: b.slotTime.toISOString(),
     status: b.status,
+    groupId: b.groupId ?? undefined,
     priceBreakdown: {
       subtotal: b.subtotal,
       serviceFee: b.serviceFee,
@@ -168,6 +170,7 @@ export async function create(clientId: string, dto: CreateBookingInput) {
       total,
       customServiceName: hasCustomService ? dto.customServiceName!.trim() : undefined,
       customServicePrice: hasCustomService ? customPrice : undefined,
+      groupId: dto.groupId,
       services: serviceIds.length ? { create: serviceIds.map((id) => ({ serviceId: id })) } : undefined,
       bookingRef: `PG-${Date.now().toString(36).toUpperCase()}`,
     },

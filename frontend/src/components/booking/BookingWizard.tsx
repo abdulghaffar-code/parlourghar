@@ -265,7 +265,12 @@ export function BookingWizard({
   const submit = useMutation({
     meta: { silent: true }, // this mutation shows its own error toast below
     mutationFn: async () => {
-      // One booking per person (the API creates a single booking per call)
+      // One booking per person (the API creates a single booking per call).
+      // When there's more than one person, tag every call with the same
+      // groupId so the parlour + client dashboards can render them as one
+      // "party of N" container instead of scattering them as unrelated
+      // bookings.
+      const groupId = people.length > 1 ? crypto.randomUUID() : undefined;
       for (const person of people) {
         await bookingsApi.create({
           salonId: salon.id,
@@ -273,6 +278,7 @@ export function BookingWizard({
           stylistId: person.stylistId || undefined,
           slotTime: toIso(person.date, person.slot),
           notes: `Event: ${person.eventType}`,
+          groupId,
         });
       }
     },

@@ -1,16 +1,23 @@
 /**
  * Notification service for sending WhatsApp & Email alerts to salon owners.
  *
- * This is a scaffold that logs messages to the console. To send real messages:
- * - WhatsApp: integrate with Twilio / WhatsApp Business API
- * - Email: integrate with Resend / SendGrid / Nodemailer
+ * WhatsApp goes through WaSenderAPI (https://wasenderapi.com) — an unofficial
+ * gateway that sends from a real WhatsApp number connected via QR scan (like
+ * WhatsApp Web), rather than Meta's official Business Cloud API. That trades
+ * away Meta's template-approval/business-verification hassle for a small
+ * risk: automating a WhatsApp number this way is against WhatsApp's Terms of
+ * Service, so a heavily-used number can get banned. Acceptable for our
+ * transactional-notification volume, but worth knowing.
  *
- * Required env vars for production (add to .env.example):
- *   WHATSAPP_API_URL=
- *   WHATSAPP_API_KEY=
+ * Falls back to logging to console when WASENDER_API_KEY isn't set (e.g. dev).
+ *
+ * Required env vars for production:
+ *   WASENDER_API_KEY=   (from your WaSenderAPI dashboard)
  *   EMAIL_FROM=support@parlourghar.com
  *   RESEND_API_KEY=   (or equivalent)
  */
+
+const WASENDER_SEND_URL = "https://www.wasenderapi.com/api/send-message";
 
 export interface ApprovalNotificationInput {
   ownerName: string;
@@ -20,44 +27,75 @@ export interface ApprovalNotificationInput {
 }
 
 /**
- * Sends a WhatsApp message to the salon owner advising them their registration
- * has been approved and they can now log in.
+ * Local "03xx-xxxxxxx" (or already-international) → E.164 "+92xxxxxxxxxx",
+ * the format WaSenderAPI's `to` field requires. Mirrors the frontend's
+ * toWhatsAppDigits() (used for wa.me links) but with the leading "+".
  */
-export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Promise<boolean> {
-  const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅\n\nYou can now log in to your account and start accepting bookings.\n\n👉 ${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard\n\nWelcome aboard!\nTeam ParlourGhar`;
+function toE164Pk(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `92${digits.slice(1)}`;
+  else if (!digits.startsWith("92")) digits = `92${digits}`;
+  return `+${digits}`;
+}
 
-  const apiUrl = process.env.WHATSAPP_API_URL;
-  const apiKey = process.env.WHATSAPP_API_KEY;
+// Shared low-level sender — posts to WaSenderAPI (or logs to console as a
+// dev-mode stand-in when no API key is configured yet).
+async function sendWhatsApp(phone: string | null, message: string, logLabel: string): Promise<boolean> {
+  const apiKey = process.env.WASENDER_API_KEY;
 
-  if (!apiUrl || !apiKey) {
-    console.log(`[NOTIFICATION][WHATSAPP] To ${data.ownerPhone}: ${message}`);
+  if (!phone?.trim()) {
+    console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] Skipped — no phone number on file.`);
+    return false;
+  }
+
+  if (!apiKey) {
+    console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] To ${phone}: ${message}`);
     return true; // pretend success in dev
   }
 
+  const to = toE164Pk(phone);
+
   try {
-    const response = await fetch(apiUrl, {
+    const response = await fetch(WASENDER_SEND_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        to: data.ownerPhone,
-        message,
-      }),
+      body: JSON.stringify({ to, text: message }),
     });
 
-    if (!response.ok) {
-      console.error(`[WHATSAPP] Failed to send to ${data.ownerPhone}:`, await response.text());
+    const body: { success?: boolean; data?: { msgId?: number } } | null = await response.json().catch(() => null);
+    if (!response.ok || body?.success === false) {
+      console.error(`[WHATSAPP][${logLabel}] Failed to send to ${phone}:`, body ?? response.statusText);
       return false;
     }
 
-    console.log(`[WHATSAPP] Sent approval to ${data.ownerPhone}`);
+    console.log(`[WHATSAPP][${logLabel}] Sent to ${phone} (msgId: ${body?.data?.msgId ?? "?"})`);
     return true;
   } catch (err) {
-    console.error(`[WHATSAPP] Error sending to ${data.ownerPhone}:`, err);
+    console.error(`[WHATSAPP][${logLabel}] Error sending to ${phone}:`, err);
     return false;
   }
+}
+
+/**
+ * Sends a WhatsApp message to the salon owner confirming their registration
+ * was submitted and is now waiting on admin review — sent the moment
+ * onboarding step 3 (the final step) is completed.
+ */
+export async function sendWhatsAppSubmitted(data: ApprovalNotificationInput): Promise<boolean> {
+  const message = `📋 *ParlourGhar*: Registration Received!\n\nDear ${data.ownerName},\n\nThank you for registering *"${data.salonName}"* with ParlourGhar. ✅\n\nYour parlour profile has been submitted successfully and is now with our admin team for review. This usually takes 24–48 hours.\n\nWe'll send you a confirmation message right here on WhatsApp the moment your parlour is approved and ready to start accepting bookings.\n\nThank you for your patience!\nTeam ParlourGhar`;
+  return sendWhatsApp(data.ownerPhone, message, "SUBMITTED");
+}
+
+/**
+ * Sends a WhatsApp message to the salon owner advising them their registration
+ * has been approved and they can now log in.
+ */
+export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Promise<boolean> {
+  const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅\n\nYou can now log in to your account and start accepting bookings.\n\n👉 ${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard\n\nWelcome aboard!\nTeam ParlourGhar`;
+  return sendWhatsApp(data.ownerPhone, message, "APPROVAL");
 }
 
 /**

@@ -125,6 +125,9 @@ export interface Booking {
   status: BookingStatus;
   priceBreakdown: PriceBreakdown;
   notes?: string;
+  // Shared across every person's Booking row created from one multi-person
+  // wizard submission — lets "My Appointments" render them as one grouped card.
+  groupId?: string;
   createdAt: string;
 }
 

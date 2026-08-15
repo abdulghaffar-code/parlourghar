@@ -465,6 +465,124 @@ function renderCard(booking: Booking) {
   return <BookingCard key={booking.id} booking={booking} />;
 }
 
+/* ── Card: multi-person booking (one wizard submission, several people) ──────
+   Each person is still its own Booking row (so it can be accepted/cancelled
+   independently) sharing a groupId — shown here as one container with a
+   sub-card per person instead of scattering them across separate cards. */
+function GroupedAppointmentCard({ group }: { group: Booking[] }) {
+  const first = group[0];
+  const cancel = useCancelBooking();
+
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+      <div className="flex gap-4 p-5">
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+          <SalonThumb booking={first} />
+        </div>
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple-50 px-2.5 py-1 text-xs font-semibold text-brand-purple-700">
+            <Users className="h-3 w-3" /> Party of {group.length}
+          </span>
+          <h3 className="mt-1.5 text-xl font-bold text-gray-900">{first.salon.name}</h3>
+          <p className="mt-0.5 flex items-center gap-1 text-sm text-gray-500">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            {first.salon.address || first.salon.area}
+          </p>
+          <SalonContactRow salon={first.salon} />
+        </div>
+      </div>
+
+      <div className="space-y-3 border-t px-5 py-4">
+        {group.map((b, i) => {
+          const { date, time } = formatDateTime(b.slotTime);
+          const event = eventFromNotes(b.notes);
+          const reason = reasonFromNotes(b.notes);
+          const pending = isRequest(b);
+          const accepted = isAccepted(b);
+          const rejected = isRejected(b);
+          const completed = b.status === "COMPLETED";
+          return (
+            <div key={b.id} className="rounded-xl border border-gray-200 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-sm font-bold text-gray-900">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-purple-600 text-[10px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                  Person {i + 1}
+                  {event && <span className="font-normal text-gray-500"> ({event})</span>}
+                </p>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide",
+                    pending
+                      ? "bg-amber-50 text-amber-700"
+                      : accepted
+                        ? "bg-emerald-50 text-emerald-700"
+                        : completed
+                          ? "bg-brand-purple-50 text-brand-purple-700"
+                          : "bg-red-50 text-red-600"
+                  )}
+                >
+                  {pending ? "Pending" : accepted ? "Accepted" : completed ? "Completed" : "Declined"}
+                </span>
+              </div>
+
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-500">
+                <CalendarDays className="h-3.5 w-3.5" /> {date} at {time}
+              </p>
+
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {b.services.length > 0 ? (
+                  b.services.map((s) => (
+                    <span
+                      key={s.id}
+                      className="rounded-full bg-brand-purple-100 px-3 py-1 text-[11px] font-semibold text-brand-purple-800"
+                    >
+                      {s.name}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-gray-400">No services listed</span>
+                )}
+              </div>
+
+              {rejected && reason && (
+                <p className="mt-2 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  Reason: {reason}
+                </p>
+              )}
+
+              <div className="mt-3 flex items-center justify-between gap-3 border-t pt-2.5">
+                <span className="text-sm font-bold text-brand-purple-700">
+                  {formatPrice(b.priceBreakdown.total)}
+                </span>
+                {pending && (
+                  <button
+                    onClick={() => cancel.mutate(b.id)}
+                    disabled={cancel.isPending}
+                    className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    {cancel.isPending ? "Cancelling…" : "Cancel"}
+                  </button>
+                )}
+                {completed && (
+                  <Link
+                    href={`/salon/${first.salon.slug}`}
+                    className="text-xs font-semibold text-brand-purple-700 hover:underline"
+                  >
+                    Write Review
+                  </Link>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function AppointmentsPage() {
   const { isAuthenticated } = useAuthStore();
   const { data: bookings, isLoading, isError } = useMyBookings();
@@ -501,6 +619,20 @@ export default function AppointmentsPage() {
     if (tab === "rejected") return list.filter(isRejected);
     return list;
   }, [list, tab]);
+
+  // Bookings from the same multi-person wizard submission share a groupId —
+  // cluster them so they render as one "party" container instead of
+  // scattering across separate cards.
+  const visibleGroups = useMemo(() => {
+    const map = new Map<string, Booking[]>();
+    for (const b of visible) {
+      const key = b.groupId || b.id;
+      const arr = map.get(key);
+      if (arr) arr.push(b);
+      else map.set(key, [b]);
+    }
+    return Array.from(map.values());
+  }, [visible]);
 
   if (!isAuthenticated) {
     return (
@@ -652,7 +784,13 @@ export default function AppointmentsPage() {
           {isLoading ? (
             <LoadingSpinner className="py-20" label="Loading your bookings…" />
           ) : visible.length > 0 ? (
-            visible.map(renderCard)
+            visibleGroups.map((g) =>
+              g.length > 1 ? (
+                <GroupedAppointmentCard key={g[0].groupId} group={g} />
+              ) : (
+                renderCard(g[0])
+              )
+            )
           ) : (
             <EmptyState
               icon={CalendarX2}

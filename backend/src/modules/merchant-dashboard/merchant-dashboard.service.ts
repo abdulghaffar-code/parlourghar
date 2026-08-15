@@ -41,6 +41,7 @@ interface MerchantRawBooking {
   customServicePrice?: number | null;
   paymentStatus?: string | null;
   source?: string;
+  groupId?: string | null;
   createdAt: Date;
   client?: { name: string; phone: string | null } | null;
   stylist?: { name: string } | null;
@@ -68,6 +69,7 @@ function toMerchantBooking(b: MerchantRawBooking) {
     total: b.total,
     paymentStatus: b.paymentStatus ?? undefined,
     source: b.source ?? "CLIENT",
+    groupId: b.groupId ?? undefined,
     serviceNames,
     createdAt: b.createdAt.toISOString(),
   };
@@ -257,6 +259,11 @@ interface CreateManualBookingInput {
   discount?: number;
   paymentStatus?: string;
   notes?: string;
+  // Set by the "Add Custom Booking" modal when the owner records more than
+  // one person in a single walk-in party — the same client-generated id on
+  // every person's create call ties their rows together for the grouped
+  // "party of N" card, matching how the client-facing wizard does it.
+  groupId?: string;
 }
 
 /** Finds or creates a lightweight guest account for a walk-in client, keyed by phone. */
@@ -326,6 +333,7 @@ export async function createManualBooking(ownerId: string, dto: CreateManualBook
       customServicePrice: hasCustomService ? customPrice : undefined,
       paymentStatus: dto.paymentStatus,
       source: "MANUAL",
+      groupId: dto.groupId,
       services: services.length ? { create: services.map((s) => ({ serviceId: s.id })) } : undefined,
     },
     include: {

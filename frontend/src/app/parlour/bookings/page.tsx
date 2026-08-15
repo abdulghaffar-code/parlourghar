@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import {
   Search, Plus, CalendarPlus, Check, X, Phone, Scissors, Clock, Inbox,
-  Gem, ListFilter, CheckCircle2, XCircle,
+  Gem, ListFilter, CheckCircle2, XCircle, Users,
 } from "lucide-react";
 import { useMerchantBookings, useUpdateBookingStatus } from "@/hooks/useMerchantBookings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
@@ -110,10 +111,23 @@ function BookingCard({
 
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-xl bg-gray-50/80 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Service</p>
-          <p className="mt-0.5 truncate font-medium text-gray-800">
-            {booking.serviceNames?.join(", ") || ""}
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+            Service{(booking.serviceNames?.length ?? 0) > 1 ? "s" : ""}
           </p>
+          {booking.serviceNames?.length ? (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {booking.serviceNames.map((name, i) => (
+                <span
+                  key={`${name}-${i}`}
+                  className="inline-block rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-700 ring-1 ring-gray-200"
+                >
+                  {name}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-0.5 font-medium text-gray-800">—</p>
+          )}
         </div>
         <div className="rounded-xl bg-gray-50/80 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Artist</p>
@@ -221,6 +235,145 @@ function BookingCard({
   );
 }
 
+// A single wizard submission covering multiple people creates one Booking row
+// per person (each can be accepted/rejected independently), sharing a
+// groupId — rendered here as one container with a sub-card per person
+// instead of scattering them across separate cards on the board.
+function GroupedBookingCard({
+  group,
+  onStatusChange,
+  busy,
+}: {
+  group: Booking[];
+  onStatusChange: (id: string, s: BookingStatus) => void;
+  busy: boolean;
+}) {
+  const first = group[0];
+  return (
+    <div className="group relative overflow-hidden rounded-2xl border border-brand-purple-200/70 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md md:col-span-2">
+      <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-purple-500 to-brand-magenta-400" />
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-purple-100 text-sm font-semibold text-brand-purple-700">
+            {getInitials(first.clientName ?? "Guest")}
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold text-gray-900">
+              {first.clientName ?? "Guest client"}
+            </h3>
+            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-400">
+              <Phone className="h-3 w-3" /> {first.clientPhone || "No phone"}
+              {first.clientPhone && (
+                <a
+                  href={whatsAppLink(first.clientPhone)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Message on WhatsApp"
+                  aria-label={`Message ${first.clientName ?? "client"} on WhatsApp`}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-500 text-white shadow-sm transition-transform hover:scale-110 hover:bg-green-600"
+                >
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </span>
+          </div>
+        </div>
+        <Badge variant="magenta" className="shrink-0 gap-1">
+          <Users className="h-3 w-3" /> Party of {group.length}
+        </Badge>
+      </div>
+
+      <div className="mt-4 space-y-3">
+        {group.map((b, i) => {
+          const isPending = b.status === "PENDING" || b.status === "AWAITING_SLOT";
+          const isConfirmed = b.status === "CONFIRMED";
+          return (
+            <div key={b.id} className="rounded-xl border border-gray-100 bg-gray-50/70 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-purple-600 text-[10px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                  Person {i + 1}
+                </p>
+                <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1 text-xs text-gray-400">
+                    <Clock className="h-3 w-3" />
+                    {formatDate(b.slotTime)} · {formatTime(b.slotTime)}
+                  </span>
+                  <Badge variant={STATUS_BADGE[b.status] ?? "default"}>
+                    {STATUS_LABEL[b.status] ?? b.status.replace("_", " ")}
+                  </Badge>
+                </div>
+              </div>
+
+              {b.serviceNames?.length ? (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {b.serviceNames.map((name, j) => (
+                    <span
+                      key={`${name}-${j}`}
+                      className="inline-block rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-700 ring-1 ring-gray-200"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="flex items-center gap-1 text-xs text-gray-500">
+                  <Scissors className="h-3 w-3 text-brand-purple-500" />
+                  {b.stylistName || "Not assigned"}
+                </span>
+                <span className="text-xs font-semibold text-brand-magenta-500">{formatPrice(b.total)}</span>
+              </div>
+
+              {(isPending || isConfirmed) && (
+                <div className="mt-3 flex gap-2 border-t border-gray-200 pt-2.5">
+                  {isPending && (
+                    <>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="flex-1 gap-1.5 bg-green-600 hover:bg-green-700"
+                        disabled={busy}
+                        onClick={() => onStatusChange(b.id, "CONFIRMED")}
+                      >
+                        <Check className="h-3.5 w-3.5" /> Accept
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                        disabled={busy}
+                        onClick={() => onStatusChange(b.id, "CANCELLED")}
+                      >
+                        <X className="h-3.5 w-3.5" /> Reject
+                      </Button>
+                    </>
+                  )}
+                  {isConfirmed && (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="flex-1 bg-green-600 hover:bg-green-700"
+                      disabled={busy}
+                      onClick={() => onStatusChange(b.id, "COMPLETED")}
+                    >
+                      Mark as Arrived
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ─── Add Custom Booking — helpers ────────────────────────────────────────────
 
 /** "14:30" → "2:30 PM" */
@@ -271,20 +424,46 @@ interface BookingAvailability {
   bookedSlots: string[];
 }
 
+interface CustomPerson {
+  serviceMode: "catalog" | "custom";
+  serviceId: string;
+  customServiceName: string;
+  customServicePrice: number;
+  timeSlot: string;
+  discount: number;
+}
+
+function emptyCustomPerson(): CustomPerson {
+  return {
+    serviceMode: "catalog",
+    serviceId: "",
+    customServiceName: "",
+    customServicePrice: 0,
+    timeSlot: "",
+    discount: 0,
+  };
+}
+
 function emptyCustomBookingForm() {
   return {
     clientName: "",
     clientPhone: "",
-    serviceMode: "catalog" as "catalog" | "custom",
-    serviceId: "",
-    customServiceName: "",
-    customServicePrice: 0,
-    date: new Date().toISOString().slice(0, 10),
-    timeSlot: "",
+    // Left blank on purpose — the time-slot picker below stays disabled
+    // until the owner actively picks a date, instead of silently defaulting
+    // to today.
+    date: "",
+    persons: [emptyCustomPerson()],
     paymentStatus: "CASH_PENDING",
-    discount: 0,
     notes: "",
   };
+}
+
+/** Base amount, clamped discount, and payable total for one person's service selection. */
+function personAmount(person: CustomPerson, services?: ParlourService[]) {
+  const selected = services?.find((s) => s.id === person.serviceId);
+  const base = person.serviceMode === "custom" ? person.customServicePrice || 0 : selected?.price ?? 0;
+  const discount = Math.min(Math.max(person.discount || 0, 0), base);
+  return { base, discount, total: Math.max(0, base - discount) };
 }
 
 /** Modal for manually entering walk-in / offline bookings. */
@@ -300,9 +479,9 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
     enabled: open,
   });
 
-  // Working hours + already-booked slot times for the chosen date — fetched
-  // the moment a date exists (today, by default) so timings show right away
-  // instead of waiting for a separate action.
+  // Working hours + already-booked slot times for the chosen date — enabled
+  // only once a date is actually picked (see emptyCustomBookingForm), so the
+  // time-slot pickers below have nothing to show until then.
   const { data: availability, isFetching: loadingSlots } = useQuery<BookingAvailability>({
     queryKey: ["booking-availability", form.date],
     queryFn: () => merchantBookingsApi.availability(form.date).then((r) => r.data),
@@ -314,10 +493,7 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
     [availability]
   );
 
-  const selectedService = services?.find((s) => s.id === form.serviceId);
-  const baseAmount = form.serviceMode === "custom" ? form.customServicePrice || 0 : selectedService?.price ?? 0;
-  const discount = Math.min(Math.max(form.discount || 0, 0), baseAmount);
-  const totalAmount = Math.max(0, baseAmount - discount);
+  const grandTotal = form.persons.reduce((sum, p) => sum + personAmount(p, services).total, 0);
 
   function resetForm() {
     setForm(emptyCustomBookingForm());
@@ -328,25 +504,51 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
     onClose();
   }
 
+  function updatePerson(index: number, patch: Partial<CustomPerson>) {
+    setForm((f) => ({ ...f, persons: f.persons.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
+  }
+
+  function addPerson() {
+    setForm((f) => ({ ...f, persons: [...f.persons, emptyCustomPerson()] }));
+  }
+
+  function removePerson(index: number) {
+    setForm((f) => ({ ...f, persons: f.persons.filter((_, i) => i !== index) }));
+  }
+
   const createBooking = useMutation({
-    mutationFn: () =>
-      merchantBookingsApi
-        .create({
+    mutationFn: async () => {
+      // Every person from this one walk-in party shares a groupId (only when
+      // there's more than one) so the board renders them as one "party of N"
+      // card, matching the client-facing booking wizard.
+      const groupId = form.persons.length > 1 ? crypto.randomUUID() : undefined;
+      for (const p of form.persons) {
+        const { discount } = personAmount(p, services);
+        await merchantBookingsApi.create({
           clientName: form.clientName.trim(),
           clientPhone: form.clientPhone.trim() || undefined,
-          serviceIds: form.serviceMode === "catalog" && form.serviceId ? [form.serviceId] : [],
-          customServiceName: form.serviceMode === "custom" ? form.customServiceName.trim() : undefined,
-          customServicePrice: form.serviceMode === "custom" ? form.customServicePrice : undefined,
-          slotTime: toIsoSlot(form.date, form.timeSlot),
+          serviceIds: p.serviceMode === "catalog" && p.serviceId ? [p.serviceId] : [],
+          customServiceName: p.serviceMode === "custom" ? p.customServiceName.trim() : undefined,
+          customServicePrice: p.serviceMode === "custom" ? p.customServicePrice : undefined,
+          slotTime: toIsoSlot(form.date, p.timeSlot),
           discount,
           paymentStatus: form.paymentStatus,
           notes: form.notes.trim() || undefined,
-        })
-        .then((r) => r.data),
+          groupId,
+        });
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["merchant-bookings"] });
       qc.invalidateQueries({ queryKey: ["booking-availability"] });
-      pushToast({ variant: "success", title: "Booking added", description: "Custom booking has been recorded." });
+      pushToast({
+        variant: "success",
+        title: form.persons.length > 1 ? "Bookings added" : "Booking added",
+        description:
+          form.persons.length > 1
+            ? `${form.persons.length} bookings have been recorded.`
+            : "Custom booking has been recorded.",
+      });
       handleClose();
     },
     onError: (err: unknown) => {
@@ -362,17 +564,25 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
       pushToast({ variant: "error", title: "Name required", description: "Please enter the customer name." });
       return;
     }
-    if (form.serviceMode === "catalog" && !form.serviceId) {
-      pushToast({ variant: "error", title: "Service required", description: "Please select a service." });
+    if (!form.date) {
+      pushToast({ variant: "error", title: "Date required", description: "Please pick a date first." });
       return;
     }
-    if (form.serviceMode === "custom" && (!form.customServiceName.trim() || !form.customServicePrice || form.customServicePrice <= 0)) {
-      pushToast({ variant: "error", title: "Custom service required", description: "Enter a name and price for the custom service." });
-      return;
-    }
-    if (!form.date || !form.timeSlot) {
-      pushToast({ variant: "error", title: "Time slot required", description: "Pick a date and an available time slot." });
-      return;
+    for (let i = 0; i < form.persons.length; i++) {
+      const p = form.persons[i];
+      const who = form.persons.length > 1 ? `Person ${i + 1}: ` : "";
+      if (p.serviceMode === "catalog" && !p.serviceId) {
+        pushToast({ variant: "error", title: "Service required", description: `${who}Please select a service.` });
+        return;
+      }
+      if (p.serviceMode === "custom" && (!p.customServiceName.trim() || !p.customServicePrice || p.customServicePrice <= 0)) {
+        pushToast({ variant: "error", title: "Custom service required", description: `${who}Enter a name and price for the custom service.` });
+        return;
+      }
+      if (!p.timeSlot) {
+        pushToast({ variant: "error", title: "Time slot required", description: `${who}Pick an available time slot.` });
+        return;
+      }
     }
     createBooking.mutate();
   }
@@ -411,143 +621,205 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
             </div>
           </div>
 
-          {/* Service — from the salon's menu, or a one-off custom service */}
-          <div>
-            <div className="flex items-center justify-between">
-              <Label>Service <span className="text-red-500">*</span></Label>
-              <div className="flex gap-1 rounded-lg bg-gray-100 p-0.5">
-                {(["catalog", "custom"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, serviceMode: mode }))}
-                    className={cn(
-                      "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
-                      form.serviceMode === mode ? "bg-white text-brand-purple-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
-                    )}
-                  >
-                    {mode === "catalog" ? "From Menu" : "Custom Service"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {form.serviceMode === "catalog" ? (
-              <Select value={form.serviceId} onValueChange={(v) => setForm((f) => ({ ...f, serviceId: v }))}>
-                <SelectTrigger className="mt-1.5">
-                  <SelectValue placeholder="Select a service…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(services ?? []).map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name} — {formatPrice(s.price)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
-                <Input
-                  value={form.customServiceName}
-                  onChange={(e) => setForm((f) => ({ ...f, customServiceName: e.target.value }))}
-                  placeholder="e.g. Party Hairstyling"
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  value={form.customServicePrice || ""}
-                  onChange={(e) => setForm((f) => ({ ...f, customServicePrice: +e.target.value }))}
-                  placeholder="Price (PKR)"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Amount — auto-filled from the selected/custom service, with an optional discount */}
-          <div className="rounded-xl border border-brand-purple-100 bg-brand-purple-50/40 p-4">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-600">Amount</span>
-              <span className="font-semibold text-gray-900">{formatPrice(baseAmount)}</span>
-            </div>
-            <div className="mt-3">
-              <Label className="text-xs text-gray-500">Discount (PKR) <span className="font-normal text-gray-400">— optional</span></Label>
-              <Input
-                type="number"
-                min={0}
-                max={baseAmount || undefined}
-                value={form.discount || ""}
-                onChange={(e) => setForm((f) => ({ ...f, discount: +e.target.value }))}
-                placeholder="0"
-                className="mt-1"
-              />
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-brand-purple-100 pt-2.5">
-              <span className="text-sm font-bold text-gray-700">Total Payable</span>
-              <span className="text-base font-bold text-brand-magenta-600">{formatPrice(totalAmount)}</span>
-            </div>
-          </div>
-
+          {/* Date — shared by everyone in this party; nothing below unlocks
+              until this is actually picked (no more silently defaulting to
+              today). */}
           <div>
             <Label>Date <span className="text-red-500">*</span></Label>
-            <Input
-              type="date"
-              value={form.date}
-              min={new Date().toISOString().slice(0, 10)}
-              onChange={(e) => setForm({ ...form, date: e.target.value, timeSlot: "" })}
-              className="mt-1"
-            />
+            <div className="mt-1">
+              <DatePicker
+                value={form.date}
+                onChange={(v) =>
+                  setForm((f) => ({ ...f, date: v, persons: f.persons.map((p) => ({ ...p, timeSlot: "" })) }))
+                }
+                min={new Date().toISOString().slice(0, 10)}
+                placeholder="Tap to select a date…"
+              />
+            </div>
           </div>
 
-          {/* Time slot grid — shows the moment a date is picked, already-booked
-              and past slots are struck through and can't be selected. */}
-          <div>
-            <Label className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-brand-purple-500" />
-              Time Slot <span className="text-red-500">*</span>
-            </Label>
-            {loadingSlots ? (
-              <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-brand-purple-50/60 text-xs text-gray-400">
-                Loading available times…
-              </div>
-            ) : availability?.isOffDay ? (
-              <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-700">
-                The salon is marked closed on this day — pick another date.
-              </p>
-            ) : (
-              <>
-                <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {slots.map((slot) => {
-                    const booked = availability?.bookedSlots.includes(slot);
-                    const past = isPastSlot(form.date, slot);
-                    const disabled = booked || past;
-                    const active = form.timeSlot === slot;
-                    return (
+          {/* One block per person — service, amount, and their own time slot.
+              Add more when this walk-in party covers several people. */}
+          <div className="space-y-4">
+            {form.persons.map((person, index) => {
+              const { base, total } = personAmount(person, services);
+              const usedByOthers = form.persons
+                .filter((_, i) => i !== index)
+                .map((p) => p.timeSlot)
+                .filter(Boolean);
+              return (
+                <div key={index} className="rounded-2xl border border-gray-200 p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-purple-600 text-[10px] font-bold text-white">
+                        {index + 1}
+                      </span>
+                      {form.persons.length > 1 ? `Person ${index + 1}` : "Service Details"}
+                    </p>
+                    {form.persons.length > 1 && (
                       <button
-                        key={slot}
                         type="button"
-                        disabled={disabled}
-                        title={booked ? "Already booked" : past ? "This time has passed" : undefined}
-                        onClick={() => setForm((f) => ({ ...f, timeSlot: slot }))}
-                        className={cn(
-                          "rounded-lg border px-2 py-2 text-xs font-semibold transition-all",
-                          disabled
-                            ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
-                            : active
-                              ? "border-brand-purple-600 bg-brand-purple-600 text-white shadow-sm"
-                              : "border-gray-200 bg-white text-gray-700 hover:border-brand-purple-300 hover:bg-brand-purple-50"
-                        )}
+                        onClick={() => removePerson(index)}
+                        className="text-xs font-semibold text-red-500 hover:text-red-600"
                       >
-                        {formatSlotLabel(slot)}
+                        Remove
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+
+                  {/* Service — from the salon's menu, or a one-off custom service */}
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between">
+                      <Label>Service <span className="text-red-500">*</span></Label>
+                      <div className="flex gap-1 rounded-lg bg-gray-100 p-0.5">
+                        {(["catalog", "custom"] as const).map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => updatePerson(index, { serviceMode: mode })}
+                            className={cn(
+                              "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+                              person.serviceMode === mode ? "bg-white text-brand-purple-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                            )}
+                          >
+                            {mode === "catalog" ? "From Menu" : "Custom Service"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {person.serviceMode === "catalog" ? (
+                      <Select value={person.serviceId} onValueChange={(v) => updatePerson(index, { serviceId: v })}>
+                        <SelectTrigger className="mt-1.5">
+                          <SelectValue placeholder="Select a service…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(services ?? []).map((s) => (
+                            <SelectItem key={s.id} value={s.id}>
+                              {s.name} — {formatPrice(s.price)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <div className="mt-1.5 grid grid-cols-2 gap-2">
+                        <Input
+                          value={person.customServiceName}
+                          onChange={(e) => updatePerson(index, { customServiceName: e.target.value })}
+                          placeholder="e.g. Party Hairstyling"
+                        />
+                        <Input
+                          type="number"
+                          min={0}
+                          value={person.customServicePrice || ""}
+                          onChange={(e) => updatePerson(index, { customServicePrice: +e.target.value })}
+                          placeholder="Price (PKR)"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Amount — auto-filled from the selected/custom service, with an optional discount */}
+                  <div className="mt-3 rounded-xl border border-brand-purple-100 bg-brand-purple-50/40 p-3.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600">Amount</span>
+                      <span className="font-semibold text-gray-900">{formatPrice(base)}</span>
+                    </div>
+                    <div className="mt-2.5">
+                      <Label className="text-xs text-gray-500">Discount (PKR) <span className="font-normal text-gray-400">— optional</span></Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={base || undefined}
+                        value={person.discount || ""}
+                        onChange={(e) => updatePerson(index, { discount: +e.target.value })}
+                        placeholder="0"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between border-t border-brand-purple-100 pt-2">
+                      <span className="text-sm font-bold text-gray-700">Payable</span>
+                      <span className="text-base font-bold text-brand-magenta-600">{formatPrice(total)}</span>
+                    </div>
+                  </div>
+
+                  {/* Time slot grid — disabled until a date is picked above;
+                      already-booked, past, and already-used-by-another-person
+                      slots are struck through and can't be selected. */}
+                  <div className="mt-3">
+                    <Label className="flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-brand-purple-500" />
+                      Time Slot <span className="text-red-500">*</span>
+                    </Label>
+                    {!form.date ? (
+                      <p className="mt-2 rounded-xl bg-gray-50 px-4 py-3 text-xs font-medium text-gray-400">
+                        Pick a date above to see available times.
+                      </p>
+                    ) : loadingSlots ? (
+                      <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-brand-purple-50/60 text-xs text-gray-400">
+                        Loading available times…
+                      </div>
+                    ) : availability?.isOffDay ? (
+                      <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-700">
+                        The salon is marked closed on this day — pick another date.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {slots.map((slot) => {
+                            const booked = availability?.bookedSlots.includes(slot) || usedByOthers.includes(slot);
+                            const past = isPastSlot(form.date, slot);
+                            const disabled = booked || past;
+                            const active = person.timeSlot === slot;
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                disabled={disabled}
+                                title={booked ? "Already booked" : past ? "This time has passed" : undefined}
+                                onClick={() => updatePerson(index, { timeSlot: slot })}
+                                className={cn(
+                                  "rounded-lg border px-2 py-2 text-xs font-semibold transition-all",
+                                  disabled
+                                    ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
+                                    : active
+                                      ? "border-brand-purple-600 bg-brand-purple-600 text-white shadow-sm"
+                                      : "border-gray-200 bg-white text-gray-700 hover:border-brand-purple-300 hover:bg-brand-purple-50"
+                                )}
+                              >
+                                {formatSlotLabel(slot)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {slots.length > 0 &&
+                          slots.every(
+                            (s) => availability?.bookedSlots.includes(s) || usedByOthers.includes(s) || isPastSlot(form.date, s)
+                          ) && (
+                            <p className="mt-2 text-xs font-medium text-brand-magenta-600">
+                              No slots left on this date. Please pick another date.
+                            </p>
+                          )}
+                      </>
+                    )}
+                  </div>
                 </div>
-                {slots.length > 0 && slots.every((s) => availability?.bookedSlots.includes(s) || isPastSlot(form.date, s)) && (
-                  <p className="mt-2 text-xs font-medium text-brand-magenta-600">
-                    No slots left on this date. Please pick another date.
-                  </p>
-                )}
-              </>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={addPerson}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-brand-purple-300 py-2.5 text-sm font-semibold text-brand-purple-600 hover:bg-brand-purple-50"
+            >
+              <Plus className="h-4 w-4" /> Add Another Person
+            </button>
+
+            {form.persons.length > 1 && (
+              <div className="flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3">
+                <span className="text-sm font-bold text-gray-700">Grand Total ({form.persons.length} people)</span>
+                <span className="text-base font-extrabold text-brand-magenta-600">{formatPrice(grandTotal)}</span>
+              </div>
             )}
           </div>
 
@@ -620,6 +892,20 @@ export default function BookingsPage() {
           (b.bookingRef ?? "").toLowerCase().includes(q)
       );
   }, [list, activeTab, search]);
+
+  // Bookings from the same multi-person wizard submission share a groupId —
+  // cluster them into one array so they render as a single "party" container
+  // instead of separate cards scattered across the board.
+  const groups = useMemo(() => {
+    const map = new Map<string, Booking[]>();
+    for (const b of filtered) {
+      const key = b.groupId || b.id;
+      const arr = map.get(key);
+      if (arr) arr.push(b);
+      else map.set(key, [b]);
+    }
+    return Array.from(map.values());
+  }, [filtered]);
 
   const pushSuccess = (title: string, description: string) =>
     useToastStore.getState().push({ variant: "success", title, description });
@@ -719,14 +1005,23 @@ export default function BookingsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filtered.map((b) => (
-            <BookingCard
-              key={b.id}
-              booking={b}
-              busy={updateStatus.isPending}
-              onStatusChange={handleStatusChange}
-            />
-          ))}
+          {groups.map((g) =>
+            g.length > 1 ? (
+              <GroupedBookingCard
+                key={g[0].groupId}
+                group={g}
+                busy={updateStatus.isPending}
+                onStatusChange={handleStatusChange}
+              />
+            ) : (
+              <BookingCard
+                key={g[0].id}
+                booking={g[0]}
+                busy={updateStatus.isPending}
+                onStatusChange={handleStatusChange}
+              />
+            )
+          )}
         </div>
       )}
 

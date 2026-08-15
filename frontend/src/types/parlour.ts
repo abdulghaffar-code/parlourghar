@@ -74,6 +74,9 @@ export interface Booking {
   discount: number;
   total: number;
   serviceNames?: string[];
+  // Shared across every person's Booking row created from one multi-person
+  // wizard submission — lets the dashboard render them as one grouped card.
+  groupId?: string;
   createdAt: string;
 }
 
