@@ -27,7 +27,9 @@ export function ReviewPromptModal() {
     meta: { silent: true }, // this form shows its own inline error
     mutationFn: () => {
       if (!target) throw new Error("No booking to review");
-      return reviewsApi.submit({ salonId: target.salonId, rating, comment }).then((r) => r.data);
+      return reviewsApi
+        .submit({ salonId: target.salonId, bookingId: target.bookingId, rating, comment })
+        .then((r) => r.data);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-reviews"] });

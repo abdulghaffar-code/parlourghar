@@ -199,7 +199,11 @@ export async function getBookings(ownerId: string, status?: string) {
       stylist: { select: { name: true } },
       services: { include: { service: { select: { name: true, price: true, durationMins: true } } } },
     },
-    orderBy: { slotTime: "desc" },
+    // Newest request first — this is the merchant's booking inbox, so it
+    // should read like one (most recently made) rather than ordering by
+    // the appointment's own slot time (which can put a booking made seconds
+    // ago below one made last week just because its slot is further out).
+    orderBy: { createdAt: "desc" },
     take: 50,
   });
   return bookings.map(toMerchantBooking);
@@ -462,7 +466,10 @@ export async function getReviews(ownerId: string) {
   const salon = await getSalon(ownerId);
   if (!salon) return [];
   return prisma.review.findMany({
-    where: { salonId: salon.id },
+    // Admin-hidden reviews stay invisible on the parlour's own dashboard too
+    // — an owner shouldn't see (or be able to reply to) a review the admin
+    // has moderated away.
+    where: { salonId: salon.id, hidden: false },
     include: { client: { select: { name: true } } },
     orderBy: { createdAt: "desc" },
     take: 30,

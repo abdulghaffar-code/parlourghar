@@ -18,6 +18,7 @@ import type { Booking } from "@/types";
 interface MyReview {
   id: string;
   salonId: string;
+  bookingId: string | null;
   salonName: string;
   salonSlug: string;
   salonArea: string;
@@ -25,6 +26,17 @@ interface MyReview {
   comment: string;
   merchantReply?: string | null;
   createdAt: string;
+}
+
+/** A completed booking still eligible for a review — reviews are scoped per
+ * booking, so the same salon can appear more than once here if it hasn't
+ * been reviewed for every visit yet. */
+interface ReviewableBooking {
+  bookingId: string;
+  salonId: string;
+  salonName: string;
+  salonArea: string;
+  slotTime: string;
 }
 
 /* ── My review card ────────────────────────────────────────────────────────── */
@@ -66,19 +78,25 @@ function MyReviewCard({ review }: { review: MyReview }) {
 }
 
 /* ── Write-review form ─────────────────────────────────────────────────────── */
-function WriteReviewForm({ completedSalons }: { completedSalons: { id: string; name: string; area: string }[] }) {
+function WriteReviewForm({ reviewableBookings }: { reviewableBookings: ReviewableBooking[] }) {
   const qc = useQueryClient();
-  const [salonId, setSalonId] = useState("");
+  const [bookingId, setBookingId] = useState("");
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
 
+  const selected = reviewableBookings.find((b) => b.bookingId === bookingId);
+
   const submit = useMutation({
-    mutationFn: () =>
-      reviewsApi.submit({ salonId, rating, comment }).then((r) => r.data),
+    mutationFn: () => {
+      if (!selected) throw new Error("No booking selected");
+      return reviewsApi
+        .submit({ salonId: selected.salonId, bookingId: selected.bookingId, rating, comment })
+        .then((r) => r.data);
+    },
     onSuccess: () => {
-      setSalonId("");
+      setBookingId("");
       setRating(0);
       setComment("");
       setError("");
@@ -86,12 +104,12 @@ function WriteReviewForm({ completedSalons }: { completedSalons: { id: string; n
     },
   });
 
-  const canSubmit = salonId && rating > 0 && comment.trim().length >= 10 && !submit.isPending;
+  const canSubmit = Boolean(selected) && rating > 0 && comment.trim().length >= 10 && !submit.isPending;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!salonId) return setError("Please pick the parlour you visited.");
+    if (!selected) return setError("Please pick the visit you'd like to review.");
     if (rating === 0) return setError("Please select a star rating.");
     if (comment.trim().length < 10) return setError("Please write at least 10 characters of feedback.");
     submit.mutate();
@@ -123,25 +141,27 @@ function WriteReviewForm({ completedSalons }: { completedSalons: { id: string; n
       )}
 
       <div className="space-y-5">
-        {/* Salon selector */}
+        {/* Visit selector — one entry per unreviewed completed booking, so a
+            salon you've visited (and reviewed) before still shows up again
+            for a later, not-yet-reviewed visit. */}
         <div>
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-600">
-            Parlour You Visited
+            Which Visit?
           </label>
           <select
-            value={salonId}
-            onChange={(e) => setSalonId(e.target.value)}
+            value={bookingId}
+            onChange={(e) => setBookingId(e.target.value)}
             className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700 transition-all focus:border-brand-purple-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-purple-100"
           >
-            <option value="">Select a parlour…</option>
-            {completedSalons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} · {s.area}
+            <option value="">Select a visit…</option>
+            {reviewableBookings.map((b) => (
+              <option key={b.bookingId} value={b.bookingId}>
+                {b.salonName} · {b.salonArea} — {new Date(b.slotTime).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
               </option>
             ))}
           </select>
           <p className="mt-1 text-[11px] text-gray-400">
-            You can review parlours where you have a completed booking.
+            You can review any parlour visit once it's marked completed.
           </p>
         </div>
 
@@ -237,17 +257,22 @@ export default function ReviewsPage() {
     enabled: hydrated && isAuthenticated,
   });
 
-  const completedSalons = useMemo(() => {
-    const seen = new Set<string>();
-    const out: { id: string; name: string; area: string }[] = [];
-    for (const b of bookings ?? []) {
-      if (b.status !== "COMPLETED" || !b.salon) continue;
-      if (seen.has(b.salon.id)) continue;
-      seen.add(b.salon.id);
-      out.push({ id: b.salon.id, name: b.salon.name, area: b.salon.area });
-    }
-    return out;
-  }, [bookings]);
+  // Completed bookings not yet reviewed — a salon can appear more than once
+  // if it hasn't been reviewed for every visit.
+  const reviewableBookings = useMemo<ReviewableBooking[]>(() => {
+    const reviewedBookingIds = new Set((myReviews ?? []).map((r) => r.bookingId).filter(Boolean));
+    return (bookings ?? [])
+      .filter((b) => b.status === "COMPLETED" && b.salon && !reviewedBookingIds.has(b.id))
+      .map((b) => ({
+        bookingId: b.id,
+        salonId: b.salon!.id,
+        salonName: b.salon!.name,
+        salonArea: b.salon!.area,
+        slotTime: b.slotTime,
+      }))
+      .sort((a, b) => new Date(b.slotTime).getTime() - new Date(a.slotTime).getTime());
+  }, [bookings, myReviews]);
+  const hasAnyCompletedBooking = (bookings ?? []).some((b) => b.status === "COMPLETED");
 
   if (!hydrated) {
     return (
@@ -346,12 +371,16 @@ export default function ReviewsPage() {
                 </button>
               </div>
             )
-          ) : completedSalons.length === 0 ? (
+          ) : reviewableBookings.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
               <CalendarCheck2 className="mx-auto h-10 w-10 text-gray-300" />
-              <p className="mt-3 font-semibold text-gray-600">No completed bookings yet</p>
+              <p className="mt-3 font-semibold text-gray-600">
+                {hasAnyCompletedBooking ? "You've reviewed every visit" : "No completed bookings yet"}
+              </p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-gray-400">
-                You can only review parlours after a completed booking. Book a visit to unlock reviews.
+                {hasAnyCompletedBooking
+                  ? "Come back here after your next completed visit to leave another review."
+                  : "You can only review parlours after a completed booking. Book a visit to unlock reviews."}
               </p>
               <Link
                 href="/find-parlour"
@@ -361,7 +390,7 @@ export default function ReviewsPage() {
               </Link>
             </div>
           ) : (
-            <WriteReviewForm completedSalons={completedSalons} />
+            <WriteReviewForm reviewableBookings={reviewableBookings} />
           )}
         </div>
       </div>

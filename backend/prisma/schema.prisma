@@ -301,6 +301,7 @@ model Booking {
   stylist  Stylist?         @relation(fields: [stylistId], references: [id])
   services BookingService[]
   dispute  Dispute?
+  review   Review?
 
   @@index([salonId])
   @@index([clientId])
@@ -341,13 +342,23 @@ model Review {
   id            String   @id @default(cuid())
   clientId      String
   salonId       String
+  // One review per completed booking (not one per client+salon ever) — a
+  // client who visits the same salon again after already reviewing it can
+  // leave a fresh review for that new visit. Nullable only for pre-existing
+  // rows from before this field existed.
+  bookingId     String?  @unique
   rating        Int
   comment       String
   merchantReply String?
+  // Admin moderation — a hidden review is excluded from every public/client
+  // surface (salon page, homepage testimonials, the client's own reviews
+  // list) and from the salon's aggregate rating, without losing the row.
+  hidden        Boolean  @default(false)
   createdAt     DateTime @default(now())
 
-  client User  @relation(fields: [clientId], references: [id])
-  salon  Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  client  User     @relation(fields: [clientId], references: [id])
+  salon   Salon    @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id])
 
   @@index([salonId])
   @@index([clientId])

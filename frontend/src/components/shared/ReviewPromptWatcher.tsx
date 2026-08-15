@@ -9,6 +9,7 @@ import type { Booking } from "@/types";
 
 interface MyReviewLite {
   salonId: string;
+  bookingId: string | null;
 }
 
 /**
@@ -40,11 +41,13 @@ export function ReviewPromptWatcher() {
   });
 
   // Most recently completed booking that's neither reviewed nor dismissed.
+  // Reviews are scoped per booking (not per salon), so a client who already
+  // reviewed an earlier visit still gets prompted again after a new one.
   const candidate = useMemo(() => {
     if (!bookings) return null;
-    const reviewedSalonIds = new Set((myReviews ?? []).map((r) => r.salonId));
+    const reviewedBookingIds = new Set((myReviews ?? []).map((r) => r.bookingId).filter(Boolean));
     const eligible = bookings
-      .filter((b) => b.status === "COMPLETED" && b.salon && !reviewedSalonIds.has(b.salon.id))
+      .filter((b) => b.status === "COMPLETED" && b.salon && !reviewedBookingIds.has(b.id))
       .filter((b) => !dismissedIds.includes(b.id))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return eligible[0] ?? null;

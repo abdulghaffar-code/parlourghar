@@ -16,7 +16,7 @@ import { DatePickerField } from "@/components/booking/DatePickerField";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonCoverImage } from "@/lib/salon-images";
 import { cn, formatPrice } from "@/lib/utils";
-import type { Salon, Service } from "@/types";
+import type { Salon, Service, PublicStaff } from "@/types";
 
 const EVENT_TYPES = [
   "Barat Event",
@@ -46,6 +46,7 @@ interface BookingPerson {
   id: string;
   serviceIds: string[];
   eventType: string;
+  stylistId: string; // "" = no preference / any available
   date: string; // yyyy-mm-dd
   slot: string; // "02:00 PM"
 }
@@ -55,6 +56,7 @@ function emptyPerson(): BookingPerson {
     id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     serviceIds: [],
     eventType: EVENT_TYPES[0],
+    stylistId: "",
     date: "",
     slot: "",
   };
@@ -100,6 +102,9 @@ interface BookingWizardProps {
   servicesLoading?: boolean;
   /** Pre-select these services on step 1 (e.g. picked on the salon page). */
   initialServiceIds?: string[];
+  /** The salon's roster — shown as an optional "Preferred Staff" picker on
+   * step 1. Omitted (or empty) simply hides that field. */
+  staff?: PublicStaff[];
 }
 
 /** Numbered step indicator — circles connected by a line, filled/checked for
@@ -153,6 +158,7 @@ export function BookingWizard({
   services,
   servicesLoading = false,
   initialServiceIds = [],
+  staff = [],
 }: BookingWizardProps) {
   const router = useRouter();
   const qc = useQueryClient();
@@ -171,6 +177,10 @@ export function BookingWizard({
   const serviceById = useMemo(
     () => new Map(services.map((s) => [s.id, s])),
     [services]
+  );
+  const staffById = useMemo(
+    () => new Map(staff.map((s) => [s.id, s])),
+    [staff]
   );
 
   // Category tabs for Step 1 — mirrors the salon page's ServiceTabs so
@@ -260,6 +270,7 @@ export function BookingWizard({
         await bookingsApi.create({
           salonId: salon.id,
           serviceIds: person.serviceIds,
+          stylistId: person.stylistId || undefined,
           slotTime: toIso(person.date, person.slot),
           notes: `Event: ${person.eventType}`,
         });
@@ -398,6 +409,35 @@ export function BookingWizard({
                         )}
                       </div>
 
+                      {/* Everything picked so far, together in one place —
+                          switching category tabs below only changes which
+                          services are listed to pick from, not what's
+                          already selected across every category. */}
+                      {draft.serviceIds.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {draft.serviceIds.map((id) => {
+                            const svc = serviceById.get(id);
+                            if (!svc) return null;
+                            return (
+                              <span
+                                key={id}
+                                className="inline-flex items-center gap-1 rounded-full bg-[#FBF1F3] py-1 pl-2.5 pr-1.5 text-[11px] font-semibold text-[#8A4751] ring-1 ring-[#B8536B]/20"
+                              >
+                                {svc.name}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleService(id)}
+                                  aria-label={`Remove ${svc.name}`}
+                                  className="rounded-full p-0.5 hover:bg-[#B8536B]/10 hover:text-red-500"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+
                       {servicesLoading ? (
                         <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-[#FBF1F3] ring-1 ring-[#B8536B]/10">
                           <LoadingSpinner size="sm" label="Loading services…" />
@@ -475,35 +515,70 @@ export function BookingWizard({
                       )}
                     </div>
 
-                    {/* Event type */}
+                    {/* Event type — a preset dropdown ("Other" last), or —
+                        picking "Other" swaps the very same field in place
+                        into an empty text box instead of stacking a second
+                        input underneath it. */}
                     <div>
                       <label className="text-sm font-semibold text-gray-800">
                         Event Type / Occasion
                       </label>
-                      <select
-                        value={EVENT_TYPES.includes(draft.eventType) ? draft.eventType : "__custom__"}
-                        onChange={(e) =>
-                          setDraft((d) => ({
-                            ...d,
-                            eventType: e.target.value === "__custom__" ? "" : e.target.value,
-                          }))
-                        }
-                        className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
-                      >
-                        {EVENT_TYPES.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                        <option value="__custom__">Other (specify)…</option>
-                      </select>
-                      {!EVENT_TYPES.includes(draft.eventType) && (
-                        <input
+                      {EVENT_TYPES.includes(draft.eventType) ? (
+                        <select
                           value={draft.eventType}
-                          onChange={(e) => setDraft((d) => ({ ...d, eventType: e.target.value }))}
-                          placeholder="Enter your event / occasion…"
-                          className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
-                        />
+                          onChange={(e) =>
+                            setDraft((d) => ({
+                              ...d,
+                              eventType: e.target.value === "__custom__" ? "" : e.target.value,
+                            }))
+                          }
+                          className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
+                        >
+                          {EVENT_TYPES.map((t) => (
+                            <option key={t} value={t}>{t}</option>
+                          ))}
+                          <option value="__custom__">Other (specify)…</option>
+                        </select>
+                      ) : (
+                        <div className="mt-2 flex items-center gap-2">
+                          <input
+                            value={draft.eventType}
+                            onChange={(e) => setDraft((d) => ({ ...d, eventType: e.target.value }))}
+                            placeholder="Enter your event / occasion…"
+                            autoFocus
+                            className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setDraft((d) => ({ ...d, eventType: EVENT_TYPES[0] }))}
+                            className="shrink-0 rounded-xl border border-gray-200 px-3 py-3 text-xs font-semibold text-gray-500 hover:bg-gray-50"
+                          >
+                            List
+                          </button>
+                        </div>
                       )}
                     </div>
+
+                    {/* Preferred staff — optional, defaults to "no preference". */}
+                    {staff.length > 0 && (
+                      <div>
+                        <label className="text-sm font-semibold text-gray-800">
+                          Preferred Staff <span className="font-normal text-gray-400">(optional)</span>
+                        </label>
+                        <select
+                          value={draft.stylistId}
+                          onChange={(e) => setDraft((d) => ({ ...d, stylistId: e.target.value }))}
+                          className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
+                        >
+                          <option value="">No preference (any available)</option>
+                          {staff.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}{s.title ? ` — ${s.title}` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     {/* Info */}
                     <div className="flex gap-3 rounded-xl bg-[#FBF1F3] px-4 py-3.5">
@@ -640,6 +715,14 @@ export function BookingWizard({
                             </p>
                             <p className="text-sm text-gray-800">{person.eventType}</p>
                           </div>
+                          {person.stylistId && staffById.get(person.stylistId) && (
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                Preferred Staff
+                              </p>
+                              <p className="text-sm text-gray-800">{staffById.get(person.stylistId)?.name}</p>
+                            </div>
+                          )}
                           <div>
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                               Appointment

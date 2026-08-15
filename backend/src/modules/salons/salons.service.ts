@@ -203,7 +203,7 @@ export async function getStaff(salonId: string) {
 
 export async function getReviews(salonId: string) {
   const reviews = await prisma.review.findMany({
-    where: { salonId },
+    where: { salonId, hidden: false },
     include: { client: { select: { name: true, avatarUrl: true } } },
     orderBy: { createdAt: "desc" },
   });

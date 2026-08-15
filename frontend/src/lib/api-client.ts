@@ -170,7 +170,7 @@ export const favoritesApi = {
 
 // ─── Reviews ─────────────────────────────────────────────────────────────────
 export const reviewsApi = {
-  submit: (body: { salonId: string; rating: number; comment: string }) =>
+  submit: (body: { salonId: string; bookingId: string; rating: number; comment: string }) =>
     api.post("/reviews", body),
   my: () => api.get("/reviews/my"),
   latest: (limit = 6) => api.get("/reviews/latest", { params: { limit } }),
@@ -309,6 +309,9 @@ export const adminClientsApi = {
 
 export const adminReviewsApi = {
   list: () => api.get("/admin/reviews"),
+  setHidden: (reviewId: string, hidden: boolean) =>
+    api.patch(`/admin/reviews/${reviewId}/hidden`, { hidden }),
+  remove: (reviewId: string) => api.delete(`/admin/reviews/${reviewId}`),
 };
 
 export const adminNotificationsApi = {

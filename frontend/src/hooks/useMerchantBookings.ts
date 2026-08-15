@@ -10,6 +10,14 @@ export function useMerchantBookings(status?: BookingStatus | "ALL") {
       merchantBookingsApi
         .list(status && status !== "ALL" ? { status } : undefined)
         .then((r) => r.data),
+    // The socket bridge (useSocket → booking:new/booking:status) already
+    // invalidates this the instant something changes, but a parlour
+    // watching this page live must never depend on that alone (a missed/
+    // reconnecting socket shouldn't mean "refresh the page to see it") —
+    // so this also polls, and catches up the moment the tab regains focus.
+    staleTime: 0,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
   });
 }
 

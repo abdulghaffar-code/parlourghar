@@ -1,19 +1,21 @@
 "use client";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminReviewsApi } from "@/lib/api-client";
 import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { RatingStars } from "@/components/shared/RatingStars";
+import { useToastStore } from "@/store/toastStore";
 import { formatDateTime, cn } from "@/lib/utils";
-import { Star, Store, ChevronDown, MessageSquareQuote, Search } from "lucide-react";
+import { Star, Store, ChevronDown, MessageSquareQuote, Search, EyeOff, Eye, Trash2 } from "lucide-react";
 
 interface ReviewItem {
   id: string;
   rating: number;
   comment: string;
   merchantReply: string | null;
+  hidden: boolean;
   createdAt: string;
   client: { id: string; name: string; email: string; avatarUrl: string | null };
 }
@@ -29,16 +31,43 @@ interface SalonReviews {
   reviews: ReviewItem[];
 }
 
-function ReviewCard({ review }: { review: ReviewItem }) {
+function ReviewCard({
+  review,
+  onToggleHidden,
+  onDelete,
+  busy,
+}: {
+  review: ReviewItem;
+  onToggleHidden: (review: ReviewItem) => void;
+  onDelete: (review: ReviewItem) => void;
+  busy: boolean;
+}) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-[#FBF4F1] p-4 transition-shadow hover:shadow-sm">
+    <div
+      className={cn(
+        "rounded-2xl border p-4 transition-shadow hover:shadow-sm",
+        review.hidden ? "border-gray-200 bg-gray-50" : "border-gray-100 bg-[#FBF4F1]"
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-xs font-extrabold text-white shadow-sm">
+          <span
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold text-white shadow-sm",
+              review.hidden ? "bg-gray-400" : "bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500"
+            )}
+          >
             {(review.client.name?.charAt(0) ?? "C").toUpperCase()}
           </span>
           <div>
-            <p className="text-sm font-semibold text-gray-800">{review.client.name}</p>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+              {review.client.name}
+              {review.hidden && (
+                <span className="rounded-full bg-gray-200 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-gray-500">
+                  Hidden
+                </span>
+              )}
+            </p>
             <p className="text-xs text-gray-400">{review.client.email}</p>
           </div>
         </div>
@@ -47,13 +76,36 @@ function ReviewCard({ review }: { review: ReviewItem }) {
           <span className="text-[10px] text-gray-400">{formatDateTime(review.createdAt)}</span>
         </div>
       </div>
-      <p className="mt-3 text-sm leading-relaxed text-gray-700">“{review.comment}”</p>
+      <p className={cn("mt-3 text-sm leading-relaxed", review.hidden ? "text-gray-400" : "text-gray-700")}>
+        “{review.comment}”
+      </p>
       {review.merchantReply && (
         <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-600">Parlour reply</p>
           <p className="mt-0.5 text-sm text-emerald-800">{review.merchantReply}</p>
         </div>
       )}
+
+      <div className="mt-3 flex items-center gap-2 border-t border-black/5 pt-3">
+        <button
+          type="button"
+          onClick={() => onToggleHidden(review)}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gray-600 transition-colors hover:bg-white disabled:opacity-50"
+        >
+          {review.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          {review.hidden ? "Unhide" : "Hide"}
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(review)}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          Delete
+        </button>
+      </div>
     </div>
   );
 }
@@ -61,9 +113,33 @@ function ReviewCard({ review }: { review: ReviewItem }) {
 export default function AdminReviewsPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const qc = useQueryClient();
+  const pushToast = useToastStore((s) => s.push);
   const { data, isLoading } = useQuery({
     queryKey: ["admin-reviews"],
     queryFn: () => adminReviewsApi.list().then((r) => r.data),
+  });
+
+  const toggleHidden = useMutation({
+    mutationFn: (review: ReviewItem) => adminReviewsApi.setHidden(review.id, !review.hidden),
+    onSuccess: (_data, review) => {
+      qc.invalidateQueries({ queryKey: ["admin-reviews"] });
+      pushToast({
+        variant: "success",
+        title: review.hidden ? "Review unhidden" : "Review hidden",
+        description: review.hidden
+          ? "It's visible on the site again."
+          : "It no longer shows anywhere on the site.",
+      });
+    },
+  });
+
+  const deleteReview = useMutation({
+    mutationFn: (review: ReviewItem) => adminReviewsApi.remove(review.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-reviews"] });
+      pushToast({ variant: "success", title: "Review deleted" });
+    },
   });
 
   if (isLoading) return <PageSpinner />;
@@ -178,7 +254,17 @@ export default function AdminReviewsPage() {
                     ) : (
                       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                         {s.reviews.map((r) => (
-                          <ReviewCard key={r.id} review={r} />
+                          <ReviewCard
+                            key={r.id}
+                            review={r}
+                            onToggleHidden={(review) => toggleHidden.mutate(review)}
+                            onDelete={(review) => {
+                              if (window.confirm("Permanently delete this review? This can't be undone.")) {
+                                deleteReview.mutate(review);
+                              }
+                            }}
+                            busy={toggleHidden.isPending || deleteReview.isPending}
+                          />
                         ))}
                       </div>
                     )}

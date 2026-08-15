@@ -275,8 +275,13 @@ export default function SalonDetailPage() {
               <button
                 onClick={handleBook}
                 disabled={items.length === 0}
-                className="shrink-0 rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-50"
+                className="relative shrink-0 rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-3 text-sm font-semibold text-white shadow-md shadow-[#B8536B]/20 transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-50"
               >
+                {items.length > 0 && (
+                  <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs font-bold text-[#B8536B] shadow-md ring-2 ring-[#FBF1F3]">
+                    {items.length}
+                  </span>
+                )}
                 Book Your Slot
               </button>
             </div>
@@ -341,6 +346,7 @@ export default function SalonDetailPage() {
         services={services}
         servicesLoading={isServicesLoading}
         initialServiceIds={items.map((i) => i.service.id)}
+        staff={staff ?? []}
       />
     </div>
   );
