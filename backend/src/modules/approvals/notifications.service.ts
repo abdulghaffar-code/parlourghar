@@ -26,7 +26,7 @@ export interface ApprovalNotificationInput {
  */
 export async function sendWhatsAppSubmitted(data: ApprovalNotificationInput): Promise<boolean> {
   const message = `📋 *ParlourGhar*: Registration Received!\n\nDear ${data.ownerName},\n\nThank you for registering *"${data.salonName}"* with ParlourGhar. ✅\n\nYour parlour profile has been submitted successfully and is now with our admin team for review. This usually takes 24–48 hours.\n\nWe'll send you a confirmation message right here on WhatsApp the moment your parlour is approved and ready to start accepting bookings.\n\nThank you for your patience!\nTeam ParlourGhar`;
-  return sendWhatsApp(data.ownerPhone, message, "SUBMITTED");
+  return (await sendWhatsApp(data.ownerPhone, message, "SUBMITTED")).ok;
 }
 
 /**
@@ -35,7 +35,7 @@ export async function sendWhatsAppSubmitted(data: ApprovalNotificationInput): Pr
  */
 export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Promise<boolean> {
   const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅\n\nYou can now log in to your account and start accepting bookings.\n\n👉 ${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard\n\nWelcome aboard!\nTeam ParlourGhar`;
-  return sendWhatsApp(data.ownerPhone, message, "APPROVAL");
+  return (await sendWhatsApp(data.ownerPhone, message, "APPROVAL")).ok;
 }
 
 /**

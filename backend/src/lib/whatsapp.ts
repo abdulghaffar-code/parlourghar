@@ -14,6 +14,8 @@
  * Required env var for production: WASENDER_API_KEY (from your WaSenderAPI dashboard)
  */
 
+import { AppError } from "../common/app-error";
+
 const WASENDER_SEND_URL = "https://www.wasenderapi.com/api/send-message";
 
 /**
@@ -28,23 +30,29 @@ export function toE164Pk(phone: string): string {
   return `+${digits}`;
 }
 
+interface SendResult {
+  ok: boolean;
+  /** Present on failure — the actual provider/network reason, for callers that need to surface it. */
+  reason?: string;
+}
+
 /**
  * Posts one WhatsApp message via WaSenderAPI (or logs to console as a
  * dev-mode stand-in when no API key is configured yet). Never throws —
  * callers decide whether a failed send should be fatal (see sendOtpWhatsApp)
  * or best-effort (see notifications.service.ts).
  */
-export async function sendWhatsAppMessage(phone: string | null, message: string, logLabel: string): Promise<boolean> {
+export async function sendWhatsAppMessage(phone: string | null, message: string, logLabel: string): Promise<SendResult> {
   const apiKey = process.env.WASENDER_API_KEY;
 
   if (!phone?.trim()) {
     console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] Skipped — no phone number on file.`);
-    return false;
+    return { ok: false, reason: "No WhatsApp number on file." };
   }
 
   if (!apiKey) {
     console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] To ${phone}: ${message}`);
-    return true; // pretend success in dev
+    return { ok: true }; // pretend success in dev
   }
 
   const to = toE164Pk(phone);
@@ -59,29 +67,30 @@ export async function sendWhatsAppMessage(phone: string | null, message: string,
       body: JSON.stringify({ to, text: message }),
     });
 
-    const body: { success?: boolean; data?: { msgId?: number } } | null = await response.json().catch(() => null);
+    const body: { success?: boolean; message?: string; data?: { msgId?: number } } | null = await response.json().catch(() => null);
     if (!response.ok || body?.success === false) {
       console.error(`[WHATSAPP][${logLabel}] Failed to send to ${phone}:`, body ?? response.statusText);
-      return false;
+      return { ok: false, reason: body?.message ?? response.statusText ?? `HTTP ${response.status}` };
     }
 
     console.log(`[WHATSAPP][${logLabel}] Sent to ${phone} (msgId: ${body?.data?.msgId ?? "?"})`);
-    return true;
+    return { ok: true };
   } catch (err) {
     console.error(`[WHATSAPP][${logLabel}] Error sending to ${phone}:`, err);
-    return false;
+    return { ok: false, reason: err instanceof Error ? err.message : "Network error" };
   }
 }
 
 /**
- * Sends a 6-digit OTP over WhatsApp. Throws on failure (mirrors
- * lib/mail.ts's now-unused sendOtpEmail) so the auth flow can surface a
- * meaningful error to the client — there is no hardcoded/demo OTP returned.
+ * Sends a 6-digit OTP over WhatsApp. Throws an AppError on failure (mirrors
+ * lib/mail.ts's now-unused sendOtpEmail) so the auth flow surfaces a real,
+ * specific reason to the client instead of a masked 500 — there is no
+ * hardcoded/demo OTP returned.
  */
 export async function sendOtpWhatsApp(phone: string | null, otp: string): Promise<void> {
   const message = `🔐 *ParlourGhar* verification code\n\nYour code is: *${otp}*\n\nThis code expires in 2 minutes. Please don't share it with anyone.`;
-  const sent = await sendWhatsAppMessage(phone, message, "OTP");
-  if (!sent) {
-    throw new Error("Could not send the verification code via WhatsApp. Please check your WhatsApp number and try again.");
+  const result = await sendWhatsAppMessage(phone, message, "OTP");
+  if (!result.ok) {
+    throw new AppError(502, `Could not send the verification code via WhatsApp (${result.reason ?? "unknown error"}). Please check your WhatsApp number and try again.`);
   }
 }
