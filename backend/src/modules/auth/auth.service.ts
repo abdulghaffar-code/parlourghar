@@ -9,8 +9,18 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from "../../common/app-error";
-import { sendOtpWhatsApp } from "../../lib/whatsapp";
+import { sendOtpWhatsApp, toE164Pk } from "../../lib/whatsapp";
+import { Prisma } from "../../generated/prisma/client";
 import type { LoginInput, RegisterInput, ResendOtpInput, UpdateProfileInput, VerifyOtpInput } from "./auth.schemas";
+
+/** True when `err` is a Prisma unique-constraint violation on the given column. */
+function isDuplicateOn(err: unknown, column: string): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError &&
+    err.code === "P2002" &&
+    (err.meta?.target as string[] | undefined)?.includes(column) === true
+  );
+}
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -130,7 +140,17 @@ const SAFE_USER_SELECT = {
 export async function register(dto: RegisterInput) {
   // Emails are case-insensitive — store and look up a normalized form.
   const email = dto.email.trim().toLowerCase();
+  // Always stored/compared in E.164 so "0300…", "+92300…" etc. from
+  // different forms all collide as the same real number.
+  const normalizedPhone = toE164Pk(dto.phone);
   const existing = await prisma.user.findUnique({ where: { email } });
+
+  // One WhatsApp number, one account — reject early (before an OTP is even
+  // sent) if this number already belongs to someone else's account.
+  const phoneOwner = await prisma.user.findUnique({ where: { phone: normalizedPhone }, select: { id: true } });
+  if (phoneOwner && phoneOwner.id !== existing?.id) {
+    throw new ConflictError("This WhatsApp number is already registered with another account.");
+  }
 
   // A *verified* account already owns this email — never silently overwrite
   // it (that'd be a password-reset-by-anyone hole). Send them to log in instead.
@@ -173,7 +193,7 @@ export async function register(dto: RegisterInput) {
   // already on record for that case keeps the same invariant the email flow
   // had — only someone who controls the account's existing channel can
   // complete it.
-  const otpPhone = existing?.isEmailVerified ? existing.phone : dto.phone;
+  const otpPhone = existing?.isEmailVerified ? existing.phone : normalizedPhone;
   // Deliver the OTP BEFORE writing to the DB: if the WhatsApp send fails we
   // throw here, so no stranded/half-written account is ever left behind.
   await sendOtpWhatsApp(otpPhone, otp);
@@ -183,42 +203,54 @@ export async function register(dto: RegisterInput) {
   // nobody has actually claimed this email with a finished account yet, so
   // restarting registration resumes that same row (fresh details + a new
   // OTP) instead of bouncing off "already registered" with no way forward.
-  const user = existing
-    ? await prisma.user.update({
-        where: { id: existing.id },
-        data: {
-          name: dto.name,
-          // otpPhone, not dto.phone directly — keeps the stored number in
-          // sync with whichever number the OTP was actually just sent to
-          // (see otpPhone above: the freshly typed one for a never-verified
-          // retry, or the one already on file for the verified-resume case).
-          phone: otpPhone,
-          area: dto.area,
-          passwordHash,
-          role: dto.role ?? existing.role,
-          // Explicit even though it's already false for a genuinely
-          // never-verified row — for the "verified but onboarding never
-          // submitted" resume case above, this is what re-arms the OTP gate.
-          isEmailVerified: false,
-          otpHash,
-          otpExpiresAt,
-        },
-        select: SAFE_USER_SELECT,
-      })
-    : await prisma.user.create({
-        data: {
-          name: dto.name,
-          email,
-          phone: dto.phone,
-          area: dto.area,
-          passwordHash,
-          role: dto.role ?? "CLIENT",
-          isEmailVerified: false,
-          otpHash,
-          otpExpiresAt,
-        },
-        select: SAFE_USER_SELECT,
-      });
+  let user;
+  try {
+    user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            name: dto.name,
+            // otpPhone, not normalizedPhone directly — keeps the stored number
+            // in sync with whichever number the OTP was actually just sent to
+            // (see otpPhone above: the freshly typed one for a never-verified
+            // retry, or the one already on file for the verified-resume case).
+            phone: otpPhone,
+            area: dto.area,
+            passwordHash,
+            role: dto.role ?? existing.role,
+            // Explicit even though it's already false for a genuinely
+            // never-verified row — for the "verified but onboarding never
+            // submitted" resume case above, this is what re-arms the OTP gate.
+            isEmailVerified: false,
+            otpHash,
+            otpExpiresAt,
+          },
+          select: SAFE_USER_SELECT,
+        })
+      : await prisma.user.create({
+          data: {
+            name: dto.name,
+            email,
+            phone: normalizedPhone,
+            area: dto.area,
+            passwordHash,
+            role: dto.role ?? "CLIENT",
+            isEmailVerified: false,
+            otpHash,
+            otpExpiresAt,
+          },
+          select: SAFE_USER_SELECT,
+        });
+  } catch (err) {
+    // Safety net for a race — two requests claiming the same number at the
+    // exact same moment could both pass the pre-check above; the database's
+    // unique constraint is the real guarantee, this just turns its raw
+    // conflict into the same friendly message.
+    if (isDuplicateOn(err, "phone")) {
+      throw new ConflictError("This WhatsApp number is already registered with another account.");
+    }
+    throw err;
+  }
 
   // No tokens yet — the account must be verified before any login access.
   return { user, requiresVerification: true };
@@ -455,7 +487,9 @@ export async function updateProfile(userId: string, dto: UpdateProfileInput) {
 
   const data: any = {};
   if (dto.name !== undefined) data.name = dto.name.trim();
-  if (dto.phone !== undefined) data.phone = dto.phone ?? null;
+  // Normalized the same way as registration, so a number already claimed
+  // there (in whatever format) is recognized as claimed here too.
+  if (dto.phone !== undefined) data.phone = dto.phone ? toE164Pk(dto.phone) : null;
   if (dto.area !== undefined) data.area = dto.area ?? null;
   if (dto.avatarUrl !== undefined) data.avatarUrl = dto.avatarUrl;
 
@@ -472,10 +506,18 @@ export async function updateProfile(userId: string, dto: UpdateProfileInput) {
     data.passwordHash = await bcrypt.hash(dto.newPassword, 12);
   }
 
-  const updated = await prisma.user.update({
-    where: { id: userId },
-    data,
-    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
-  });
+  let updated;
+  try {
+    updated = await prisma.user.update({
+      where: { id: userId },
+      data,
+      select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
+    });
+  } catch (err) {
+    if (isDuplicateOn(err, "phone")) {
+      throw new ConflictError("This WhatsApp number is already registered with another account.");
+    }
+    throw err;
+  }
   return withOnboardingStatus(updated);
 }

@@ -4,8 +4,11 @@ export const registerSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   // Required now — the verification OTP is delivered via WhatsApp, not
-  // email, so a real, reachable number is needed to complete signup.
-  phone: z.string().trim().min(10, "Enter a valid WhatsApp number"),
+  // email, so a real, reachable number is needed to complete signup. Must
+  // have at least 10 digits (rejects letters/junk that would otherwise all
+  // normalize down to the same bare "+92" and falsely collide with each
+  // other under the phone-uniqueness check).
+  phone: z.string().trim().regex(/^\+?\d[\d\s-]{8,}\d$/, "Enter a valid WhatsApp number"),
   area: z.string().optional(),
   password: z.string().min(8),
   role: z.enum(["CLIENT", "SALON_OWNER"]).optional(),
@@ -31,7 +34,13 @@ export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
 
 export const updateProfileSchema = z.object({
   name: z.string().min(2).optional(),
-  phone: z.string().optional(),
+  // Empty string is allowed here (unlike registerSchema) — profile settings
+  // lets an owner clear their phone number, not just change it.
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?\d[\d\s-]{8,}\d)?$/, "Enter a valid WhatsApp number")
+    .optional(),
   area: z.string().optional(),
   avatarUrl: z.string().url().optional().nullable(),
   currentPassword: z.string().optional(),

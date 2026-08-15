@@ -86,7 +86,11 @@ model User {
   id              String    @id @default(cuid())
   name            String
   email           String    @unique
-  phone           String?
+  // Unique so one WhatsApp number can't back more than one account — nullable
+  // fields don't collide on NULL, so Google-only accounts with no phone yet
+  // are unaffected. Always stored normalized (E.164, see toE164Pk) so the
+  // same real number can't sneak in twice under a different format.
+  phone           String?   @unique
   // Null for accounts created via Google Sign-In (no password set).
   passwordHash    String?
   role            UserRole  @default(CLIENT)
