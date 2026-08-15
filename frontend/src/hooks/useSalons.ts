@@ -72,5 +72,12 @@ export function useSalonReviews(salonId: string) {
       return data;
     },
     enabled: !!salonId,
+    // Most visitors on a salon page are anonymous (no socket connection for
+    // the live review:moderated push), so poll as a fallback — an
+    // admin-hidden/deleted review should disappear here within seconds, not
+    // only on next visit.
+    staleTime: 0,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
   });
 }

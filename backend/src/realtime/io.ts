@@ -110,3 +110,11 @@ export function emitBookingCancelled(salonId: string, booking: unknown) {
 export function emitSalonStatus(payload: { salonId: string; isAcceptingBookings: boolean }) {
   io?.to("map").emit("salon:status", payload);
 }
+
+// Admin hid/unhid/deleted a review — broadcast to every connected client so
+// public-facing review lists (salon page, homepage, the salon owner's own
+// dashboard, the reviewing client's history) drop it live instead of on next
+// reload. "map" reaches every authenticated socket, same as salon:status.
+export function emitReviewModerated(payload: { salonId: string }) {
+  io?.to("map").emit("review:moderated", payload);
+}

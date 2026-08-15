@@ -102,6 +102,11 @@ export default function ReviewsPage() {
   const { data: reviews } = useQuery<MerchantReview[]>({
     queryKey: ["reviews"],
     queryFn: () => merchantReviewsApi.list().then((r) => r.data),
+    // Safety net alongside the socket-driven invalidation (useSocket →
+    // review:moderated) so an admin hide/delete never needs a manual refresh here.
+    staleTime: 0,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
   });
 
   const list = (reviews as MerchantReview[] | undefined) ?? [];

@@ -73,19 +73,27 @@ export function TestimonialsSection() {
 
   useEffect(() => {
     let active = true;
-    reviewsApi
-      .latest(6)
-      .then(({ data }) => {
-        if (active && Array.isArray(data) && data.length > 0) setLiveReviews(data);
-      })
-      .catch(() => {
-        // fall back to static content
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const fetchLatest = () => {
+      reviewsApi
+        .latest(6)
+        .then(({ data }) => {
+          if (active && Array.isArray(data) && data.length > 0) setLiveReviews(data);
+        })
+        .catch(() => {
+          // fall back to static content
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    fetchLatest();
+    // Most visitors here are anonymous (no socket for the live
+    // review:moderated push), so poll — an admin-hidden/deleted review
+    // should drop out of this carousel within seconds, not just on reload.
+    const interval = setInterval(fetchLatest, 20_000);
     return () => {
       active = false;
+      clearInterval(interval);
     };
   }, []);
 

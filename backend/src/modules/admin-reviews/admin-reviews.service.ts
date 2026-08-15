@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma";
 import { NotFoundError } from "../../common/app-error";
 import { recomputeSalonRating } from "../../lib/salon-rating";
+import { emitReviewModerated } from "../../realtime/io";
 
 /**
  * Reviews Management (formerly Audit Logs): lists every parlour that has
@@ -61,6 +62,7 @@ export async function setHidden(reviewId: string, hidden: boolean) {
 
   const updated = await prisma.review.update({ where: { id: reviewId }, data: { hidden } });
   await recomputeSalonRating(review.salonId);
+  emitReviewModerated({ salonId: review.salonId });
   return updated;
 }
 
@@ -71,5 +73,6 @@ export async function deleteReview(reviewId: string) {
 
   await prisma.review.delete({ where: { id: reviewId } });
   await recomputeSalonRating(review.salonId);
+  emitReviewModerated({ salonId: review.salonId });
   return { success: true };
 }

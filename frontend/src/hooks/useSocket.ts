@@ -21,6 +21,10 @@ interface SalonStatusPayload {
   isAcceptingBookings: boolean;
 }
 
+interface ReviewModeratedPayload {
+  salonId: string;
+}
+
 /**
  * Connects a single authenticated Socket.io connection for the logged-in user
  * and keeps TanStack Query caches fresh as real-time events arrive.
@@ -116,12 +120,22 @@ export function useSocket() {
       });
     };
 
+    // Admin hid/unhid/deleted a review → drop it live everywhere it's shown
+    // to this (authenticated) session: the salon's public review list, the
+    // parlour owner's own reviews tab, and the client's "my reviews" history.
+    const onReviewModerated = (payload: ReviewModeratedPayload) => {
+      qc.invalidateQueries({ queryKey: ["salon-reviews", payload.salonId] });
+      qc.invalidateQueries({ queryKey: ["reviews"] });
+      qc.invalidateQueries({ queryKey: ["my-reviews"] });
+    };
+
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("booking:new", onBookingNew);
     socket.on("booking:status", onBookingStatus);
     socket.on("booking:cancelled", onBookingCancelled);
     socket.on("salon:status", onSalonStatus);
+    socket.on("review:moderated", onReviewModerated);
 
     if (socket.connected) setConnected(true);
 
@@ -132,6 +146,7 @@ export function useSocket() {
       socket.off("booking:status", onBookingStatus);
       socket.off("booking:cancelled", onBookingCancelled);
       socket.off("salon:status", onSalonStatus);
+      socket.off("review:moderated", onReviewModerated);
     };
   }, [isAuthenticated, qc]);
 
