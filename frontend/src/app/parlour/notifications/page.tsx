@@ -2,6 +2,7 @@
 import { useState, useMemo } from "react";
 import { Bell, Filter, CheckCheck, Clock, Calendar, Package, AlertTriangle, Info } from "lucide-react";
 import { useNotificationStore, type AppNotification, type NotificationCategory } from "@/store/notificationStore";
+import { useSyncServerNotifications, useMarkAllNotificationsRead } from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -33,6 +34,10 @@ function timeAgoShort(ts: number): string {
 
 export default function NotificationsPage() {
   const { items, markAllRead } = useNotificationStore();
+  const markAllReadServer = useMarkAllNotificationsRead();
+  // Pulls in server-pushed notifications (admin broadcasts) on load, merged
+  // with the real-time, socket-only ones (booking:new / booking:status).
+  useSyncServerNotifications();
   const [filter, setFilter] = useState<"all" | NotificationCategory>("all");
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
 
@@ -64,7 +69,15 @@ export default function NotificationsPage() {
             <Filter className="h-3.5 w-3.5" />
             {showUnreadOnly ? "Show All" : "Unread Only"}
           </Button>
-          <Button variant="secondary" size="sm" onClick={markAllRead} className="gap-1.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              markAllRead();
+              markAllReadServer.mutate();
+            }}
+            className="gap-1.5"
+          >
             <CheckCheck className="h-3.5 w-3.5" /> Mark All Read
           </Button>
         </div>
@@ -135,11 +148,14 @@ function NotificationItem({ notification: n }: { notification: AppNotification }
   return (
     <div
       className={cn(
-        "flex gap-4 rounded-xl border-l-4 bg-white p-4 shadow-sm transition-all hover:shadow-md",
+        "relative flex gap-4 rounded-xl border-l-4 bg-white p-4 shadow-sm transition-all hover:shadow-md",
         borderColor,
         !n.read && "bg-brand-purple-50/50"
       )}
     >
+      {/* Whole-card click target for server-pushed notifications (e.g. admin
+          broadcasts) carrying a live URL — avoids nesting interactive elements. */}
+      {n.url && <a href={n.url} className="absolute inset-0 z-0" aria-label={n.title} />}
       <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white", cfg.color)}>
         <Icon className="h-4 w-4" />
       </div>

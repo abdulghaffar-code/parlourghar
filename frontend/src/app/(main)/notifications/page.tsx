@@ -6,6 +6,7 @@ import {
   CalendarClock, Sparkles, Trash2, BellOff,
 } from "lucide-react";
 import { useNotificationStore, type NotificationCategory, type NotificationKind, type AppNotification } from "@/store/notificationStore";
+import { useSyncServerNotifications, useMarkAllNotificationsRead } from "@/hooks/useNotifications";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +77,10 @@ function NotificationCard({ n }: { n: DisplayNotification }) {
           : "bg-white ring-black/5"
       )}
     >
+      {/* Absolute overlay so the whole card is clickable without nesting
+          interactive elements — server-pushed notifications (e.g. admin
+          broadcasts) carry a live URL to open. */}
+      {n.url && <a href={n.url} className="absolute inset-0 z-0" aria-label={n.title} />}
       {unread && (
         <span className="absolute right-4 top-4 h-2 w-2 shrink-0 animate-pulse rounded-full bg-brand-magenta-500" />
       )}
@@ -157,10 +162,13 @@ function NotificationCard({ n }: { n: DisplayNotification }) {
 
 export default function NotificationsPage() {
   const { items, markAllRead, clear } = useNotificationStore();
+  const markAllReadServer = useMarkAllNotificationsRead();
   const [tab, setTab] = useState<"all" | NotificationCategory>("all");
 
-  // Real-time notifications only — pushed live by the socket bridge
-  // (useSocket → booking:new / booking:status events). No demo content.
+  // Pulls in server-pushed notifications (admin broadcasts) on load, merged
+  // with the real-time, socket-only ones (booking:new / booking:status).
+  useSyncServerNotifications();
+
   const all: DisplayNotification[] = useMemo(() => items, [items]);
   const unreadCount = all.filter((n) => !n.read).length;
 
@@ -227,7 +235,10 @@ export default function NotificationsPage() {
               <div className="flex shrink-0 items-center gap-2">
                 {unreadCount > 0 && (
                   <button
-                    onClick={markAllRead}
+                    onClick={() => {
+                      markAllRead();
+                      markAllReadServer.mutate();
+                    }}
                     className="rounded-xl bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
                   >
                     Mark all read

@@ -118,3 +118,10 @@ export function emitSalonStatus(payload: { salonId: string; isAcceptingBookings:
 export function emitReviewModerated(payload: { salonId: string }) {
   io?.to("map").emit("review:moderated", payload);
 }
+
+// A server-pushed notification landed for this user (e.g. an admin
+// broadcast) — deliver it live to anyone with the app open right now,
+// alongside the row already sitting in the DB for anyone who isn't.
+export function emitNotificationNew(userId: string, notification: unknown) {
+  io?.to(`user:${userId}`).emit("notification:new", notification);
+}

@@ -1,8 +1,16 @@
 import { prisma } from "../../lib/prisma";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../common/app-error";
 import { emitBookingNew, emitBookingCancelled, emitBookingStatus } from "../../realtime/io";
+import { sendWhatsAppMessage, formatKarachiDateTime, FRONTEND_URL } from "../../lib/whatsapp";
 import type { BookingStatus } from "../../generated/prisma/client";
 import type { CreateBookingInput } from "./bookings.schemas";
+
+/** Comma-joined service names (catalog + any custom one), for WhatsApp message bodies. */
+function serviceNamesList(b: { services?: RawBookingService[]; customServiceName?: string | null }): string {
+  const names = (b.services ?? []).map((s) => s.service.name);
+  if (b.customServiceName) names.push(b.customServiceName);
+  return names.length ? names.join(", ") : "—";
+}
 
 // ─── Client-facing serialization ─────────────────────────────────────────────
 // The frontend `Booking` type declares a nested `priceBreakdown` object and a
@@ -185,6 +193,14 @@ export async function create(clientId: string, dto: CreateBookingInput) {
   // Notify the salon's dashboard in real time (raw shape — the salon panel reads it)
   emitBookingNew(booking.salonId, booking);
 
+  // Fire-and-forget WhatsApp to the salon's business number — never let a
+  // notification hiccup fail the booking itself.
+  sendWhatsAppMessage(
+    booking.salon?.whatsapp ?? null,
+    `📅 *New Booking Received!*\n\n*${booking.client.name}* just booked at *${booking.salon?.name}*.\n\n🧾 Service(s): ${serviceNamesList(booking)}\n🗓️ Date & Time: ${formatKarachiDateTime(booking.slotTime)}\n💰 Total: Rs. ${booking.total}\n\nView & manage: ${FRONTEND_URL}/parlour/bookings`,
+    "BOOKING_NEW"
+  ).catch((err) => console.error(`[BOOKING] Failed to send new-booking WhatsApp for ${booking.id}:`, err));
+
   return toClientBooking(booking);
 }
 
@@ -214,11 +230,18 @@ export async function cancel(id: string, clientId: string) {
       },
       services: { include: { service: true } },
       stylist: true,
+      client: { select: { name: true } },
     },
   });
 
   // Notify the salon that a booking was cancelled
   emitBookingCancelled(updated.salonId, updated);
+
+  sendWhatsAppMessage(
+    updated.salon?.whatsapp ?? null,
+    `🚫 *Booking Cancelled*\n\n*${updated.client.name}* has cancelled their booking with *${updated.salon?.name}*.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n🗓️ Was scheduled for: ${formatKarachiDateTime(updated.slotTime)}\n\nView your bookings: ${FRONTEND_URL}/parlour/bookings`,
+    "BOOKING_CANCELLED_BY_CLIENT"
+  ).catch((err) => console.error(`[BOOKING] Failed to send cancellation WhatsApp for ${updated.id}:`, err));
 
   return toClientBooking(updated);
 }
@@ -240,11 +263,32 @@ export async function updateStatus(bookingId: string, ownerId: string, status: B
   const updated = await prisma.booking.update({
     where: { id: bookingId },
     data: { status },
-    include: { salon: true, services: { include: { service: true } }, stylist: true },
+    include: {
+      salon: true,
+      services: { include: { service: true } },
+      stylist: true,
+      client: { select: { phone: true } },
+    },
   });
 
   // Notify the client whose booking changed
   emitBookingStatus(updated.clientId, updated);
+
+  // Accept/reject are the only transitions worth a WhatsApp ping — PENDING/
+  // AWAITING_SLOT/COMPLETED aren't the kind of news someone needs pushed to them.
+  if (status === "CONFIRMED") {
+    sendWhatsAppMessage(
+      updated.client.phone,
+      `✅ *Booking Confirmed!*\n\nGood news! *${updated.salon.name}* has accepted your booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n🗓️ Date & Time: ${formatKarachiDateTime(updated.slotTime)}\n\nView your booking: ${FRONTEND_URL}/appointments`,
+      "BOOKING_CONFIRMED"
+    ).catch((err) => console.error(`[BOOKING] Failed to send confirmation WhatsApp for ${updated.id}:`, err));
+  } else if (status === "CANCELLED") {
+    sendWhatsAppMessage(
+      updated.client.phone,
+      `❌ *Booking Declined*\n\nSorry, *${updated.salon.name}* wasn't able to accept your booking for ${formatKarachiDateTime(updated.slotTime)}.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n\nFind another salon: ${FRONTEND_URL}/find-parlour`,
+      "BOOKING_DECLINED"
+    ).catch((err) => console.error(`[BOOKING] Failed to send decline WhatsApp for ${updated.id}:`, err));
+  }
 
   return toClientBooking(updated);
 }

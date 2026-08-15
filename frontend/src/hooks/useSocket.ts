@@ -25,6 +25,17 @@ interface ReviewModeratedPayload {
   salonId: string;
 }
 
+interface ServerNotificationPayload {
+  id: string;
+  title: string;
+  body: string;
+  category?: string;
+  kind?: string;
+  url?: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
 /**
  * Connects a single authenticated Socket.io connection for the logged-in user
  * and keeps TanStack Query caches fresh as real-time events arrive.
@@ -129,6 +140,27 @@ export function useSocket() {
       qc.invalidateQueries({ queryKey: ["my-reviews"] });
     };
 
+    // Server-pushed notification (currently: admin broadcasts) — deliver it
+    // live instead of waiting for the next /notifications page load.
+    const onNotificationNew = (n: ServerNotificationPayload) => {
+      useNotificationStore.getState().add({
+        id: n.id,
+        title: n.title,
+        description: n.body,
+        category: (n.category as any) ?? "system",
+        kind: (n.kind as any) ?? "info",
+        url: n.url ?? undefined,
+        read: n.read,
+        createdAt: new Date(n.createdAt).getTime(),
+      });
+      useToastStore.getState().push({
+        variant: "info",
+        title: n.title,
+        description: n.body,
+        href: n.url ?? undefined,
+      });
+    };
+
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("booking:new", onBookingNew);
@@ -136,6 +168,7 @@ export function useSocket() {
     socket.on("booking:cancelled", onBookingCancelled);
     socket.on("salon:status", onSalonStatus);
     socket.on("review:moderated", onReviewModerated);
+    socket.on("notification:new", onNotificationNew);
 
     if (socket.connected) setConnected(true);
 
@@ -147,6 +180,7 @@ export function useSocket() {
       socket.off("booking:cancelled", onBookingCancelled);
       socket.off("salon:status", onSalonStatus);
       socket.off("review:moderated", onReviewModerated);
+      socket.off("notification:new", onNotificationNew);
     };
   }, [isAuthenticated, qc]);
 

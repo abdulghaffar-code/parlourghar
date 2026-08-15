@@ -10,12 +10,7 @@
  *   RESEND_API_KEY=   (or equivalent)
  */
 
-import { sendWhatsAppMessage as sendWhatsApp } from "../../lib/whatsapp";
-
-// The public site's own URL — NOT process.env.API_URL, which is this
-// backend's own address (used elsewhere for things like Cloudinary
-// callbacks). Approval links need to open the Next.js frontend.
-const FRONTEND_URL = process.env.FRONTEND_URL ?? "https://parlourghar.vercel.app";
+import { sendWhatsAppMessage as sendWhatsApp, FRONTEND_URL } from "../../lib/whatsapp";
 
 export interface ApprovalNotificationInput {
   ownerName: string;

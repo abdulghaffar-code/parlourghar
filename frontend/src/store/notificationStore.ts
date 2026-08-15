@@ -10,6 +10,8 @@ export interface AppNotification {
   description?: string;
   category: NotificationCategory;
   kind: NotificationKind;
+  /** Present on server-pushed notifications (e.g. admin broadcasts) — makes the card clickable. */
+  url?: string;
   read: boolean;
   createdAt: number;
 }
@@ -18,11 +20,20 @@ interface NotificationStore {
   items: AppNotification[];
   unread: number;
   add: (n: {
+    // Set only when hydrating a server row, so its own id/read/createdAt are
+    // preserved instead of generating fresh ones — otherwise the same
+    // notification would duplicate every time the page re-syncs from the API.
+    id?: string;
     title: string;
     description?: string;
     category?: NotificationCategory;
     kind?: NotificationKind;
+    url?: string;
+    read?: boolean;
+    createdAt?: number;
   }) => void;
+  /** Merges server rows in, skipping any id already present locally. */
+  hydrate: (items: AppNotification[]) => void;
   markAllRead: () => void;
   clear: () => void;
 }
@@ -38,22 +49,32 @@ export const useNotificationStore = create<NotificationStore>()(
     (set) => ({
       items: [],
       unread: 0,
-      add: ({ title, description, category = "booking", kind = "info" }) =>
-        set((s) => ({
-          items: [
-            {
-              id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-              title,
-              description,
-              category,
-              kind,
-              read: false,
-              createdAt: Date.now(),
-            },
-            ...s.items,
-          ].slice(0, 30),
-          unread: s.unread + 1,
-        })),
+      add: ({ id, title, description, category = "booking", kind = "info", url, read = false, createdAt }) =>
+        set((s) => {
+          if (id && s.items.some((i) => i.id === id)) return s; // already have it
+          const next: AppNotification = {
+            id: id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            title,
+            description,
+            category,
+            kind,
+            url,
+            read,
+            createdAt: createdAt ?? Date.now(),
+          };
+          return {
+            items: [next, ...s.items].sort((a, b) => b.createdAt - a.createdAt).slice(0, 30),
+            unread: read ? s.unread : s.unread + 1,
+          };
+        }),
+      hydrate: (serverItems) =>
+        set((s) => {
+          const existingIds = new Set(s.items.map((i) => i.id));
+          const fresh = serverItems.filter((i) => !existingIds.has(i.id));
+          if (fresh.length === 0) return s;
+          const items = [...s.items, ...fresh].sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+          return { items, unread: items.filter((i) => !i.read).length };
+        }),
       markAllRead: () =>
         set((s) => ({ items: s.items.map((i) => ({ ...i, read: true })), unread: 0 })),
       clear: () => set({ items: [], unread: 0 }),

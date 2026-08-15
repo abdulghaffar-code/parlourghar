@@ -116,6 +116,7 @@ model User {
   clientDisputes   Dispute[]          @relation("ClientDisputes")
   resolvedDisputes Dispute[]          @relation("AdminResolvedDisputes")
   broadcastsSent   BroadcastMessage[] @relation("AdminBroadcasts")
+  notifications    Notification[]
 
   @@index([role])
   @@map("users")
@@ -497,6 +498,31 @@ model BroadcastMessage {
 
   @@index([sentByAdminId])
   @@map("broadcast_messages")
+}
+
+// One row per recipient of a server-pushed notification (currently just
+// admin broadcasts — fanned out here so it survives across sessions/devices
+// and isn't lost the moment the tab that received the socket push closes).
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  // Mirrors the frontend's NotificationCategory/NotificationKind unions
+  // (kept as plain strings, not enums, so new categories never need a
+  // migration) so server-pushed rows render with the same styling as the
+  // existing client-only, socket-pushed ones.
+  category  String   @default("system")
+  kind      String   @default("info")
+  url       String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+  @@map("notifications")
 }
 
 model AuditLogEntry {

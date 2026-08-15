@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Building2, MapPin, Phone, KeyRound, Eye, EyeOff, CheckCircle2, Check } from "lucide-react";
+import { ArrowRight, ArrowLeft, Building2, MapPin, Phone, KeyRound, Eye, EyeOff, CheckCircle2, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { basicInfoSchema, type BasicInfoForm } from "@/lib/validators/onboarding";
 import { useOnboardingStep1 } from "@/hooks/useOnboardingWizard";
@@ -381,9 +382,19 @@ export default function BasicInfoPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
           Step 1 of 3
         </span>
-        <h1 className="mt-3 text-2xl font-extrabold text-white">
-          {isAnonymous ? "Register Your Parlour" : "Tell Us About Your Salon"}
-        </h1>
+        <div className="mt-3 flex items-center gap-3">
+          <Link
+            href="/login"
+            aria-label="Back to login"
+            title="Back to login"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1 className="text-2xl font-extrabold text-white">
+            {isAnonymous ? "Register Your Parlour" : "Tell Us About Your Salon"}
+          </h1>
+        </div>
         <p className="mt-1 max-w-lg text-sm text-white/75">
           {isAnonymous
             ? "Create your ParlourGhar account and tell us about your salon, both in one step."

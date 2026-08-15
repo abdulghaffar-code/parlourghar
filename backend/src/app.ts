@@ -27,6 +27,7 @@ import { adminNotificationsRouter } from "./modules/admin-notifications/admin-no
 import { adminSettingsRouter } from "./modules/admin-settings/admin-settings.routes";
 import { directionsRouter } from "./modules/directions/directions.routes";
 import { geocodeRouter } from "./modules/geocode/geocode.routes";
+import { notificationsRouter } from "./modules/notifications/notifications.routes";
 import { notFoundMiddleware } from "./middleware/not-found.middleware";
 import { errorMiddleware } from "./middleware/error.middleware";
 
@@ -59,6 +60,7 @@ app.use("/salons", salonsRouter);
 app.use("/offers", offersRouter);
 app.use("/bookings", bookingsRouter);
 app.use("/favorites", favoritesRouter);
+app.use("/notifications", notificationsRouter);
 app.use("/reviews", reviewsRouter);
 app.use("/support", supportRouter);
 app.use("/uploads", uploadsRouter);

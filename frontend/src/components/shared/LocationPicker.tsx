@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { LocateFixed, MapPin, ChevronDown, Loader2, Crosshair, Search, X, AlertTriangle } from "lucide-react";
+import { LocateFixed, MapPin, ChevronDown, Loader2, Crosshair, ArrowLeft, X, AlertTriangle } from "lucide-react";
 import { KARACHI_AREAS } from "@/lib/mock-data";
 import { reverseGeocode, searchAddress, type GeocodeSuggestion } from "@/lib/geocode";
 import { MAPBOX_STYLE, DEFAULT_CENTER, isMapboxConfigured, loadMapboxGl } from "@/lib/mapbox";
@@ -68,6 +68,15 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
   const [searching, setSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // "area" = the quick known-area dropdown; "custom" = free-text address
+  // search in that same slot. Starts on "custom" only when there's already
+  // a saved value that isn't one of the known areas (e.g. editing an
+  // existing salon whose address was searched/dragged-in, not picked from
+  // the list) — a brand-new, empty form always starts on the dropdown.
+  const [mode, setMode] = useState<"area" | "custom">(
+    value.label && !KARACHI_AREAS.includes(value.label) ? "custom" : "area"
+  );
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // The pin's current position — seeded from `value`, then updated (and
   // immediately committed via onChange) by search/GPS/area-select/panning.
@@ -216,6 +225,11 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
     onChange({ label, lat: s.lat, lng: s.lng });
   }
 
+  // Autofocus the search box the moment "Add a custom location" is chosen.
+  useEffect(() => {
+    if (mode === "custom") searchInputRef.current?.focus();
+  }, [mode]);
+
   function handleSelectArea(area: string) {
     const coords = AREA_COORDS[area];
     if (!coords) return;
@@ -261,76 +275,95 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
 
   return (
     <div className="space-y-2.5">
-      {/* Quick area seed (optional convenience — the map below is canonical) */}
-      <div className="relative">
-        <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-magenta-500" />
-        <select
-          value={value.label && KARACHI_AREAS.includes(value.label) ? value.label : ""}
-          onChange={(e) => e.target.value && handleSelectArea(e.target.value)}
-          className="w-full appearance-none rounded-xl border border-input bg-white py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand-purple-400 focus:ring-2 focus:ring-brand-purple-100"
-        >
-          <option value="">{placeholder}</option>
-          {KARACHI_AREAS.map((a) => (
-            <option key={a} value={a}>{a}</option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-      </div>
-
-      {/* Address search + GPS */}
+      {/* One combined row: known-area dropdown (with "Add a custom location"
+          as its first option) OR — once that's chosen — the free-text
+          address search in the same slot, both sharing the GPS button. */}
       <div className="flex items-center gap-2">
-        <div ref={searchBoxRef} className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            value={searchText}
-            onChange={(e) => {
-              setSearchText(e.target.value);
-              setShowSuggestions(true);
-            }}
-            onFocus={() => setShowSuggestions(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                if (suggestions[0]) selectSuggestion(suggestions[0]);
-              } else if (e.key === "Escape") {
-                setShowSuggestions(false);
-              }
-            }}
-            placeholder="Search an address — e.g. Lee Market, Kharadar…"
-            className="w-full min-w-0 rounded-xl border border-input bg-white py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand-purple-400 focus:ring-2 focus:ring-brand-purple-100"
-          />
-          {searching ? (
-            <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" />
-          ) : searchText ? (
+        {mode === "area" ? (
+          <div className="relative min-w-0 flex-1">
+            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-magenta-500" />
+            <select
+              value={value.label && KARACHI_AREAS.includes(value.label) ? value.label : ""}
+              onChange={(e) => {
+                if (e.target.value === "__custom__") {
+                  setMode("custom");
+                  return;
+                }
+                if (e.target.value) handleSelectArea(e.target.value);
+              }}
+              className="w-full min-w-0 appearance-none rounded-xl border border-input bg-white py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand-purple-400 focus:ring-2 focus:ring-brand-purple-100"
+            >
+              <option value="">{placeholder}</option>
+              <option value="__custom__">✏️ Add a custom location</option>
+              {KARACHI_AREAS.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+          </div>
+        ) : (
+          <div ref={searchBoxRef} className="relative min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => {
-                setSearchText("");
-                setSuggestions([]);
-              }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              aria-label="Clear search"
+              onClick={() => setMode("area")}
+              aria-label="Choose from the area list instead"
+              title="Choose from the area list instead"
+              className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-brand-purple-600"
             >
-              <X className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
             </button>
-          ) : null}
+            <input
+              ref={searchInputRef}
+              value={searchText}
+              onChange={(e) => {
+                setSearchText(e.target.value);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (suggestions[0]) selectSuggestion(suggestions[0]);
+                } else if (e.key === "Escape") {
+                  setShowSuggestions(false);
+                }
+              }}
+              placeholder="Search an address — e.g. Lee Market, Kharadar…"
+              className="w-full min-w-0 rounded-xl border border-input bg-white py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand-purple-400 focus:ring-2 focus:ring-brand-purple-100"
+            />
+            {searching ? (
+              <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" />
+            ) : searchText ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchText("");
+                  setSuggestions([]);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : null}
 
-          {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg">
-              {suggestions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => selectSuggestion(s)}
-                  className="flex w-full items-start gap-2 px-3.5 py-2.5 text-left text-sm hover:bg-brand-purple-50"
-                >
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-magenta-500" />
-                  <span className="min-w-0 truncate">{s.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg">
+                {suggestions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => selectSuggestion(s)}
+                    className="flex w-full items-start gap-2 px-3.5 py-2.5 text-left text-sm hover:bg-brand-purple-50"
+                  >
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-magenta-500" />
+                    <span className="min-w-0 truncate">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <button
           type="button"
           onClick={handleCurrentLocation}

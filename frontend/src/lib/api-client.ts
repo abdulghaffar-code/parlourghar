@@ -168,6 +168,13 @@ export const favoritesApi = {
   remove: (id: string) => api.delete(`/favorites/${id}`),
 };
 
+// ─── Notifications (server-pushed — currently just admin broadcasts) ───────────
+export const notificationsApi = {
+  list: () => api.get("/notifications"),
+  markAllRead: () => api.patch("/notifications/read-all"),
+  markRead: (id: string) => api.patch(`/notifications/${id}/read`),
+};
+
 // ─── Reviews ─────────────────────────────────────────────────────────────────
 export const reviewsApi = {
   submit: (body: { salonId: string; bookingId: string; rating: number; comment: string }) =>

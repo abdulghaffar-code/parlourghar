@@ -74,14 +74,14 @@ export default function DashboardPage() {
 
       {/* Stat cards */}
       {!s ? (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-36" />
           <Skeleton className="h-36" />
           <Skeleton className="h-36" />
           <Skeleton className="h-36" />
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={DollarSign} iconBg="bg-pink-100 text-pink-600"
             label="Monthly Earnings" value={s.monthlyEarnings} isCurrency

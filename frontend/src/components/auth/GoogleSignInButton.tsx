@@ -35,6 +35,11 @@ interface GoogleSignInButtonProps {
 /** Renders Google's official "Continue with Google" button and exchanges the
  * resulting ID token for a real ParlourGhar session via POST /auth/google. */
 export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonProps) {
+  // Google's renderButton() only accepts a fixed pixel width (no percentage/
+  // "auto" support) — a hardcoded width overflowed narrow containers on
+  // mobile and left dead space on wide ones. containerRef gets measured and
+  // the button gets re-rendered at that width whenever it changes.
+  const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLDivElement>(null);
   const { setAuth } = useAuthStore();
   const [unavailable, setUnavailable] = useState(false);
@@ -48,6 +53,27 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
     }
 
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+
+    function renderAtCurrentWidth() {
+      if (!buttonRef.current || !containerRef.current) return;
+      const google = (window as any).google;
+      // Google's button clamps between ~200 and 400px regardless — matching
+      // that range here keeps our measurement from requesting something
+      // it'd ignore anyway.
+      const measured = Math.floor(containerRef.current.getBoundingClientRect().width);
+      const width = Math.min(400, Math.max(200, measured || 360));
+      buttonRef.current.innerHTML = ""; // clear the previous render before re-rendering at the new width
+      google.accounts.id.renderButton(buttonRef.current, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        width,
+        text: "continue_with",
+        shape: "pill",
+      });
+    }
 
     loadGsiScript()
       .then(() => {
@@ -67,14 +93,18 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
             }
           },
         });
-        google.accounts.id.renderButton(buttonRef.current, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          width: 360,
-          text: "continue_with",
-          shape: "pill",
-        });
+        renderAtCurrentWidth();
+
+        if (containerRef.current && typeof ResizeObserver !== "undefined") {
+          resizeObserver = new ResizeObserver(() => {
+            // Debounced — a container mid-drag-resize (or a layout that's
+            // still settling on load) would otherwise re-render the button
+            // dozens of times a second.
+            if (resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(renderAtCurrentWidth, 150);
+          });
+          resizeObserver.observe(containerRef.current);
+        }
       })
       .catch(() => {
         if (!cancelled) setUnavailable(true);
@@ -82,10 +112,16 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
 
     return () => {
       cancelled = true;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
     };
   }, [onSuccess, onError, setAuth]);
 
   if (unavailable) return null;
 
-  return <div ref={buttonRef} className="flex w-full justify-center" />;
+  return (
+    <div ref={containerRef} className="w-full">
+      <div ref={buttonRef} className="flex w-full justify-center" />
+    </div>
+  );
 }
