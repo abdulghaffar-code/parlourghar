@@ -58,6 +58,10 @@ export async function sendWhatsAppMessage(phone: string | null, message: string,
   const to = toE164Pk(phone);
 
   try {
+    // Hard timeout — without this, a slow/unresponsive WaSenderAPI leaves
+    // the request hanging until the platform's own gateway gives up (a
+    // 502/504 with no useful message, and the request tying up server
+    // resources the whole time). Fail fast instead, with a real reason.
     const response = await fetch(WASENDER_SEND_URL, {
       method: "POST",
       headers: {
@@ -65,6 +69,7 @@ export async function sendWhatsAppMessage(phone: string | null, message: string,
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({ to, text: message }),
+      signal: AbortSignal.timeout(15_000),
     });
 
     const body: { success?: boolean; message?: string; data?: { msgId?: number } } | null = await response.json().catch(() => null);
@@ -76,8 +81,9 @@ export async function sendWhatsAppMessage(phone: string | null, message: string,
     console.log(`[WHATSAPP][${logLabel}] Sent to ${phone} (msgId: ${body?.data?.msgId ?? "?"})`);
     return { ok: true };
   } catch (err) {
+    const reason = err instanceof Error && err.name === "TimeoutError" ? "timed out" : err instanceof Error ? err.message : "Network error";
     console.error(`[WHATSAPP][${logLabel}] Error sending to ${phone}:`, err);
-    return { ok: false, reason: err instanceof Error ? err.message : "Network error" };
+    return { ok: false, reason };
   }
 }
 
