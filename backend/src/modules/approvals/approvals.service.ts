@@ -65,6 +65,7 @@ export async function approve(id: string, adminId: string) {
       ownerEmail: owner.email,
       ownerPhone: owner.phone,
       salonName: salon.name,
+      salonSlug: salon.slug,
     }).catch((err) => {
       console.error(`[APPROVAL] Failed to send notifications for salon "${salon.name}":`, err);
     });

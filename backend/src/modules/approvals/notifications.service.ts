@@ -12,11 +12,18 @@
 
 import { sendWhatsAppMessage as sendWhatsApp } from "../../lib/whatsapp";
 
+// The public site's own URL — NOT process.env.API_URL, which is this
+// backend's own address (used elsewhere for things like Cloudinary
+// callbacks). Approval links need to open the Next.js frontend.
+const FRONTEND_URL = process.env.FRONTEND_URL ?? "https://parlourghar.vercel.app";
+
 export interface ApprovalNotificationInput {
   ownerName: string;
   ownerEmail: string;
   ownerPhone: string | null;
   salonName: string;
+  /** Salon.slug — builds the public /salon/{slug} link sent on approval. */
+  salonSlug: string;
 }
 
 /**
@@ -34,7 +41,9 @@ export async function sendWhatsAppSubmitted(data: ApprovalNotificationInput): Pr
  * has been approved and they can now log in.
  */
 export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Promise<boolean> {
-  const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅\n\nYou can now log in to your account and start accepting bookings.\n\n👉 ${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard\n\nWelcome aboard!\nTeam ParlourGhar`;
+  const liveUrl = `${FRONTEND_URL}/salon/${data.salonSlug}`;
+  const dashboardUrl = `${FRONTEND_URL}/parlour/dashboard`;
+  const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅ It's now live and visible to customers.\n\n🔗 View your live page: ${liveUrl}\n\nManage bookings & your profile here: ${dashboardUrl}\n\nWelcome aboard!\nTeam ParlourGhar`;
   return (await sendWhatsApp(data.ownerPhone, message, "APPROVAL")).ok;
 }
 
@@ -70,7 +79,7 @@ export async function sendEmailApproval(data: ApprovalNotificationInput): Promis
         <h1>Welcome to ParlourGhar, ${data.ownerName}! 🎉</h1>
       </div>
 
-      <p>Great news! Your salon <strong>"${data.salonName}"</strong> has been reviewed and <strong>approved</strong> by our team.</p>
+      <p>Great news! Your salon <strong>"${data.salonName}"</strong> has been reviewed and <strong>approved</strong> by our team. It's now live and visible to customers.</p>
 
       <p>You can now log in to your ParlourGhar account and start:</p>
       <p style="padding-left: 16px;">
@@ -81,8 +90,12 @@ export async function sendEmailApproval(data: ApprovalNotificationInput): Promis
       </p>
 
       <div style="text-align: center;">
-        <a href="${process.env.API_URL ?? "http://localhost:3000"}/parlour/dashboard" class="btn">
-          Go to Dashboard
+        <a href="${FRONTEND_URL}/salon/${data.salonSlug}" class="btn">
+          View Your Live Page
+        </a>
+        <br />
+        <a href="${FRONTEND_URL}/parlour/dashboard" style="color: #B76E79; font-size: 13px; font-weight: 600;">
+          Go to Dashboard →
         </a>
       </div>
 

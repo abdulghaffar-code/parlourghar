@@ -64,10 +64,15 @@ export function ParlourShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || roleAllowed) return;
+    // Not signed in at all (includes having just logged out — LogoutButton's
+    // own window.location.href="/" already races to the same place, so
+    // matching its target here avoids flashing a stray /login?redirect_to=...
+    // on the way out). Only an authenticated-but-wrong-role visitor gets
+    // bounced to login.
     router.replace(
-      isBasicInfoStep ? "/" : `/login?redirect_to=${encodeURIComponent(pathname)}`
+      isBasicInfoStep || !isAuthenticated ? "/" : `/login?redirect_to=${encodeURIComponent(pathname)}`
     );
-  }, [hydrated, roleAllowed, isBasicInfoStep, pathname, router]);
+  }, [hydrated, roleAllowed, isBasicInfoStep, isAuthenticated, pathname, router]);
 
   if (!hydrated || !roleAllowed) return <Spinner />;
 

@@ -113,6 +113,7 @@ export async function saveStep3(ownerId: string, data: any) {
     ownerEmail: updated.contactEmail ?? "",
     ownerPhone: updated.whatsapp,
     salonName: updated.name,
+    salonSlug: updated.slug,
   }).catch((err) => console.error("[ONBOARDING] Failed to send submitted WhatsApp notice:", err));
 
   return updated;

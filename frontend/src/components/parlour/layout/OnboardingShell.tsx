@@ -78,12 +78,17 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
   }, [isSuccess, progress]);
   useEffect(() => {
     if (!hydrated || allowed) return;
-    if (isBasicInfoStep) {
-      router.replace("/"); // logged in as the wrong role — send them home
+    // Not signed in at all (includes just having logged out — LogoutButton's
+    // own window.location.href="/" is already racing to the same place, so
+    // matching its target here means whichever "wins" looks identical to the
+    // user instead of flashing a stray /login?redirect_to=... on the way).
+    // Only an authenticated-but-wrong-role visitor gets bounced to login.
+    if (isBasicInfoStep || !isAuthenticated) {
+      router.replace("/");
     } else {
       router.replace(`/login?redirect_to=${encodeURIComponent(pathname)}`);
     }
-  }, [hydrated, allowed, isBasicInfoStep, pathname, router]);
+  }, [hydrated, allowed, isBasicInfoStep, isAuthenticated, pathname, router]);
 
   if (!hydrated || !allowed) {
     return (
