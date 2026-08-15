@@ -1,15 +1,8 @@
 /**
  * Notification service for sending WhatsApp & Email alerts to salon owners.
  *
- * WhatsApp goes through WaSenderAPI (https://wasenderapi.com) — an unofficial
- * gateway that sends from a real WhatsApp number connected via QR scan (like
- * WhatsApp Web), rather than Meta's official Business Cloud API. That trades
- * away Meta's template-approval/business-verification hassle for a small
- * risk: automating a WhatsApp number this way is against WhatsApp's Terms of
- * Service, so a heavily-used number can get banned. Acceptable for our
- * transactional-notification volume, but worth knowing.
- *
- * Falls back to logging to console when WASENDER_API_KEY isn't set (e.g. dev).
+ * WhatsApp delivery (see lib/whatsapp.ts for the WaSenderAPI provider
+ * rationale and low-level sender shared with auth.service.ts's OTP delivery).
  *
  * Required env vars for production:
  *   WASENDER_API_KEY=   (from your WaSenderAPI dashboard)
@@ -17,66 +10,13 @@
  *   RESEND_API_KEY=   (or equivalent)
  */
 
-const WASENDER_SEND_URL = "https://www.wasenderapi.com/api/send-message";
+import { sendWhatsAppMessage as sendWhatsApp } from "../../lib/whatsapp";
 
 export interface ApprovalNotificationInput {
   ownerName: string;
   ownerEmail: string;
   ownerPhone: string | null;
   salonName: string;
-}
-
-/**
- * Local "03xx-xxxxxxx" (or already-international) → E.164 "+92xxxxxxxxxx",
- * the format WaSenderAPI's `to` field requires. Mirrors the frontend's
- * toWhatsAppDigits() (used for wa.me links) but with the leading "+".
- */
-function toE164Pk(phone: string): string {
-  let digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("0")) digits = `92${digits.slice(1)}`;
-  else if (!digits.startsWith("92")) digits = `92${digits}`;
-  return `+${digits}`;
-}
-
-// Shared low-level sender — posts to WaSenderAPI (or logs to console as a
-// dev-mode stand-in when no API key is configured yet).
-async function sendWhatsApp(phone: string | null, message: string, logLabel: string): Promise<boolean> {
-  const apiKey = process.env.WASENDER_API_KEY;
-
-  if (!phone?.trim()) {
-    console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] Skipped — no phone number on file.`);
-    return false;
-  }
-
-  if (!apiKey) {
-    console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] To ${phone}: ${message}`);
-    return true; // pretend success in dev
-  }
-
-  const to = toE164Pk(phone);
-
-  try {
-    const response = await fetch(WASENDER_SEND_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({ to, text: message }),
-    });
-
-    const body: { success?: boolean; data?: { msgId?: number } } | null = await response.json().catch(() => null);
-    if (!response.ok || body?.success === false) {
-      console.error(`[WHATSAPP][${logLabel}] Failed to send to ${phone}:`, body ?? response.statusText);
-      return false;
-    }
-
-    console.log(`[WHATSAPP][${logLabel}] Sent to ${phone} (msgId: ${body?.data?.msgId ?? "?"})`);
-    return true;
-  } catch (err) {
-    console.error(`[WHATSAPP][${logLabel}] Error sending to ${phone}:`, err);
-    return false;
-  }
 }
 
 /**

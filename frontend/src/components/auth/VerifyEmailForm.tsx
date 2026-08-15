@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  MailCheck, ShieldCheck, Loader2, RefreshCw, XCircle, CheckCircle2, ArrowLeft,
+  MessageCircle, ShieldCheck, Loader2, RefreshCw, XCircle, CheckCircle2, ArrowLeft,
 } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
@@ -135,7 +135,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
       await authApi.resendOtp(email);
       setSecondsLeft(OTP_TTL_SECONDS);
       setResendDisabled(true);
-      pushToast({ variant: "success", title: "Code sent", description: `A new OTP was emailed to ${email}.` });
+      pushToast({ variant: "success", title: "Code sent", description: "A new OTP was sent to your WhatsApp number." });
       setTimeout(() => setResendDisabled(false), 5000);
     } catch (err: any) {
       pushToast({ variant: "error", title: "Couldn't resend", description: err?.response?.data?.message ?? "Please try again." });
@@ -156,12 +156,12 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
           {/* Header */}
           <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-7 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
-              <MailCheck className="h-7 w-7 text-white" />
+              <MessageCircle className="h-7 w-7 text-white" />
             </div>
-            <h1 className="mt-3 text-2xl font-bold text-white">Verify Your Email</h1>
+            <h1 className="mt-3 text-2xl font-bold text-white">Verify via WhatsApp</h1>
             <p className="mt-1 text-sm text-white/80">
-              Enter the 6-digit code sent to{" "}
-              <span className="font-semibold text-white">{email || "your email"}</span>
+              Enter the 6-digit code sent to your WhatsApp number for{" "}
+              <span className="font-semibold text-white">{email || "your account"}</span>
             </p>
           </div>
 

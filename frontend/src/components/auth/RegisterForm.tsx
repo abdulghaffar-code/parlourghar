@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { User, Mail, Phone, Lock, Eye, EyeOff, Store, ArrowRight, MailCheck } from "lucide-react";
+import { User, Mail, Phone, Lock, Eye, EyeOff, Store, ArrowRight, MessageCircle } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { resolveDestination } from "@/lib/role-redirect";
@@ -51,8 +51,8 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
         role: "CLIENT",
       });
 
-      // Email verification is required before the account can log in — send the
-      // user to the OTP page. The real 6-digit code is emailed to their inbox.
+      // Account verification is required before the account can log in — send
+      // the user to the OTP page. The real 6-digit code is sent via WhatsApp.
       if (data.requiresVerification) {
         const next = redirectTo || "/";
         router.push(`/verify-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
@@ -124,20 +124,17 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                   className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                 />
               </div>
-              <p className="mt-1.5 flex items-center gap-1 text-[11px] text-gray-400">
-                <MailCheck className="h-3 w-3" />
-                A real verification code will be emailed to this address after signup.
-              </p>
             </div>
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Verified Mobile Number
+                WhatsApp Number
               </label>
               <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:border-[#B8536B] focus-within:ring-2 focus-within:ring-[#B8536B]/10">
                 <Phone className="h-4 w-4 shrink-0 text-gray-400" />
                 <input
                   type="tel"
+                  required
                   name="tel"
                   autoComplete="tel"
                   value={phone}
@@ -146,6 +143,10 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
                   className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                 />
               </div>
+              <p className="mt-1.5 flex items-center gap-1 text-[11px] text-gray-400">
+                <MessageCircle className="h-3 w-3" />
+                A real verification code will be sent to this number via WhatsApp after signup.
+              </p>
             </div>
 
             <div>
@@ -221,7 +222,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               disabled={loading}
               className="mt-2 w-full rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:opacity-60 shadow-md shadow-[#B8536B]/20"
             >
-              {loading ? "Creating account…" : "Register & Verify Email"}
+              {loading ? "Creating account…" : "Register & Verify via WhatsApp"}
             </button>
           </form>
 

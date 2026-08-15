@@ -453,6 +453,7 @@ export default function BasicInfoPage() {
                 onChange={(v) => setValue("whatsapp", v, { shouldValidate: true })}
                 error={errors.whatsapp?.message}
               />
+              <p className="mt-1 text-xs text-gray-400">A real verification code will be sent to this number via WhatsApp.</p>
             </div>
             <div>
               <Label>Primary Contact Email Address</Label>
@@ -464,7 +465,6 @@ export default function BasicInfoPage() {
                   gives mobile browsers the @ -optimized keyboard without
                   opting into native validation. */}
               <Input {...register("contactEmail")} type="text" inputMode="email" autoComplete="off" placeholder="salon.owner@example.com" className="mt-1.5" />
-              <p className="mt-1 text-xs text-gray-400">A real verification code will be emailed to this address.</p>
               {errors.contactEmail && <p className="mt-1 text-xs text-red-500">{errors.contactEmail.message}</p>}
             </div>
           </div>

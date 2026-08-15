@@ -1,0 +1,87 @@
+/**
+ * Low-level WhatsApp sender via WaSenderAPI (https://wasenderapi.com) — an
+ * unofficial gateway that sends from a real WhatsApp number connected via QR
+ * scan (like WhatsApp Web), rather than Meta's official Business Cloud API.
+ * See notifications.service.ts's top-of-file comment for the tradeoffs.
+ *
+ * Shared by OTP delivery (auth.service.ts — verification codes now go out
+ * over WhatsApp instead of email) and approval/registration notices
+ * (notifications.service.ts), so there's exactly one place that knows the
+ * WaSenderAPI request shape.
+ *
+ * Falls back to logging to console when WASENDER_API_KEY isn't set (e.g. dev).
+ *
+ * Required env var for production: WASENDER_API_KEY (from your WaSenderAPI dashboard)
+ */
+
+const WASENDER_SEND_URL = "https://www.wasenderapi.com/api/send-message";
+
+/**
+ * Local "03xx-xxxxxxx" (or already-international) → E.164 "+92xxxxxxxxxx",
+ * the format WaSenderAPI's `to` field requires. Mirrors the frontend's
+ * toWhatsAppDigits() (used for wa.me links) but with the leading "+".
+ */
+export function toE164Pk(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `92${digits.slice(1)}`;
+  else if (!digits.startsWith("92")) digits = `92${digits}`;
+  return `+${digits}`;
+}
+
+/**
+ * Posts one WhatsApp message via WaSenderAPI (or logs to console as a
+ * dev-mode stand-in when no API key is configured yet). Never throws —
+ * callers decide whether a failed send should be fatal (see sendOtpWhatsApp)
+ * or best-effort (see notifications.service.ts).
+ */
+export async function sendWhatsAppMessage(phone: string | null, message: string, logLabel: string): Promise<boolean> {
+  const apiKey = process.env.WASENDER_API_KEY;
+
+  if (!phone?.trim()) {
+    console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] Skipped — no phone number on file.`);
+    return false;
+  }
+
+  if (!apiKey) {
+    console.log(`[NOTIFICATION][WHATSAPP][${logLabel}] To ${phone}: ${message}`);
+    return true; // pretend success in dev
+  }
+
+  const to = toE164Pk(phone);
+
+  try {
+    const response = await fetch(WASENDER_SEND_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ to, text: message }),
+    });
+
+    const body: { success?: boolean; data?: { msgId?: number } } | null = await response.json().catch(() => null);
+    if (!response.ok || body?.success === false) {
+      console.error(`[WHATSAPP][${logLabel}] Failed to send to ${phone}:`, body ?? response.statusText);
+      return false;
+    }
+
+    console.log(`[WHATSAPP][${logLabel}] Sent to ${phone} (msgId: ${body?.data?.msgId ?? "?"})`);
+    return true;
+  } catch (err) {
+    console.error(`[WHATSAPP][${logLabel}] Error sending to ${phone}:`, err);
+    return false;
+  }
+}
+
+/**
+ * Sends a 6-digit OTP over WhatsApp. Throws on failure (mirrors
+ * lib/mail.ts's now-unused sendOtpEmail) so the auth flow can surface a
+ * meaningful error to the client — there is no hardcoded/demo OTP returned.
+ */
+export async function sendOtpWhatsApp(phone: string | null, otp: string): Promise<void> {
+  const message = `🔐 *ParlourGhar* verification code\n\nYour code is: *${otp}*\n\nThis code expires in 2 minutes. Please don't share it with anyone.`;
+  const sent = await sendWhatsAppMessage(phone, message, "OTP");
+  if (!sent) {
+    throw new Error("Could not send the verification code via WhatsApp. Please check your WhatsApp number and try again.");
+  }
+}

@@ -9,7 +9,7 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from "../../common/app-error";
-import { sendOtpEmail } from "../../lib/mail";
+import { sendOtpWhatsApp } from "../../lib/whatsapp";
 import type { LoginInput, RegisterInput, ResendOtpInput, UpdateProfileInput, VerifyOtpInput } from "./auth.schemas";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -134,7 +134,23 @@ export async function register(dto: RegisterInput) {
 
   // A *verified* account already owns this email — never silently overwrite
   // it (that'd be a password-reset-by-anyone hole). Send them to log in instead.
-  if (existing?.isEmailVerified) {
+  //
+  // Exception: a SALON_OWNER who verified their email but never actually
+  // finished submitting their salon (e.g. the browser closed right after the
+  // OTP step, before onboarding step 3) isn't a genuine "this email is
+  // taken" case — it's their own abandoned signup, and re-registering is
+  // their only way back in since a salon this incomplete has no dashboard to
+  // log into yet. Let it fall through to the resume path below, which still
+  // re-arms isEmailVerified=false and requires a fresh OTP sent to the
+  // WhatsApp number already on file — so this can only be completed by
+  // someone with access to that number, not a hijack.
+  const existingSalon =
+    existing?.isEmailVerified && existing.role === "SALON_OWNER"
+      ? await prisma.salon.findUnique({ where: { ownerId: existing.id }, select: { onboardingStatus: true } })
+      : null;
+  const onboardingNeverSubmitted = Boolean(existing?.isEmailVerified) && (!existingSalon || existingSalon.onboardingStatus === "DRAFT");
+
+  if (existing?.isEmailVerified && !onboardingNeverSubmitted) {
     throw new ConflictError("Email already registered");
   }
 
@@ -143,24 +159,41 @@ export async function register(dto: RegisterInput) {
   const otpHash = await bcrypt.hash(otp, 10);
   const otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
 
-  // Deliver the OTP BEFORE writing to the DB: if the email send fails we
+  // Which number the OTP goes to: for a resume, ALWAYS the phone already on
+  // file — never dto.phone. Unlike the email (the fixed lookup key), phone
+  // is just another field in this request body; if we delivered to
+  // whatever number the caller typed, anyone who knows a salon owner's
+  // email could "resume" their registration with an attacker-controlled
+  // phone, receive the OTP themselves, and take over the account. Routing
+  // it to the number already on record keeps the same invariant the email
+  // flow had — only someone who controls the account's existing channel can
+  // complete this. A brand-new signup has no prior value, so dto.phone is
+  // the only option there (and is fine — there's no existing owner to hijack).
+  const otpPhone = existing ? existing.phone : dto.phone;
+  // Deliver the OTP BEFORE writing to the DB: if the WhatsApp send fails we
   // throw here, so no stranded/half-written account is ever left behind.
-  await sendOtpEmail(email, otp);
+  await sendOtpWhatsApp(otpPhone, otp);
 
-  // An *unverified* row for this email means an earlier signup attempt was
-  // abandoned before OTP verification (e.g. the browser closed mid-flow) —
-  // nobody has actually claimed this email yet, so restarting registration
-  // resumes that same row (fresh details + a new OTP) instead of bouncing
-  // off "already registered" with no way forward.
+  // Reaching here means either the row was never verified, or it's the
+  // verified-but-incomplete-onboarding SALON_OWNER case above — either way
+  // nobody has actually claimed this email with a finished account yet, so
+  // restarting registration resumes that same row (fresh details + a new
+  // OTP) instead of bouncing off "already registered" with no way forward.
   const user = existing
     ? await prisma.user.update({
         where: { id: existing.id },
         data: {
           name: dto.name,
-          phone: dto.phone,
+          // NOT dto.phone — see otpPhone above. Left untouched until the
+          // owner re-verifies via the number already on file; they can
+          // update it afterwards from their profile once logged in.
           area: dto.area,
           passwordHash,
           role: dto.role ?? existing.role,
+          // Explicit even though it's already false for a genuinely
+          // never-verified row — for the "verified but onboarding never
+          // submitted" resume case above, this is what re-arms the OTP gate.
+          isEmailVerified: false,
           otpHash,
           otpExpiresAt,
         },
@@ -205,7 +238,7 @@ export async function login(dto: LoginInput) {
   // OTP verification gate: unverified accounts cannot log in yet.
   if (!user.isEmailVerified) {
     throw new ForbiddenError({
-      message: "Please verify your email to continue. Check your inbox for the OTP.",
+      message: "Please verify your account to continue. Check WhatsApp for the OTP.",
       code: "EMAIL_NOT_VERIFIED",
     });
   }
@@ -375,7 +408,7 @@ export async function verifyOtp(dto: VerifyOtpInput) {
   return { user: enrichedUser, tokens };
 }
 
-/** Regenerates a fresh 2-minute OTP and emails it again. */
+/** Regenerates a fresh 2-minute OTP and sends it again over WhatsApp. */
 export async function resendOtp(dto: ResendOtpInput) {
   const email = dto.email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
@@ -390,7 +423,7 @@ export async function resendOtp(dto: ResendOtpInput) {
     data: { otpHash, otpExpiresAt: new Date(Date.now() + OTP_TTL_MS) },
   });
 
-  await sendOtpEmail(user.email, otp);
+  await sendOtpWhatsApp(user.phone, otp);
   return { sent: true };
 }
 

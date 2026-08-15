@@ -3,7 +3,9 @@ import { z } from "zod";
 export const registerSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
-  phone: z.string().optional(),
+  // Required now — the verification OTP is delivered via WhatsApp, not
+  // email, so a real, reachable number is needed to complete signup.
+  phone: z.string().trim().min(10, "Enter a valid WhatsApp number"),
   area: z.string().optional(),
   password: z.string().min(8),
   role: z.enum(["CLIENT", "SALON_OWNER"]).optional(),
