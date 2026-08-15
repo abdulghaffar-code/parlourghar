@@ -14,7 +14,7 @@
  * Required env var for production: WASENDER_API_KEY (from your WaSenderAPI dashboard)
  */
 
-import { AppError } from "../common/app-error";
+import { BadRequestError } from "../common/app-error";
 
 const WASENDER_SEND_URL = "https://www.wasenderapi.com/api/send-message";
 
@@ -97,6 +97,11 @@ export async function sendOtpWhatsApp(phone: string | null, otp: string): Promis
   const message = `🔐 *ParlourGhar* verification code\n\nYour code is: *${otp}*\n\nThis code expires in 2 minutes. Please don't share it with anyone.`;
   const result = await sendWhatsAppMessage(phone, message, "OTP");
   if (!result.ok) {
-    throw new AppError(502, `Could not send the verification code via WhatsApp (${result.reason ?? "unknown error"}). Please check your WhatsApp number and try again.`);
+    // 400, not 502/503/504 — DigitalOcean App Platform's edge proxy treats a
+    // 5xx status coming FROM the origin app itself as a sign the backend is
+    // unhealthy and replaces it with its own generic "failed to forward"
+    // error page, silently swallowing our actual JSON error body. A 4xx
+    // status is never touched, so the real reason reaches the client.
+    throw new BadRequestError(`Could not send the verification code via WhatsApp (${result.reason ?? "unknown error"}). Please check your WhatsApp number and try again.`);
   }
 }
