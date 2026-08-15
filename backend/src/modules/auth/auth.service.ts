@@ -159,17 +159,21 @@ export async function register(dto: RegisterInput) {
   const otpHash = await bcrypt.hash(otp, 10);
   const otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
 
-  // Which number the OTP goes to: for a resume, ALWAYS the phone already on
-  // file — never dto.phone. Unlike the email (the fixed lookup key), phone
-  // is just another field in this request body; if we delivered to
-  // whatever number the caller typed, anyone who knows a salon owner's
-  // email could "resume" their registration with an attacker-controlled
-  // phone, receive the OTP themselves, and take over the account. Routing
-  // it to the number already on record keeps the same invariant the email
-  // flow had — only someone who controls the account's existing channel can
-  // complete this. A brand-new signup has no prior value, so dto.phone is
-  // the only option there (and is fine — there's no existing owner to hijack).
-  const otpPhone = existing ? existing.phone : dto.phone;
+  // Which number the OTP goes to: dto.phone (what was just typed), UNLESS
+  // this is a resume of an already-VERIFIED account (the SALON_OWNER
+  // incomplete-onboarding case above) — then ALWAYS the phone already on
+  // file, never dto.phone. That distinction matters: a never-verified row
+  // is just an abandoned attempt by whoever is filling this form right now
+  // (no identity to hijack yet), so honoring a corrected phone number on
+  // retry is both safe and expected. But once isEmailVerified was true,
+  // this email belongs to someone real — if we delivered to whatever number
+  // *this* request typed, anyone who knows that person's email could
+  // "resume" their registration with an attacker-controlled phone, receive
+  // the OTP themselves, and take over the account. Routing to the number
+  // already on record for that case keeps the same invariant the email flow
+  // had — only someone who controls the account's existing channel can
+  // complete it.
+  const otpPhone = existing?.isEmailVerified ? existing.phone : dto.phone;
   // Deliver the OTP BEFORE writing to the DB: if the WhatsApp send fails we
   // throw here, so no stranded/half-written account is ever left behind.
   await sendOtpWhatsApp(otpPhone, otp);
@@ -184,9 +188,11 @@ export async function register(dto: RegisterInput) {
         where: { id: existing.id },
         data: {
           name: dto.name,
-          // NOT dto.phone — see otpPhone above. Left untouched until the
-          // owner re-verifies via the number already on file; they can
-          // update it afterwards from their profile once logged in.
+          // otpPhone, not dto.phone directly — keeps the stored number in
+          // sync with whichever number the OTP was actually just sent to
+          // (see otpPhone above: the freshly typed one for a never-verified
+          // retry, or the one already on file for the verified-resume case).
+          phone: otpPhone,
           area: dto.area,
           passwordHash,
           role: dto.role ?? existing.role,
