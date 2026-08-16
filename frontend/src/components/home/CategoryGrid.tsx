@@ -9,58 +9,58 @@ import { cn } from "@/lib/utils";
 const CATEGORIES = [
   {
     label: "Bridal Makeovers",
-    image: "/element5-digital-ooPx1bxmTc4-unsplash.jpg",
+    image: "/stock/categories/bridal-makeup-flatlay-dark.jpg",
   },
   {
-    label: "Hair Styling & Care",
-    image: "/freestocks-AFvUO61NlOU-unsplash.jpg",
-    icon: Scissors,
-  },
-  {
-    label: "Manicure & Nail Art",
-    image: "/jake-peterson-VJ4pn_PSBLo-unsplash.jpg",
+    label: "Eye Makeup",
+    image: "/stock/categories/eyeshadow-palette-mirror.jpg",
     icon: Sparkle,
   },
   {
-    label: "Facials & Esthetics",
-    image: "/jazmin-quaynor-FoeIOgztCXo-unsplash.jpg",
+    label: "Eyelash Extensions",
+    image: "/stock/categories/makeup-flatlay-white.jpg",
     icon: Sparkle,
   },
   {
-    label: "Massage Therapy",
-    image: "/shamblen-studios-xwM61TPMlYk-unsplash.jpg",
-  },
-  {
-    label: "Bridal Mehendi",
-    image: "/xi-yang-C7jOc6bM2uI-unsplash.jpg",
+    label: "Makeup & Skincare",
+    image: "/stock/categories/vanity-flatlay-neutral.jpg",
     icon: Sparkle,
   },
   {
-    label: "Waxing & Threading",
-    image: "/stock/unsplash-1616394584738-fc6e612e71b9.jpg",
+    label: "Makeup Essentials",
+    image: "/stock/categories/makeup-essentials-flatlay-beige.jpg",
+  },
+  {
+    label: "Professional Makeup",
+    image: "/stock/categories/makeup-brush-set-teal.jpg",
+    icon: Sparkle,
+  },
+  {
+    label: "Skin Hydration",
+    image: "/stock/categories/water-droplet-abstract.jpg",
     icon: Sparkle,
   },
   {
     label: "Party Makeup",
-    image: "/stock/unsplash-1487412947147-5cebf100ffc2.jpg",
+    image: "/stock/categories/eyeliner-gel-brush.jpg",
   },
   {
     label: "Skin Treatments",
-    image: "/stock/unsplash-1512290923902-8a9f81dc236c.jpg",
+    image: "/stock/categories/jade-roller-skincare-tools.jpg",
     icon: Sparkle,
   },
   {
-    label: "Keratin & Smoothing",
-    image: "/stock/unsplash-1526947425960-945c6e72858f.jpg",
+    label: "Hair & Body Oils",
+    image: "/stock/categories/coconut-body-oil-product.jpg",
     icon: Scissors,
   },
   {
     label: "Spa Packages",
-    image: "/stock/unsplash-1633681926022-84c23e8cb2d6.jpg",
+    image: "/stock/categories/salon-lounge-interior.jpg",
   },
   {
-    label: "Kids Salon",
-    image: "/stock/unsplash-1522337660859-02fbefca4702.jpg",
+    label: "Nail Art",
+    image: "/stock/categories/pink-marble-abstract.jpg",
     icon: Sparkle,
   },
 ];

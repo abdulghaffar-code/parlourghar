@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { Search, CalendarCheck, ArrowRight } from "lucide-react";
+import { Search, CalendarCheck, Sparkles, ArrowRight } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 import { TiltCard3D } from "@/components/effects/TiltCard3D";
 
@@ -22,7 +22,7 @@ const STEPS = [
     color: "from-[#E8A5AE] to-[#F6D6DB]",
   },
   {
-    icon: null,
+    icon: Sparkles,
     title: "Get Glam & Enjoy",
     description:
       "Visit the salon, get pampered by expert professionals, and pay after your service. No upfront charges.",

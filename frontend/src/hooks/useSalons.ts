@@ -21,7 +21,11 @@ export function useSalons(filters: SalonFilters = {}) {
       const { data } = await salonsApi.list(filters as Record<string, unknown>);
       return data;
     },
-    staleTime: 2 * 60 * 1000,
+    // Each card shows a live view count that increments server-side on
+    // every salon-detail visit (see useSalonBySlug) — a stale cached list
+    // here would keep showing the pre-visit number for up to 2 minutes
+    // after someone comes back from viewing a salon.
+    staleTime: 0,
   });
 }
 
@@ -49,6 +53,15 @@ export function useSalonServices(salonId: string) {
       return data;
     },
     enabled: !!salonId,
+    // This gates the entire booking flow — a stale/failed cache entry from
+    // an earlier open of the same salon's modal (app-wide default is
+    // refetchOnMount: false, retry: 1) would otherwise silently show
+    // "No services available" forever instead of trying again. Always
+    // re-fetch fresh when the modal opens, and give transient failures a
+    // couple of extra tries before giving up.
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: 2,
   });
 }
 

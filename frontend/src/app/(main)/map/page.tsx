@@ -19,6 +19,7 @@ import { salonsApi, directionsApi } from "@/lib/api-client";
 import { useSalonServices } from "@/hooks/useSalons";
 import { reverseGeocode, forwardGeocode, searchAddress, type GeocodeSuggestion } from "@/lib/geocode";
 import type { Salon, Service } from "@/types";
+import type { MapStyleMode } from "@/components/map/MapView";
 import { cn, getInitials } from "@/lib/utils";
 
 interface RouteResult { distanceKm: number; durationMin: number }
@@ -540,7 +541,10 @@ function MapPageContent() {
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   const [selectedArea, setSelectedArea] = useState(areaParam || "KDA Scheme 1");
-  const [radiusKm, setRadiusKm] = useState(5);
+  // Starts at the tightest tier — the auto-expand effect below only steps it
+  // out to the next one if nothing turns up within it.
+  const [radiusKm, setRadiusKm] = useState(1);
+  const [mapStyle, setMapStyle] = useState<MapStyleMode>("streets");
   const [selectedSalonId, setSelectedSalonId] = useState<string | null>(null);
   const [useMyLocation, setUseMyLocation] = useState(false);
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
@@ -567,6 +571,8 @@ function MapPageContent() {
   const {
     data: salonServices,
     isLoading: isServicesLoading,
+    isError: isServicesError,
+    refetch: refetchServices,
   } = useSalonServices(bookingSalon?.id ?? "");
   const bookingServices: Service[] = salonServices ?? [];
 
@@ -615,12 +621,14 @@ function MapPageContent() {
       .sort((a, b) => (a._distKm ?? 0) - (b._distKm ?? 0));
   }, [nearbyData]);
 
-  // Auto-expand the search radius when the client used their current GPS
-  // location and nothing turned up nearby — every 10s, step out to the next
-  // radius tier (the circle + map already animate smoothly via MapView's
-  // fitBounds) until something is found or we hit the widest tier.
+  // Auto-expand the search radius when the client has set a real location of
+  // their own (GPS, a searched address, or a map click — anything beyond
+  // just the default preset-area view) and nothing turned up nearby — every
+  // 10s, step out to the next radius tier (the circle + map already animate
+  // smoothly via MapView's fitBounds) until something is found or we hit the
+  // widest tier.
   const nextAutoRadius = RADIUS_OPTIONS.find((km) => km > radiusKm);
-  const autoExpanding = useMyLocation && !isNearbyLoading && displaySalons.length === 0 && Boolean(nextAutoRadius);
+  const autoExpanding = Boolean(userCoords) && !isNearbyLoading && displaySalons.length === 0 && Boolean(nextAutoRadius);
   useEffect(() => {
     if (!autoExpanding || !nextAutoRadius) return;
     const timer = setTimeout(() => setRadiusKm(nextAutoRadius), 10_000);
@@ -645,6 +653,10 @@ function MapPageContent() {
         ...s,
         isOpenNow: nearby ? isSalonOpen(nearby) : false,
         isAcceptingBookings: nearby?.isAcceptingBookings ?? false,
+        // Drives marker color + the continuous bounce on the map — present
+        // in displaySalons means it came back from /salons/nearby, i.e. it's
+        // inside the current search radius.
+        isWithinRadius: Boolean(nearby),
       };
     });
     // Always include nearby results even if /all hasn't loaded yet.
@@ -656,6 +668,7 @@ function MapPageContent() {
           ...s,
           isOpenNow: isSalonOpen(s),
           isAcceptingBookings: s.isAcceptingBookings ?? false,
+          isWithinRadius: true,
         })
       );
     return merged;
@@ -954,6 +967,7 @@ function MapPageContent() {
           <MapView
             center={center}
             radiusKm={radiusKm}
+            mapStyle={mapStyle}
             salons={mapSalons}
             selectedSalonId={selectedSalonId}
             routeGeometry={routeGeometry}
@@ -1013,13 +1027,29 @@ function MapPageContent() {
           EXPAND SEARCH
         </button>
 
-        {/* Layer toggle (decorative) */}
+        {/* Recenter on my location / toggle satellite view */}
         <div className="absolute bottom-20 right-4 flex flex-col gap-1">
-          <button className="rounded-xl border border-gray-200 bg-white p-2.5 shadow-md hover:bg-gray-50">
+          <button
+            onClick={handleGetMyLocation}
+            title="Use my current location"
+            aria-label="Use my current location"
+            className="rounded-xl border border-gray-200 bg-white p-2.5 shadow-md hover:bg-gray-50"
+          >
             <Navigation className="h-4 w-4 text-gray-600" />
           </button>
-          <button className="rounded-xl border border-gray-200 bg-white p-2.5 shadow-md hover:bg-gray-50">
-            <Layers className="h-4 w-4 text-gray-600" />
+          <button
+            onClick={() => setMapStyle((s) => (s === "satellite" ? "streets" : "satellite"))}
+            title={mapStyle === "satellite" ? "Switch to streets view" : "Switch to satellite view"}
+            aria-label={mapStyle === "satellite" ? "Switch to streets view" : "Switch to satellite view"}
+            aria-pressed={mapStyle === "satellite"}
+            className={cn(
+              "rounded-xl border p-2.5 shadow-md transition-colors",
+              mapStyle === "satellite"
+                ? "border-brand-magenta-400 bg-brand-magenta-50"
+                : "border-gray-200 bg-white hover:bg-gray-50"
+            )}
+          >
+            <Layers className={cn("h-4 w-4", mapStyle === "satellite" ? "text-brand-magenta-600" : "text-gray-600")} />
           </button>
         </div>
       </div>
@@ -1033,6 +1063,8 @@ function MapPageContent() {
           salon={bookingSalon}
           services={bookingServices}
           servicesLoading={isServicesLoading}
+          servicesError={isServicesError}
+          onRetryServices={refetchServices}
         />
       )}
 

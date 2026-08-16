@@ -100,6 +100,10 @@ interface BookingWizardProps {
   services: Service[];
   /** Show a loading state in step 1 while the parlour's services are being fetched. */
   servicesLoading?: boolean;
+  /** True when the services fetch failed (after retries) — shown instead of
+   *  the misleading "no services" message, with a way to try again. */
+  servicesError?: boolean;
+  onRetryServices?: () => void;
   /** Pre-select these services on step 1 (e.g. picked on the salon page). */
   initialServiceIds?: string[];
   /** The salon's roster — shown as an optional "Preferred Staff" picker on
@@ -157,6 +161,8 @@ export function BookingWizard({
   salon,
   services,
   servicesLoading = false,
+  servicesError = false,
+  onRetryServices,
   initialServiceIds = [],
   staff = [],
 }: BookingWizardProps) {
@@ -448,6 +454,19 @@ export function BookingWizard({
                         <div className="mt-2 flex h-14 items-center justify-center rounded-xl bg-[#FBF1F3] ring-1 ring-[#B8536B]/10">
                           <LoadingSpinner size="sm" label="Loading services…" />
                         </div>
+                      ) : servicesError ? (
+                        <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3.5 text-sm text-red-600 ring-1 ring-red-100">
+                          <span>Couldn&apos;t load services. Please try again.</span>
+                          {onRetryServices && (
+                            <button
+                              type="button"
+                              onClick={onRetryServices}
+                              className="shrink-0 font-semibold underline underline-offset-2 hover:text-red-700"
+                            >
+                              Retry
+                            </button>
+                          )}
+                        </div>
                       ) : services.length === 0 ? (
                         <div className="mt-2 rounded-xl bg-[#FBF1F3] px-4 py-3.5 text-sm text-gray-500 ring-1 ring-[#B8536B]/10">
                           No services available for this parlour yet.
@@ -540,10 +559,10 @@ export function BookingWizard({
                           }
                           className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/20"
                         >
+                          <option value="__custom__">Other (specify)…</option>
                           {EVENT_TYPES.map((t) => (
                             <option key={t} value={t}>{t}</option>
                           ))}
-                          <option value="__custom__">Other (specify)…</option>
                         </select>
                       ) : (
                         <div className="mt-2 flex items-center gap-2">
@@ -579,7 +598,7 @@ export function BookingWizard({
                           <option value="">No preference (any available)</option>
                           {staff.map((s) => (
                             <option key={s.id} value={s.id}>
-                              {s.name}{s.title ? ` — ${s.title}` : ""}
+                              {s.name}
                             </option>
                           ))}
                         </select>
@@ -620,48 +639,54 @@ export function BookingWizard({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-                        <Clock className="h-4 w-4 text-[#B8536B]" />
-                        Available Slots
-                      </label>
-                      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {TIME_SLOTS.map((slot) => {
-                          const active = draft.slot === slot;
-                          const disabled = isSlotPast(draft.date, slot);
-                          return (
-                            <button
-                              key={slot}
-                              type="button"
-                              disabled={disabled}
-                              onClick={() => setDraft((d) => ({ ...d, slot }))}
-                              title={disabled ? "Bookings need at least 1 hour's notice" : undefined}
-                              className={cn(
-                                "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
-                                disabled
-                                  ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
-                                  : active
-                                    ? "border-[#B8536B] bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white shadow-md shadow-[#B8536B]/20"
-                                    : "border-gray-200 bg-white text-gray-700 hover:border-[#B8536B]/40 hover:bg-[#FBF1F3]"
-                              )}
-                            >
-                              {slot}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {draft.date && TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
-                        <p className="mt-3 text-xs font-medium text-[#B8536B]">
-                          No more slots left today (bookings need at least 1 hour's notice). Please pick another date.
-                        </p>
-                      ) : (
-                        !canContinueStep2 && (
-                          <p className="mt-3 text-xs text-gray-400">
-                            Pick a date and a slot to continue.
+                    {draft.date ? (
+                      <div className="animate-in fade-in-0 slide-in-from-top-1 duration-300">
+                        <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                          <Clock className="h-4 w-4 text-[#B8536B]" />
+                          Available Slots
+                        </label>
+                        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                          {TIME_SLOTS.map((slot) => {
+                            const active = draft.slot === slot;
+                            const disabled = isSlotPast(draft.date, slot);
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                disabled={disabled}
+                                onClick={() => setDraft((d) => ({ ...d, slot }))}
+                                title={disabled ? "Bookings need at least 1 hour's notice" : undefined}
+                                className={cn(
+                                  "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
+                                  disabled
+                                    ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
+                                    : active
+                                      ? "border-[#B8536B] bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white shadow-md shadow-[#B8536B]/20"
+                                      : "border-gray-200 bg-white text-gray-700 hover:border-[#B8536B]/40 hover:bg-[#FBF1F3]"
+                                )}
+                              >
+                                {slot}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
+                          <p className="mt-3 text-xs font-medium text-[#B8536B]">
+                            No more slots left today (bookings need at least 1 hour's notice). Please pick another date.
                           </p>
-                        )
-                      )}
-                    </div>
+                        ) : (
+                          !canContinueStep2 && (
+                            <p className="mt-3 text-xs text-gray-400">
+                              Pick a slot to continue.
+                            </p>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-400">
+                        Pick a date above to see available time slots.
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -805,11 +830,27 @@ export function BookingWizard({
                 ) : (
                   <div className="flex items-center justify-between">
                     <button
-                      onClick={() => (step === 2 ? setStep(1) : handleClose())}
+                      onClick={() => {
+                        // Step 2 always steps back to Step 1. On Step 1, if
+                        // there's already at least one person committed, this
+                        // is someone mid-way through "Add Another Person" who
+                        // changed their mind — send them back to Review
+                        // (discarding this in-progress draft) instead of
+                        // closing the whole booking and losing everyone
+                        // already added. Only close outright when there's
+                        // truly nothing to go back to yet.
+                        if (step === 2) { setStep(1); return; }
+                        if (people.length > 0) {
+                          setEditingIndex(null);
+                          setStep(3);
+                          return;
+                        }
+                        handleClose();
+                      }}
                       className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900"
                     >
                       <ArrowLeft className="h-4 w-4" />
-                      {step === 2 ? "Back" : "Cancel"}
+                      {step === 2 ? "Back" : people.length > 0 ? "Back to Review" : "Cancel"}
                     </button>
                     <button
                       onClick={() => (step === 1 ? setStep(2) : commitDraft())}

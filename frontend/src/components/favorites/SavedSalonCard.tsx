@@ -15,28 +15,28 @@ export function SavedSalonCard({ favorite, onRemove }: SavedSalonCardProps) {
   if (!salon) return null;
 
   return (
-    <div className="flex overflow-hidden rounded-2xl border bg-white shadow-sm">
-      <div className="relative h-auto w-32 shrink-0 sm:w-40">
+    <div className="flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm sm:flex-row">
+      <div className="relative h-40 w-full shrink-0 sm:h-auto sm:w-40">
         <Image
           src={salonCoverImage(salon)}
           alt={salon.name}
           fill
-          sizes="(max-width: 640px) 128px, 160px"
+          sizes="(max-width: 640px) 100vw, 160px"
           className="object-cover"
         />
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-4">
-        <div>
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="font-bold text-gray-900">{salon.name}</p>
+      <div className="flex flex-1 flex-col justify-between gap-3 p-4 min-w-0">
+        <div className="min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-bold text-gray-900">{salon.name}</p>
               <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
-                <MapPin className="h-3 w-3" />
-                {salon.address}
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate">{salon.address}</span>
               </p>
               <p className="mt-1 flex items-center gap-1 text-xs font-medium text-gray-700">
-                <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                <Star className="h-3 w-3 shrink-0 fill-yellow-400 text-yellow-400" />
                 {salon.rating} ({salon.totalReviews} reviews)
               </p>
             </div>
@@ -63,20 +63,17 @@ export function SavedSalonCard({ favorite, onRemove }: SavedSalonCardProps) {
           )}
         </div>
 
-        <div className="mt-3 flex items-end justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-magenta-500">
-              Fast Rebook
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {lastVisited ? (
+            <p className="text-xs text-gray-400">
+              Last visited {formatDate(lastVisited)}
             </p>
-            {lastVisited && (
-              <p className="text-xs text-gray-400">
-                Last visited {formatDate(lastVisited)}
-              </p>
-            )}
-          </div>
+          ) : (
+            <span />
+          )}
           <Link
             href={`/salon/${salon.slug}`}
-            className="rounded-lg bg-brand-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-purple-700"
+            className="shrink-0 rounded-lg bg-brand-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-purple-700"
           >
             Book Instantly
           </Link>

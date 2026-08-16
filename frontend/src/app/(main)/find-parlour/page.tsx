@@ -202,6 +202,8 @@ function FindParlourContent() {
   const {
     data: bookingServicesData,
     isLoading: isServicesLoading,
+    isError: isServicesError,
+    refetch: refetchServices,
   } = useSalonServices(bookingSalon?.id ?? "");
   const bookingServices: Service[] = bookingServicesData ?? [];
 
@@ -289,6 +291,8 @@ function FindParlourContent() {
           salon={bookingSalon}
           services={bookingServices}
           servicesLoading={isServicesLoading}
+          servicesError={isServicesError}
+          onRetryServices={refetchServices}
         />
       )}
     </div>

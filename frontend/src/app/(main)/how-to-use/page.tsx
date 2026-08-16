@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Search, CalendarCheck, Star, ShieldCheck, Wallet, Zap, Bell,
-  Store, FileCheck, Rocket, PlayCircle, MapPin, Clock,
+  Store, FileCheck, Rocket, PlayCircle, MapPin, Clock, Sparkles, ArrowRight,
 } from "lucide-react";
 
 export const metadata: Metadata = { title: "How to Use" };
@@ -24,7 +24,7 @@ const CLIENT_STEPS = [
     text: "The salon reviews your request and accepts it. You get an instant notification the moment your appointment is confirmed.",
   },
   {
-    icon: null,
+    icon: Sparkles,
     title: "4. Get Glam-Ready",
     text: "Visit the salon at your slot, enjoy your treatment, and pay right there. Then leave a review to help others choose.",
   },
@@ -66,16 +66,20 @@ export default function HowToUsePage() {
   return (
     <div className="min-h-screen bg-[#FBF4F1]">
       {/* ── Hero ── */}
-      <div className="bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 py-20 text-center">
-        <span className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">
-          Your Guide to ParlourGhar
-        </span>
-        <h1 className="text-4xl font-extrabold text-white sm:text-5xl">How to Use ParlourGhar</h1>
-        <p className="mx-auto mt-4 max-w-2xl px-4 text-base text-white/80">
-          ParlourGhar connects you with Karachi&apos;s finest verified salons. Book premium
-          beauty services in minutes, or grow your parlour by joining our platform. Here&apos;s
-          everything you need to know.
-        </p>
+      <div className="relative overflow-hidden bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 py-20 text-center">
+        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/5 blur-[100px]" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-brand-magenta-300/10 blur-[100px]" />
+        <div className="relative">
+          <span className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">
+            Your Guide to ParlourGhar
+          </span>
+          <h1 className="text-4xl font-extrabold text-white sm:text-5xl">How to Use ParlourGhar</h1>
+          <p className="mx-auto mt-4 max-w-2xl px-4 text-base text-white/80">
+            ParlourGhar connects you with Karachi&apos;s finest verified salons. Book premium
+            beauty services in minutes, or grow your parlour by joining our platform. Here&apos;s
+            everything you need to know.
+          </p>
+        </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
@@ -92,12 +96,15 @@ export default function HowToUsePage() {
 
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {CLIENT_STEPS.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-purple-50">
-                  {Icon && <Icon className="h-6 w-6 text-brand-purple-600" />}
+              <div
+                key={title}
+                className="flex h-full flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-brand-purple-900/5"
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-purple-50">
+                  <Icon className="h-6 w-6 text-brand-purple-600" />
                 </span>
                 <h3 className="mt-4 font-bold text-gray-900">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{text}</p>
+                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-gray-600">{text}</p>
               </div>
             ))}
           </div>
@@ -139,7 +146,7 @@ export default function HowToUsePage() {
 
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {BENEFITS.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="flex gap-4 rounded-2xl bg-brand-purple-50/60 p-6">
+              <div key={title} className="flex h-full gap-4 rounded-2xl bg-brand-purple-50/60 p-6 transition-colors duration-300 hover:bg-brand-purple-50">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-magenta-500 shadow-sm">
                   <Icon className="h-5 w-5" />
                 </span>
@@ -169,12 +176,12 @@ export default function HowToUsePage() {
 
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {PARTNER_STEPS.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-2xl bg-white/5 p-6 ring-1 ring-white/10">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-magenta-500/20 text-brand-magenta-300">
+              <div key={title} className="flex h-full flex-col rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 transition-colors duration-300 hover:bg-white/[0.08]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-magenta-500/20 text-brand-magenta-300">
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-4 font-bold text-white">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-400">{text}</p>
+                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-gray-400">{text}</p>
               </div>
             ))}
           </div>
@@ -186,6 +193,7 @@ export default function HowToUsePage() {
             >
               <Store className="h-4 w-4" />
               Register Your Parlour
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </section>

@@ -81,7 +81,10 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-2 w-full min-w-[280px] rounded-2xl border border-gray-100 bg-white p-4 shadow-2xl">
+        // Matches the trigger button's own width (no min-width) — a fixed
+        // min-width here used to force the popup wider than its narrow
+        // mobile container could hold, pushing it off-screen to the side.
+        <div className="absolute inset-x-0 z-20 mt-2 max-w-full rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:p-4">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -125,7 +128,7 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
                     disabled={isPast}
                     onClick={() => selectDay(d)}
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors",
+                      "flex h-8 w-8 items-center justify-center rounded-full text-sm transition-colors sm:h-9 sm:w-9",
                       isPast && "cursor-not-allowed text-gray-300 line-through",
                       !isPast && !isSelected && "text-gray-700 hover:bg-[#FBF1F3]",
                       isToday && !isSelected && "font-semibold text-[#B8536B] ring-1 ring-[#B8536B]/50",

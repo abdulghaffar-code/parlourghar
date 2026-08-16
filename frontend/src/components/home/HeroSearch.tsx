@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { Search, MapPin, Star, ShieldCheck, Flame } from "lucide-react";
+import { Search, MapPin, Star, ShieldCheck, Flame, User } from "lucide-react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -162,7 +162,7 @@ function HeroVisual() {
           <div className="animate-hero-card-float will-change-transform h-full w-full">
             <div className="relative h-full w-full overflow-hidden rounded-[2rem] border-4 border-white shadow-[0_30px_70px_-20px_rgba(184,83,107,0.4)]">
               <Image
-                src="/stock/unsplash-1596462502278-27bfdc403348.jpg"
+                src="/stock/hero/makeup-kit-flatlay.jpg"
                 alt="Salon treatment in progress"
                 fill
                 sizes="(max-width: 1024px) 60vw, 30vw"
@@ -287,8 +287,10 @@ export function HeroSearch() {
                   {[1, 2, 3].map((i) => (
                     <div
                       key={i}
-                      className="h-7 w-7 rounded-full border-2 border-white bg-gradient-to-br from-[#F6D6DB] to-[#E8A5AE]"
-                    />
+                      className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-[#F6D6DB] to-[#E8A5AE] text-[#2B1E20]/60"
+                    >
+                      <User className="h-3.5 w-3.5" />
+                    </div>
                   ))}
                 </div>
                 <span>500+ salons</span>
@@ -297,7 +299,7 @@ export function HeroSearch() {
               <div className="hidden h-4 w-px bg-[#2B1E20]/10 sm:block" />
 
               <span className="flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-[#B8536B] text-[#B8536B]" />
+                <Star className="h-3.5 w-3.5 fill-transparent text-[#B8536B]" />
                 4.8 avg rating
               </span>
 

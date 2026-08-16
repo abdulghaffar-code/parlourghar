@@ -31,18 +31,21 @@ export function Footer() {
               For Users
             </p>
             <ul className="mt-4 space-y-2">
-              {["Search Near Me", "Browse Bridal Experts", "Deals & Gift Cards", "Help Center"].map(
-                (item) => (
-                  <li key={item}>
-                    <Link
-                      href="#"
-                      className="text-sm text-gray-400 hover:text-white transition-colors"
-                    >
-                      {item}
-                    </Link>
-                  </li>
-                )
-              )}
+              {[
+                { label: "Search Near Me", href: "/map" },
+                { label: "Browse Bridal Experts", href: "/find-parlour?service=Bridal+Makeovers" },
+                { label: "My Favorites", href: "/favorites" },
+                { label: "Help Center", href: "/contact-us" },
+              ].map(({ label, href }) => (
+                <li key={label}>
+                  <Link
+                    href={href}
+                    className="text-sm text-gray-400 hover:text-white transition-colors"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -52,18 +55,21 @@ export function Footer() {
               For Partners
             </p>
             <ul className="mt-4 space-y-2">
-              {["Register a Salon", "Merchant Dashboard", "Business API", "Merchant Terms"].map(
-                (item) => (
-                  <li key={item}>
-                    <Link
-                      href="#"
-                      className="text-sm text-gray-400 hover:text-white transition-colors"
-                    >
-                      {item}
-                    </Link>
-                  </li>
-                )
-              )}
+              {[
+                { label: "Register a Salon", href: "/parlour/onboarding/basic-info" },
+                { label: "Merchant Dashboard", href: "/parlour/dashboard" },
+                { label: "Partner Login", href: "/login" },
+                { label: "About Us", href: "/how-to-use" },
+              ].map(({ label, href }) => (
+                <li key={label}>
+                  <Link
+                    href={href}
+                    className="text-sm text-gray-400 hover:text-white transition-colors"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -98,9 +104,9 @@ export function Footer() {
             Professional Beauty Marketplace.
           </p>
           <div className="flex gap-4 text-xs text-gray-500">
-            <Link href="#" className="hover:text-[#B8536B] transition-colors">Privacy Policy</Link>
-            <Link href="#" className="hover:text-[#B8536B] transition-colors">Terms of Service</Link>
-            <Link href="#" className="hover:text-[#E8A5AE] transition-colors">Cookie Policy</Link>
+            <Link href="/privacy-policy" className="hover:text-[#B8536B] transition-colors">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="hover:text-[#B8536B] transition-colors">Terms of Service</Link>
+            <Link href="/cookie-policy" className="hover:text-[#E8A5AE] transition-colors">Cookie Policy</Link>
           </div>
         </div>
       </div>

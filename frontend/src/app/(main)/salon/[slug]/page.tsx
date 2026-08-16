@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { MapPin, Star, Heart, Tag, Gift, ChevronRight, Clock, Eye } from "lucide-react";
+import { MapPin, Star, Heart, Tag, Gift, ChevronRight, Clock, Eye, ArrowLeft } from "lucide-react";
 import { ServiceTabs } from "@/components/salon/ServiceTabs";
 import { ReviewList } from "@/components/salon/ReviewList";
 import { SalonGallery } from "@/components/salon/SalonGallery";
@@ -38,6 +38,8 @@ export default function SalonDetailPage() {
   const {
     data: apiServices,
     isLoading: isServicesLoading,
+    isError: isServicesError,
+    refetch: refetchServices,
   } = useSalonServices(apiSalon?.id ?? "");
   const services: Service[] = apiServices ?? [];
 
@@ -86,7 +88,15 @@ export default function SalonDetailPage() {
     <div className="min-h-screen bg-[#FBF4F1] pb-16">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* ── Breadcrumb ── */}
-        <nav className="flex items-center gap-1 text-xs text-gray-500">
+        <nav className="flex items-center gap-1.5 text-xs text-gray-500">
+          <Link
+            href="/find-parlour"
+            aria-label="Back to parlours"
+            title="Back to parlours"
+            className="-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-brand-purple-50 hover:text-brand-purple-700"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
           <Link href="/find-parlour" className="hover:underline">
             Salons
           </Link>
@@ -345,6 +355,8 @@ export default function SalonDetailPage() {
         salon={salon}
         services={services}
         servicesLoading={isServicesLoading}
+        servicesError={isServicesError}
+        onRetryServices={refetchServices}
         initialServiceIds={items.map((i) => i.service.id)}
         staff={staff ?? []}
       />

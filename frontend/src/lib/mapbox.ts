@@ -11,6 +11,8 @@ export const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 export const isMapboxConfigured = MAPBOX_TOKEN.length > 0;
 
 export const MAPBOX_STYLE = "mapbox://styles/mapbox/streets-v12";
+/** Satellite imagery + labels — the "Layers" toggle on the map page swaps to this. */
+export const MAPBOX_STYLE_SATELLITE = "mapbox://styles/mapbox/satellite-streets-v12";
 
 // Karachi center, matches the same fallback used across the app's Leaflet-era
 // components (LocationPicker, MapView) so behavior doesn't shift.

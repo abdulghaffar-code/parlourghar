@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Salon } from "@/types";
-import { MAPBOX_STYLE, isMapboxConfigured, loadMapboxGl, circlePolygon } from "@/lib/mapbox";
+import { MAPBOX_STYLE, MAPBOX_STYLE_SATELLITE, isMapboxConfigured, loadMapboxGl, circlePolygon } from "@/lib/mapbox";
 
 export type MapLanguage = "en" | "local";
+export type MapStyleMode = "streets" | "satellite";
 
 const RADIUS_SOURCE = "search-radius";
 const RADIUS_LAYER_FILL = "search-radius-fill";
@@ -16,12 +17,14 @@ interface MapViewProps {
   /** [lat, lng] — kept in this order to match how callers already track center. */
   center: [number, number];
   radiusKm: number;
-  salons: Salon[];
+  salons: (Salon & { isWithinRadius?: boolean })[];
   selectedSalonId: string | null;
   onSalonClick: (salon: Salon) => void;
   /** Fired when the user clicks/taps the map to drop a custom location pin. */
   onMapClick?: (latlng: { lat: number; lng: number }) => void;
   language?: MapLanguage;
+  /** "streets" (default) or "satellite" — the map page's "Layers" button toggles this. */
+  mapStyle?: MapStyleMode;
   /** Road route geometry from the Directions API — drawn when a "Get Route" result is available. */
   routeGeometry?: { type: "LineString"; coordinates: [number, number][] } | null;
   /** "Book Now" clicked inside a marker's popup. */
@@ -32,23 +35,39 @@ interface MapViewProps {
 
 // A clicked/selected marker turns pink so it's obvious which pin was tapped.
 const MARKER_SELECTED_COLOR = "#EC4899";
+// Within the current search radius vs. outside it — the color is the primary
+// "is this one in range" signal, not open/busy status.
+const MARKER_IN_RADIUS_COLOR = "#C2185B";
+const MARKER_OUT_OF_RADIUS_COLOR = "#9CA3AF";
 
-function salonMarkerEl(salon: Salon, isSelected: boolean) {
-  const color = isSelected ? MARKER_SELECTED_COLOR : salon.isOpenNow ? "#C2185B" : "#9CA3AF";
+function salonMarkerEl(salon: Salon & { isWithinRadius?: boolean }, isSelected: boolean) {
+  const color = isSelected
+    ? MARKER_SELECTED_COLOR
+    : salon.isWithinRadius
+      ? MARKER_IN_RADIUS_COLOR
+      : MARKER_OUT_OF_RADIUS_COLOR;
   const size = isSelected ? 36 : 28;
   const el = document.createElement("div");
   el.style.width = `${size}px`;
   el.style.height = `${size}px`;
   el.style.cursor = "pointer";
-  el.innerHTML = `<div style="
+  // Two nested wrappers, deliberately never on `el` itself: Mapbox owns the
+  // outer element's `transform` for positioning on the map, so an animation
+  // fighting over that same property would fling the pin off its actual
+  // coordinate. The bounce class goes on a middle wrapper (translateY only);
+  // the innermost div keeps the pin's own `rotate(-45deg)` teardrop tilt —
+  // a CSS animation on `transform` fully replaces it rather than combining
+  // with it, so the rotation has to live on a separate element from the bounce.
+  const bounceClass = salon.isWithinRadius && !isSelected ? "animate-bounce" : "";
+  el.innerHTML = `<div class="${bounceClass}"><div style="
     width:${size}px;height:${size}px;
     background:${color};
     border:3px solid #fff;
     border-radius:50% 50% 50% 0;
     transform:rotate(-45deg);
     box-shadow:0 2px 8px rgba(0,0,0,0.3);
-    transition:all 0.2s;
-  "></div>`;
+    transition:background-color 0.2s, width 0.2s, height 0.2s;
+  "></div></div>`;
   return el;
 }
 
@@ -103,6 +122,25 @@ function salonPopupContent(salon: Salon, handlers: { onBook?: () => void; onView
   return wrap;
 }
 
+/** (Re-)adds the search-radius circle source/layers to `map`. Needed both
+ *  right after the map first loads and again after every `setStyle()` call
+ *  (switching styles wipes every custom source/layer, markers aside). */
+function addRadiusLayers(map: any, center: [number, number], radiusKm: number) {
+  map.addSource(RADIUS_SOURCE, { type: "geojson", data: circlePolygon([center[1], center[0]], radiusKm) });
+  map.addLayer({
+    id: RADIUS_LAYER_FILL,
+    type: "fill",
+    source: RADIUS_SOURCE,
+    paint: { "fill-color": "#C2185B", "fill-opacity": 0.08 },
+  });
+  map.addLayer({
+    id: RADIUS_LAYER_LINE,
+    type: "line",
+    source: RADIUS_SOURCE,
+    paint: { "line-color": "#C2185B", "line-width": 2, "line-dasharray": [2, 1.5] },
+  });
+}
+
 function userMarkerEl() {
   const el = document.createElement("div");
   el.style.width = "22px";
@@ -123,6 +161,7 @@ export function MapView({
   onSalonClick,
   onMapClick,
   language = "local",
+  mapStyle = "streets",
   routeGeometry,
   onBookSalon,
   onViewDetails,
@@ -170,19 +209,7 @@ export function MapView({
 
       map.on("load", () => {
         loadedRef.current = true;
-        map.addSource(RADIUS_SOURCE, { type: "geojson", data: circlePolygon([center[1], center[0]], radiusKm) });
-        map.addLayer({
-          id: RADIUS_LAYER_FILL,
-          type: "fill",
-          source: RADIUS_SOURCE,
-          paint: { "fill-color": "#C2185B", "fill-opacity": 0.08 },
-        });
-        map.addLayer({
-          id: RADIUS_LAYER_LINE,
-          type: "line",
-          source: RADIUS_SOURCE,
-          paint: { "line-color": "#C2185B", "line-width": 2, "line-dasharray": [2, 1.5] },
-        });
+        addRadiusLayers(map, center, radiusKm);
         try {
           map.setLanguage?.(language === "en" ? "en" : "auto");
         } catch {
@@ -218,6 +245,44 @@ export function MapView({
       // Ignore if unsupported by the current style
     }
   }, [language]);
+
+  // "Layers" toggle — swap the base style (streets/satellite). Skipped on
+  // the very first render: the map is already created with the right style
+  // then, and mapStyle hasn't actually changed yet, so there'd be nothing to
+  // do beyond an unnecessary reload. setStyle() wipes every custom
+  // source/layer (radius circle, route line) — markers survive since they're
+  // plain DOM overlays, not part of the style — so both get rebuilt once the
+  // new style finishes loading.
+  const isFirstStyleRender = useRef(true);
+  useEffect(() => {
+    if (isFirstStyleRender.current) {
+      isFirstStyleRender.current = false;
+      return;
+    }
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    map.setStyle(mapStyle === "satellite" ? MAPBOX_STYLE_SATELLITE : MAPBOX_STYLE);
+    map.once("style.load", () => {
+      addRadiusLayers(map, center, radiusKm);
+      if (routeGeometry) {
+        const data = { type: "Feature" as const, properties: {}, geometry: routeGeometry };
+        map.addSource(ROUTE_SOURCE, { type: "geojson", data });
+        map.addLayer({
+          id: ROUTE_LAYER,
+          type: "line",
+          source: ROUTE_SOURCE,
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#2563eb", "line-width": 4, "line-opacity": 0.85 },
+        });
+      }
+      try {
+        map.setLanguage?.(language === "en" ? "en" : "auto");
+      } catch {
+        // Ignore if unsupported by the new style
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapStyle]);
 
   // User-location marker, re-plotted whenever the center changes.
   useEffect(() => {

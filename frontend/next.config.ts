@@ -68,6 +68,15 @@ const nextConfig: NextConfig = {
       "@radix-ui/react-tabs",
     ],
   },
+
+  // /about and /support were renamed to /how-to-use and /contact-us — keep
+  // any old bookmarks/shared links/search-engine results working.
+  async redirects() {
+    return [
+      { source: "/about", destination: "/how-to-use", permanent: true },
+      { source: "/support", destination: "/contact-us", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

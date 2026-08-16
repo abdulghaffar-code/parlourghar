@@ -16,7 +16,6 @@ import {
   ArrowRight,
   Send,
   Shield,
-  ExternalLink,
   Loader2,
   Heart,
   HelpCircle,
@@ -32,6 +31,7 @@ import { z } from "zod";
 import { supportApi } from "@/lib/api-client";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
+import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -109,40 +109,44 @@ const FAQS: FaqItem[] = [
 const CONTACT_CHANNELS = [
   {
     icon: MessageSquare,
-    label: "WhatsApp Support",
-    description: "Quick responses within 5 minutes",
-    action: "Chat Now",
+    label: "WhatsApp",
+    detail: "+92 337 3096516",
+    description: "Fastest way to reach us — usually within 15 minutes.",
+    action: "Chat on WhatsApp",
     href: "https://wa.me/923373096516",
     variant: "whatsapp",
   },
   {
     icon: Mail,
-    label: "Email Support",
-    description: "Get a reply within 24 hours",
-    action: "Send Email",
+    label: "Email",
+    detail: "abdulghaffar15a@gmail.com",
+    description: "Best for detailed questions — we reply within 24 hours.",
+    action: "Send an Email",
     href: "mailto:abdulghaffar15a@gmail.com",
     variant: "email",
   },
   {
     icon: Ticket,
     label: "Support Ticket",
-    description: "Track your request status",
-    action: "Create Ticket",
+    detail: "Tracked from start to resolved",
+    description: "Sign in and log a request below — we'll follow it through.",
+    action: "Open a Ticket",
     href: "#",
     variant: "ticket",
   },
   {
     icon: Phone,
-    label: "Phone Support",
-    description: "9 AM – 9 PM, 7 days a week",
-    action: "Call Us",
+    label: "Phone",
+    detail: "+92 337 3096516",
+    description: "9 AM – 9 PM, every day of the week.",
+    action: "Call Now",
     href: "tel:+923373096516",
     variant: "phone",
   },
 ];
 
 const SUPPORT_STATS = [
-  { icon: Headphones, value: "< 5 min", label: "Avg. Response Time" },
+  { icon: Headphones, value: "15 min", label: "Avg. Response Time" },
   { icon: Heart, value: "98%", label: "Client Satisfaction" },
   { icon: CheckCircle, value: "12K+", label: "Issues Resolved" },
 ];
@@ -184,18 +188,25 @@ const contactSchema = z.object({
 });
 type ContactFormValues = z.infer<typeof contactSchema>;
 
-export default function SupportPage() {
+export function ContactUsClient() {
   const [activeCategory, setActiveCategory] = useState<FaqCategory>("all");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [sent, setSent] = useState(false);
+  // Tracked separately from RHF's own isSubmitting: the actual ticket POST
+  // happens inside requireAuth's callback, which onSubmit fires but doesn't
+  // await — so RHF would mark the form "done submitting" the instant that
+  // callback is *handed off*, not when the request it kicks off actually
+  // finishes (and any failure in it would go unhandled/silent).
+  const [submitting, setSubmitting] = useState(false);
   const messageRef = useRef<HTMLDivElement>(null);
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
+  const pushToast = useToastStore((s) => s.push);
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
     reset,
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
@@ -212,11 +223,21 @@ export default function SupportPage() {
     });
   }, [activeCategory, searchQuery]);
 
-  async function onSubmit(values: ContactFormValues) {
+  function onSubmit(values: ContactFormValues) {
     requireAuth(async () => {
-      await supportApi.createTicket({ subject: values.subject, message: values.message });
-      setSent(true);
-      reset();
+      setSubmitting(true);
+      try {
+        await supportApi.createTicket({ subject: values.subject, message: values.message });
+        setSent(true);
+        reset();
+      } catch (err: unknown) {
+        const message =
+          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+          "Couldn't send your message. Please try again.";
+        pushToast({ variant: "error", title: "Message not sent", description: String(message) });
+      } finally {
+        setSubmitting(false);
+      }
     });
   }
 
@@ -297,7 +318,7 @@ export default function SupportPage() {
               className="mx-auto mt-8 max-w-xl"
             >
               <div className="group relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/50 transition-colors group-focus-within:text-white" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-white/80 transition-colors group-focus-within:text-white" />
                 <input
                   type="text"
                   aria-label="Search frequently asked questions"
@@ -368,39 +389,31 @@ export default function SupportPage() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 * i }}
-                whileHover={{ y: -4 }}
-                className="group relative overflow-hidden rounded-2xl bg-white p-6 shadow-lg shadow-black/5 transition-all duration-300 hover:shadow-xl hover:shadow-black/10"
+                whileHover={{ y: -3 }}
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-lg hover:shadow-black/5"
               >
-                {/* Gradient accent line at top */}
-                <div
-                  className={cn(
-                    "absolute inset-x-0 top-0 h-1 bg-gradient-to-r",
-                    styles.gradient
-                  )}
-                />
-
-                <div className="flex items-start justify-between">
-                  <div className={cn("flex h-12 w-12 items-center justify-center rounded-xl", styles.iconBg)}>
-                    <channel.icon className="h-6 w-6" />
+                <div className="flex items-center gap-3.5">
+                  <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl", styles.iconBg)}>
+                    <channel.icon className="h-5.5 w-5.5" />
                   </div>
-                  <ExternalLink className="h-4 w-4 text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-[#2B1E20]">{channel.label}</h3>
+                    <p className="truncate text-xs font-medium text-gray-400">{channel.detail}</p>
+                  </div>
                 </div>
 
-                <h3 className="mt-4 font-bold text-[#2B1E20]">{channel.label}</h3>
-                <p className="mt-1 text-sm text-gray-500">{channel.description}</p>
+                <p className="mt-4 flex-1 text-sm leading-relaxed text-gray-500">{channel.description}</p>
 
-                <div className="mt-4">
-                  <ChannelTag
-                    {...(channelProps as Record<string, unknown>)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all group-hover:gap-2",
-                      styles.btnClass
-                    )}
-                  >
-                    {channel.action}
-                    <ArrowRight className="h-3 w-3" />
-                  </ChannelTag>
-                </div>
+                <ChannelTag
+                  {...(channelProps as Record<string, unknown>)}
+                  className={cn(
+                    "mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all group-hover:gap-2.5",
+                    styles.btnClass
+                  )}
+                >
+                  {channel.action}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </ChannelTag>
               </motion.div>
             );
           })}
@@ -656,10 +669,10 @@ export default function SupportPage() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={submitting}
                     className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-6 py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B8536B] hover:shadow-lg hover:shadow-[#B8536B]/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isSubmitting ? (
+                    {submitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Sending...
@@ -758,7 +771,7 @@ export default function SupportPage() {
       <LoginPromptModal
         open={showLoginModal}
         onClose={closeLoginModal}
-        redirectTo="/support"
+        redirectTo="/contact-us"
       />
 
       {/* ── Bottom spacing ── */}
