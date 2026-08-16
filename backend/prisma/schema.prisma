@@ -96,6 +96,8 @@ model User {
   role            UserRole  @default(CLIENT)
   area            String?
   avatarUrl       String?
+  gender          String?
+  dateOfBirth     DateTime? @db.Date
   isSuspended     Boolean   @default(false)
   // Email verification (OTP) — clients must verify before their first login.
   // Google accounts skip this: Google already verifies the email for us.

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Settings, ExternalLink, Menu, ArrowLeft } from "lucide-react";
@@ -21,11 +21,24 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
   const { user } = useAuthStore();
   const { items, unread, markAllRead } = useNotificationStore();
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   function toggleNotifications() {
     setOpen((o) => !o);
     if (!open) markAllRead();
   }
+
+  // Close the dropdown when clicking anywhere outside it.
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-brand-magenta-300/20 bg-white/90 px-4 backdrop-blur-md sm:px-6">
@@ -59,7 +72,7 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
-        <div className="relative">
+        <div className="relative" ref={panelRef}>
           <button
             onClick={toggleNotifications}
             className="relative rounded-full p-2 text-gray-500 hover:bg-brand-purple-500/5 transition-colors"
@@ -74,7 +87,7 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
           </button>
 
           {open && (
-            <div className="absolute right-0 top-11 z-50 w-72 overflow-hidden rounded-xl border border-brand-magenta-300/20 bg-white shadow-xl">
+            <div className="absolute right-0 top-11 z-[60] w-72 overflow-hidden rounded-xl border border-brand-magenta-300/20 bg-white shadow-xl">
               <div className="border-b border-brand-magenta-300/20 px-4 py-2.5">
                 <p className="text-sm font-semibold text-brand-dark-800">Notifications</p>
               </div>

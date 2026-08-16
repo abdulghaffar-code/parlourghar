@@ -37,8 +37,9 @@ export default function ProfilePage() {
       fullName: user?.name ?? "",
       email: user?.email ?? "",
       phone: user?.phone ?? "",
-      gender: "",
-      dob: "",
+      gender: user?.gender ?? "",
+      // Stored as a date-only column; take just the YYYY-MM-DD the <input type="date"> wants.
+      dob: user?.dateOfBirth ? user.dateOfBirth.slice(0, 10) : "",
       area: user?.area ?? "",
     };
   }, [user]);
@@ -57,7 +58,10 @@ export default function ProfilePage() {
   const saveMutation = useMutation({
     mutationFn: (body: Record<string, unknown>) => authApi.updateProfile(body).then((r) => r.data),
     onSuccess: (data) => {
-      updateUser({ name: data.name, phone: data.phone, area: data.area, avatarUrl: data.avatarUrl });
+      updateUser({
+        name: data.name, phone: data.phone, area: data.area, avatarUrl: data.avatarUrl,
+        gender: data.gender, dateOfBirth: data.dateOfBirth,
+      });
       pushToast({ variant: "success", title: "Profile updated", description: "Your changes have been saved." });
     },
     onError: (err: any) => {
@@ -137,10 +141,18 @@ export default function ProfilePage() {
   const dirty =
     form.fullName !== initial.fullName ||
     form.phone !== initial.phone ||
-    form.area !== initial.area;
+    form.area !== initial.area ||
+    form.gender !== initial.gender ||
+    form.dob !== initial.dob;
 
   function handleSave() {
-    saveMutation.mutate({ name: form.fullName.trim(), phone: form.phone || undefined, area: form.area || undefined });
+    saveMutation.mutate({
+      name: form.fullName.trim(),
+      phone: form.phone || undefined,
+      area: form.area || undefined,
+      gender: form.gender,
+      dateOfBirth: form.dob || null,
+    });
   }
 
   return (

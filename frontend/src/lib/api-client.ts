@@ -135,6 +135,8 @@ export const authApi = {
     phone?: string;
     area?: string;
     avatarUrl?: string | null;
+    gender?: string;
+    dateOfBirth?: string | null;
     currentPassword?: string;
     newPassword?: string;
   }) => api.patch("/auth/me", body),

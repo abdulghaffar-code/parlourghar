@@ -21,7 +21,7 @@ const WASENDER_SEND_URL = "https://www.wasenderapi.com/api/send-message";
 // The public site's own URL — NOT process.env.API_URL, which is this
 // backend's own address. Every WhatsApp notice that links somewhere on the
 // site (booking updates, approvals, etc.) builds its link off this.
-export const FRONTEND_URL = process.env.FRONTEND_URL ?? "https://parlourghar.vercel.app";
+export const FRONTEND_URL = process.env.FRONTEND_URL ?? "https://findparlour.com";
 
 /** "Aug 20, 2026, 3:00 PM" in Karachi local time, for WhatsApp message bodies. */
 export function formatKarachiDateTime(date: Date): string {

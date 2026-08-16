@@ -44,7 +44,10 @@ services:
       - key: DATABASE_URL
         type: SECRET # paste the Neon connection string (direct, not pooled)
       - key: CORS_ORIGIN
-        value: https://parlourghar.vercel.app
+        value: https://findparlour.com,https://www.findparlour.com,https://parlourghar.vercel.app
+        type: GENERAL
+      - key: FRONTEND_URL
+        value: https://findparlour.com
         type: GENERAL
       - key: JWT_ACCESS_EXPIRES_IN
         value: 15m

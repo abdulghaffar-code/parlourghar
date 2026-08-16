@@ -64,6 +64,8 @@ type SafeUser = {
   role: string;
   area: string | null;
   avatarUrl: string | null;
+  gender: string | null;
+  dateOfBirth: Date | null;
   isEmailVerified: boolean;
   createdAt: Date;
 };
@@ -72,8 +74,8 @@ type SafeUser = {
 // record into a response — it carries passwordHash, otpHash, isSuspended,
 // etc. Use this helper to strip it down every time.
 function toSafeUser(user: Record<string, unknown>): SafeUser {
-  const { id, name, email, phone, role, area, avatarUrl, isEmailVerified, createdAt } = user as any;
-  return { id, name, email, phone, role, area, avatarUrl, isEmailVerified, createdAt };
+  const { id, name, email, phone, role, area, avatarUrl, gender, dateOfBirth, isEmailVerified, createdAt } = user as any;
+  return { id, name, email, phone, role, area, avatarUrl, gender: gender ?? null, dateOfBirth: dateOfBirth ?? null, isEmailVerified, createdAt };
 }
 
 // Hard session cap: the user must log in again this many hours after login,
@@ -133,6 +135,8 @@ const SAFE_USER_SELECT = {
   role: true,
   area: true,
   avatarUrl: true,
+  gender: true,
+  dateOfBirth: true,
   isEmailVerified: true,
   createdAt: true,
 } as const;
@@ -474,7 +478,7 @@ export async function logout(refreshToken?: string) {
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
+    select: SAFE_USER_SELECT,
   });
   if (!user) return null;
   return withOnboardingStatus(user);
@@ -492,6 +496,8 @@ export async function updateProfile(userId: string, dto: UpdateProfileInput) {
   if (dto.phone !== undefined) data.phone = dto.phone ? toE164Pk(dto.phone) : null;
   if (dto.area !== undefined) data.area = dto.area ?? null;
   if (dto.avatarUrl !== undefined) data.avatarUrl = dto.avatarUrl;
+  if (dto.gender !== undefined) data.gender = dto.gender || null;
+  if (dto.dateOfBirth !== undefined) data.dateOfBirth = dto.dateOfBirth ? new Date(dto.dateOfBirth) : null;
 
   if (dto.newPassword) {
     // Google-only accounts have no password yet — let them set their first
@@ -511,7 +517,7 @@ export async function updateProfile(userId: string, dto: UpdateProfileInput) {
     updated = await prisma.user.update({
       where: { id: userId },
       data,
-      select: { id: true, name: true, email: true, phone: true, role: true, area: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
+      select: SAFE_USER_SELECT,
     });
   } catch (err) {
     if (isDuplicateOn(err, "phone")) {

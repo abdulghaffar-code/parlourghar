@@ -43,6 +43,9 @@ export const updateProfileSchema = z.object({
     .optional(),
   area: z.string().optional(),
   avatarUrl: z.string().url().optional().nullable(),
+  // Empty string clears the field back to "Prefer not to say" / unset.
+  gender: z.enum(["Female", "Male", "Other", ""]).optional(),
+  dateOfBirth: z.string().optional().nullable(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(8).optional(),
 });

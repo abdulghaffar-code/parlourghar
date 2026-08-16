@@ -10,6 +10,8 @@ export interface User {
   role: UserRole;
   area?: string;
   avatarUrl?: string;
+  gender?: string | null;
+  dateOfBirth?: string | null;
   createdAt: string;
   /** Present for SALON_OWNER accounts only. */
   onboardingStatus?: OnboardingStatus;
