@@ -3,7 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
       // Local backend's uploads/ fallback (used when Cloudinary isn't
       // configured). A remotePattern with no `port` only matches the
       // protocol's default port (80) — since the API runs on 3004, every

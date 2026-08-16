@@ -22,7 +22,7 @@ const FALLBACK = [
   {
     name: "Sana Ahmed",
     location: "Clifton, Karachi",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80",
+    avatar: "/stock/unsplash-1494790108377-be9c29b29330.jpg",
     rating: 5,
     text: "Absolutely love ParlourGhar! I booked a bridal makeup trial in minutes. The artist was incredibly talented and the pricing was transparent. No hidden fees whatsoever.",
     service: "Bridal Makeup",
@@ -30,7 +30,7 @@ const FALLBACK = [
   {
     name: "Fatima Khan",
     location: "DHA, Karachi",
-    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80",
+    avatar: "/stock/unsplash-1438761681033-6461ffad8d80.jpg",
     rating: 5,
     text: "The real-time slot feature is a game changer. I can see exactly when my stylist is free and book instantly. The quality of service has been consistently excellent.",
     service: "Hair Styling",
@@ -38,7 +38,7 @@ const FALLBACK = [
   {
     name: "Zara Ali",
     location: "Gulshan, Karachi",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80",
+    avatar: "/stock/unsplash-1534528741775-53994a69daeb.jpg",
     rating: 5,
     text: "I was skeptical about booking salons online, but ParlourGhar changed my mind. Verified reviews, real photos, and the pay-at-salon option makes it risk-free.",
     service: "Facial & Spa",
@@ -46,7 +46,7 @@ const FALLBACK = [
   {
     name: "Ayesha Malik",
     location: "North Nazimabad",
-    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&q=80",
+    avatar: "/stock/unsplash-1544005313-94ddf0286df2.jpg",
     rating: 4,
     text: "Found my go-to salon through ParlourGhar. The map feature showing nearby parlours is super convenient. Highly recommend for anyone in Karachi!",
     service: "Manicure",

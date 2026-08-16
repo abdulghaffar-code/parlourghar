@@ -1,9 +1,10 @@
 ﻿"use client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Scissors, Sparkle } from "lucide-react";
 import { StaggerReveal } from "@/components/effects/TextReveal";
+import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
   {
@@ -36,30 +37,30 @@ const CATEGORIES = [
   },
   {
     label: "Waxing & Threading",
-    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?w=1200&q=90",
+    image: "/stock/unsplash-1616394584738-fc6e612e71b9.jpg",
     icon: Sparkle,
   },
   {
     label: "Party Makeup",
-    image: "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=1200&q=90",
+    image: "/stock/unsplash-1487412947147-5cebf100ffc2.jpg",
   },
   {
     label: "Skin Treatments",
-    image: "https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?w=1200&q=90",
+    image: "/stock/unsplash-1512290923902-8a9f81dc236c.jpg",
     icon: Sparkle,
   },
   {
     label: "Keratin & Smoothing",
-    image: "https://images.unsplash.com/photo-1526947425960-945c6e72858f?w=1200&q=90",
+    image: "/stock/unsplash-1526947425960-945c6e72858f.jpg",
     icon: Scissors,
   },
   {
     label: "Spa Packages",
-    image: "https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=1200&q=90",
+    image: "/stock/unsplash-1633681926022-84c23e8cb2d6.jpg",
   },
   {
     label: "Kids Salon",
-    image: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=1200&q=90",
+    image: "/stock/unsplash-1522337660859-02fbefca4702.jpg",
     icon: Sparkle,
   },
 ];
@@ -72,6 +73,12 @@ export function CategoryGrid() {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const currentX = useRef(0);
   const isHovered = useRef(false);
+  // Which card (by belt index) is currently hovered/tapped, if any — drives
+  // the "blur every other card" spotlight effect. Deliberately scoped to a
+  // specific card rather than the whole stage: hovering the gaps between
+  // cards, or the container's own padding, must NOT pause the belt or blur
+  // anything — only touching an actual card should.
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   // Cached geometry for the ambient tilt calc below — computed once (and on
   // resize), never inside the per-frame loop. Reading getBoundingClientRect()
   // on every card every frame forces a layout read 60x/sec across ~36
@@ -184,16 +191,13 @@ export function CategoryGrid() {
       </div>
 
       {/* ── Full-width stage (outside the max-w-7xl column above) — the
-           belt slides continuously; hovering the stage blurs/dims every
-           card, hovering one specific card un-blurs + scales + lifts
-           *that* card above the rest (the `!` = !important, matching the
-           reference — needed so the single-card hover styles win over the
-           stage-wide group-hover blur applying to the same element). */}
-      <div
-        onMouseEnter={() => (isHovered.current = true)}
-        onMouseLeave={() => (isHovered.current = false)}
-        className="group relative flex h-[22rem] w-full items-center justify-center overflow-hidden sm:h-[28rem] lg:h-[34rem]"
-      >
+           belt slides continuously; hovering/tapping one specific card
+           pauses the belt and blurs/dims every *other* card, lifting that
+           one card above the rest (the `!` = !important, matching the
+           reference). The pause/blur is wired to each card individually
+           (below), not this stage — hovering the gaps or padding in here
+           must do nothing. */}
+      <div className="relative flex h-[22rem] w-full items-center justify-center overflow-hidden sm:h-[28rem] lg:h-[34rem]">
         <div ref={trackRef} className="absolute flex gap-6 will-change-transform">
           {belt.map((cat, i) => {
             return (
@@ -206,6 +210,10 @@ export function CategoryGrid() {
                   router.push(`/find-parlour?service=${encodeURIComponent(cat.label)}`)
                 }
                 onMouseEnter={(e) => {
+                  // Pause the belt and blur every other card — scoped to
+                  // this specific card, not the stage it sits in.
+                  isHovered.current = true;
+                  setHoveredIndex(i);
                   // The base class below deliberately leaves `transform`
                   // out of transition-property, so the per-frame ambient
                   // writes above apply instantly (no stutter). That means
@@ -221,6 +229,8 @@ export function CategoryGrid() {
                   e.currentTarget.style.transitionProperty = "transform, filter, box-shadow";
                 }}
                 onMouseLeave={(e) => {
+                  isHovered.current = false;
+                  setHoveredIndex((curr) => (curr === i ? null : curr));
                   // Keep the transform transition armed just long enough
                   // for the shrink-back-down animation to finish, then
                   // disarm it so the resumed ambient JS writes go back to
@@ -231,7 +241,10 @@ export function CategoryGrid() {
                     leaveTimers.current[i] = null;
                   }, 420);
                 }}
-                className="relative h-[17rem] w-[11rem] shrink-0 cursor-pointer overflow-hidden rounded-[20px] shadow-[0_10px_30px_rgba(43,30,32,0.18)] transition-[filter,box-shadow] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:opacity-60 group-hover:blur-[6px] hover:!z-[100] hover:!scale-[1.15] hover:!-translate-y-6 hover:!rotate-0 hover:!opacity-100 hover:!blur-none hover:!shadow-[0_20px_40px_rgba(184,83,107,0.4)] sm:h-[22rem] sm:w-[14rem] lg:h-[26rem] lg:w-[17rem]"
+                className={cn(
+                  "relative h-[17rem] w-[11rem] shrink-0 cursor-pointer overflow-hidden rounded-[20px] shadow-[0_10px_30px_rgba(43,30,32,0.18)] transition-[filter,box-shadow] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:!z-[100] hover:!scale-[1.15] hover:!-translate-y-6 hover:!rotate-0 hover:!opacity-100 hover:!blur-none hover:!shadow-[0_20px_40px_rgba(184,83,107,0.4)] sm:h-[22rem] sm:w-[14rem] lg:h-[26rem] lg:w-[17rem]",
+                  hoveredIndex !== null && hoveredIndex !== i && "opacity-60 blur-[6px]"
+                )}
               >
                 <Image
                   src={cat.image}

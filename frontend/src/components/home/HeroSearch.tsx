@@ -162,7 +162,7 @@ function HeroVisual() {
           <div className="animate-hero-card-float will-change-transform h-full w-full">
             <div className="relative h-full w-full overflow-hidden rounded-[2rem] border-4 border-white shadow-[0_30px_70px_-20px_rgba(184,83,107,0.4)]">
               <Image
-                src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                src="/stock/unsplash-1596462502278-27bfdc403348.jpg"
                 alt="Salon treatment in progress"
                 fill
                 sizes="(max-width: 1024px) 60vw, 30vw"

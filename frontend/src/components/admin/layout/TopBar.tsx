@@ -1,19 +1,49 @@
 "use client";
-import { Bell, Settings, Search, Menu } from "lucide-react";
-import { useState } from "react";
+import { Bell, Settings, Search, Menu, ExternalLink, LogOut, UserCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/store/authStore";
-import { merchantsApi } from "@/lib/api-client";
+import { useLogout } from "@/hooks/useAuth";
+import { merchantsApi, adminNotificationsApi } from "@/lib/api-client";
+import { timeAgo } from "@/lib/utils";
 
 interface TopBarProps {
   onMenuClick: () => void;
 }
 
+/** Closes an open dropdown when the user clicks anywhere outside `ref`. */
+function useClickOutside(ref: React.RefObject<HTMLElement | null>, active: boolean, onOutside: () => void) {
+  useEffect(() => {
+    if (!active) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) onOutside();
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [active, ref, onOutside]);
+}
+
 export function TopBar({ onMenuClick }: TopBarProps) {
   const { user } = useAuthStore();
+  const logout = useLogout();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+  useClickOutside(notifRef, notifOpen, () => setNotifOpen(false));
+  const feed = useQuery({
+    queryKey: ["admin-notifications-preview"],
+    queryFn: () => adminNotificationsApi.getFeed(5).then((r) => r.data),
+    enabled: notifOpen,
+  });
+  const recent = feed.data?.activities ?? [];
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  useClickOutside(profileRef, profileOpen, () => setProfileOpen(false));
 
   async function handleSearch(q: string) {
     setQuery(q);
@@ -64,14 +94,46 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
-        <Link
-          href="/admin/notifications"
-          title="Notifications"
-          className="relative rounded-lg p-2 text-gray-500 hover:bg-[#B8536B]/5 transition-colors"
-        >
-          <Bell className="h-4 w-4" />
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B8536B]" />
-        </Link>
+        <div className="relative" ref={notifRef}>
+          <button
+            onClick={() => setNotifOpen((o) => !o)}
+            title="Notifications"
+            className="relative rounded-lg p-2 text-gray-500 hover:bg-[#B8536B]/5 transition-colors"
+          >
+            <Bell className="h-4 w-4" />
+            <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B8536B]" />
+          </button>
+
+          {notifOpen && (
+            <div className="absolute right-0 top-11 z-[60] w-72 overflow-hidden rounded-xl border border-[#F6D6DB]/30 bg-white shadow-xl">
+              <div className="border-b border-[#F6D6DB]/20 px-4 py-2.5">
+                <p className="text-sm font-semibold text-[#2B1E20]">Notifications</p>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {feed.isLoading ? (
+                  <p className="px-4 py-6 text-center text-xs text-gray-400">Loading…</p>
+                ) : recent.length === 0 ? (
+                  <p className="px-4 py-6 text-center text-xs text-gray-400">No notifications yet.</p>
+                ) : (
+                  recent.map((a: any) => (
+                    <div key={a.id} className="border-b border-[#F6D6DB]/10 px-4 py-2.5 last:border-b-0 hover:bg-[#B8536B]/5">
+                      <p className="text-sm font-medium text-[#2B1E20]">{a.description}</p>
+                      <p className="mt-0.5 text-[11px] text-gray-400">{timeAgo(a.createdAt)}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+              <Link
+                href="/admin/notifications"
+                onClick={() => setNotifOpen(false)}
+                className="flex items-center justify-center gap-1.5 border-t border-[#F6D6DB]/20 px-4 py-2.5 text-xs font-semibold text-[#B8536B] hover:bg-[#B8536B]/5 transition-colors"
+              >
+                View All Notifications <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+          )}
+        </div>
+
         <Link
           href="/admin/settings"
           title="Settings"
@@ -79,13 +141,41 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         >
           <Settings className="h-4 w-4" />
         </Link>
-        <Link
-          href="/admin/profile"
-          title="My Profile"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white text-xs font-bold shadow-sm transition-transform hover:scale-105"
-        >
-          {user?.name?.charAt(0) ?? "A"}
-        </Link>
+
+        <div className="relative" ref={profileRef}>
+          <button
+            onClick={() => setProfileOpen((o) => !o)}
+            title="My Profile"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white text-xs font-bold shadow-sm transition-transform hover:scale-105"
+          >
+            {user?.name?.charAt(0) ?? "A"}
+          </button>
+
+          {profileOpen && (
+            <div className="absolute right-0 top-11 z-[60] w-52 overflow-hidden rounded-xl border border-[#F6D6DB]/30 bg-white shadow-xl">
+              <div className="border-b border-[#F6D6DB]/20 px-4 py-2.5">
+                <p className="truncate text-sm font-semibold text-[#2B1E20]">{user?.name ?? "Admin"}</p>
+                <p className="truncate text-[11px] text-gray-400">{user?.email}</p>
+              </div>
+              <Link
+                href="/admin/profile"
+                onClick={() => setProfileOpen(false)}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm text-[#2B1E20] hover:bg-[#B8536B]/5"
+              >
+                <UserCircle className="h-4 w-4 text-gray-400" /> My Profile
+              </Link>
+              <button
+                onClick={() => {
+                  setProfileOpen(false);
+                  logout();
+                }}
+                className="flex w-full items-center gap-2 border-t border-[#F6D6DB]/10 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4" /> Logout
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
