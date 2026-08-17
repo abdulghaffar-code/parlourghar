@@ -17,6 +17,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
+import { BookingCalendar, toDateKey } from "@/components/parlour/bookings/BookingCalendar";
 import { useToastStore } from "@/store/toastStore";
 import type { BookingStatus } from "@/types";
 import type { Booking } from "@/types/parlour";
@@ -866,7 +867,13 @@ export default function BookingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("ALL");
   const [search, setSearch] = useState("");
   const [customBookingOpen, setCustomBookingOpen] = useState(false);
-  const { data: bookings } = useMerchantBookings();
+  // "YYYY-MM-DD", or null when no calendar date is selected — set by tapping
+  // a date in BookingCalendar below.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  // isLoading (not isFetching) — true only for the very first load with no
+  // cached data yet, so the background 20s poll never flashes this loader
+  // over cards that are already on screen.
+  const { data: bookings, isLoading } = useMerchantBookings();
   const updateStatus = useUpdateBookingStatus();
   const list = (bookings as Booking[] | undefined) ?? [];
 
@@ -885,13 +892,14 @@ export default function BookingsPage() {
     const tab = TABS.find((t) => t.key === activeTab)!;
     return list
       .filter((b) => !tab.statuses.length || tab.statuses.includes(b.status))
+      .filter((b) => !selectedDate || (b.slotTime && toDateKey(new Date(b.slotTime)) === selectedDate))
       .filter(
         (b) =>
           !q ||
           (b.clientName ?? "").toLowerCase().includes(q) ||
           (b.bookingRef ?? "").toLowerCase().includes(q)
       );
-  }, [list, activeTab, search]);
+  }, [list, activeTab, search, selectedDate]);
 
   // Bookings from the same multi-person wizard submission share a groupId —
   // cluster them into one array so they render as a single "party" container
@@ -946,84 +954,116 @@ export default function BookingsPage() {
         </Button>
       </div>
 
-      {/* Status tabs — accepted / pending / rejected bookings stay in their own section */}
-      <div className="mt-5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-brand-purple-100 bg-brand-purple-50/50 p-1.5">
-        {TABS.map(({ key, label, icon: Icon }) => {
-          const active = activeTab === key;
-          return (
-            <button
-              key={key}
-              onClick={() => setActiveTab(key)}
-              className={cn(
-                "group flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200",
-                active
-                  ? "bg-white text-brand-purple-700 shadow-sm ring-1 ring-brand-purple-100"
-                  : "text-gray-500 hover:bg-white/70 hover:text-brand-purple-600"
-              )}
-            >
-              <Icon className={cn("h-4 w-4", active ? "text-brand-purple-600" : "text-gray-400 group-hover:text-brand-purple-500")} />
-              {label}
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors",
-                  active ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
-                )}
-              >
-                {counts[key]}
+      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
+        {/* Calendar sidebar — sticks in place while the board scrolls, so it
+            stays reachable without having to scroll back up on a long list. */}
+        <div className="lg:sticky lg:top-6 lg:self-start">
+          <BookingCalendar bookings={list} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+        </div>
+
+        <div className="min-w-0">
+          {/* Status tabs — accepted / pending / rejected bookings stay in their own section */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-brand-purple-100 bg-brand-purple-50/50 p-1.5">
+            {TABS.map(({ key, label, icon: Icon }) => {
+              const active = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setActiveTab(key)}
+                  className={cn(
+                    "group flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200",
+                    active
+                      ? "bg-white text-brand-purple-700 shadow-sm ring-1 ring-brand-purple-100"
+                      : "text-gray-500 hover:bg-white/70 hover:text-brand-purple-600"
+                  )}
+                >
+                  <Icon className={cn("h-4 w-4", active ? "text-brand-purple-600" : "text-gray-400 group-hover:text-brand-purple-500")} />
+                  {label}
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors",
+                      active ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
+                    )}
+                  >
+                    {counts[key]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 mb-5 flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-2.5 transition-colors focus-within:border-brand-purple-300 focus-within:ring-2 focus-within:ring-brand-purple-100">
+              <Search className="h-4 w-4 text-gray-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter by client name or booking ID..."
+                className="w-full flex-1 bg-transparent text-sm focus:outline-none"
+              />
+            </div>
+            {filtered.length > 0 && (
+              <span className="hidden text-xs font-medium text-gray-400 sm:block">
+                Showing {filtered.length} of {list.length} bookings
               </span>
-            </button>
-          );
-        })}
-      </div>
+            )}
+          </div>
 
-      <div className="mt-4 mb-5 flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-1 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-2.5 transition-colors focus-within:border-brand-purple-300 focus-within:ring-2 focus-within:ring-brand-purple-100">
-          <Search className="h-4 w-4 text-gray-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by client name or booking ID..."
-            className="w-full flex-1 bg-transparent text-sm focus:outline-none"
-          />
-        </div>
-        {filtered.length > 0 && (
-          <span className="hidden text-xs font-medium text-gray-400 sm:block">
-            Showing {filtered.length} of {list.length} bookings
-          </span>
-        )}
-      </div>
+          {selectedDate && (
+            <div className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-brand-purple-50 px-4 py-2.5">
+              <span className="text-sm font-semibold text-brand-purple-700">
+                Showing bookings for {formatDate(selectedDate)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedDate(null)}
+                className="shrink-0 text-xs font-semibold text-brand-purple-600 hover:underline"
+              >
+                Show all dates
+              </button>
+            </div>
+          )}
 
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-          <Inbox className="h-8 w-8 text-gray-300" />
-          <p className="font-semibold text-gray-600">No bookings in this section</p>
-          <p className="text-sm text-gray-400">
-            {activeTab === "PENDING"
-              ? "New appointment requests will appear here for you to accept or reject."
-              : "Try a different tab or search term."}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {groups.map((g) =>
-            g.length > 1 ? (
-              <GroupedBookingCard
-                key={g[0].groupId}
-                group={g}
-                busy={updateStatus.isPending}
-                onStatusChange={handleStatusChange}
-              />
-            ) : (
-              <BookingCard
-                key={g[0].id}
-                booking={g[0]}
-                busy={updateStatus.isPending}
-                onStatusChange={handleStatusChange}
-              />
-            )
+          {isLoading ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-purple-500 border-t-transparent" />
+              <p className="text-sm font-medium text-gray-500">Loading bookings…</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
+              <Inbox className="h-8 w-8 text-gray-300" />
+              <p className="font-semibold text-gray-600">No bookings in this section</p>
+              <p className="text-sm text-gray-400">
+                {selectedDate
+                  ? "No bookings on this date. Try another date or clear the filter."
+                  : activeTab === "PENDING"
+                    ? "New appointment requests will appear here for you to accept or reject."
+                    : "Try a different tab or search term."}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {groups.map((g) =>
+                g.length > 1 ? (
+                  <GroupedBookingCard
+                    key={g[0].groupId}
+                    group={g}
+                    busy={updateStatus.isPending}
+                    onStatusChange={handleStatusChange}
+                  />
+                ) : (
+                  <BookingCard
+                    key={g[0].id}
+                    booking={g[0]}
+                    busy={updateStatus.isPending}
+                    onStatusChange={handleStatusChange}
+                  />
+                )
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
 
       <AddCustomBookingModal open={customBookingOpen} onClose={() => setCustomBookingOpen(false)} />
     </div>

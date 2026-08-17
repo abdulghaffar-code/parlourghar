@@ -34,9 +34,25 @@ export default function DashboardPage() {
     queryFn: () => staffApi.list().then((r) => r.data),
   });
 
+  // Optimistic: flips the switch the instant it's tapped instead of waiting
+  // on the PATCH + the subsequent refetch to round-trip — previously the
+  // switch sat frozen (just greyed out while disabled) until both requests
+  // resolved, which read as "the toggle doesn't do anything." Rolls back to
+  // the previous value if the save actually fails.
   const toggleAccepting = useMutation({
     mutationFn: (v: boolean) => dashboardApi.updateAcceptingBookings(v),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboard-stats"] }),
+    onMutate: async (v: boolean) => {
+      await qc.cancelQueries({ queryKey: ["dashboard-stats"] });
+      const previous = qc.getQueryData<DashboardStats>(["dashboard-stats"]);
+      qc.setQueryData<DashboardStats>(["dashboard-stats"], (old) =>
+        old ? { ...old, isAcceptingBookings: v } : old
+      );
+      return { previous };
+    },
+    onError: (_err, _v, context) => {
+      if (context?.previous) qc.setQueryData(["dashboard-stats"], context.previous);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["dashboard-stats"] }),
   });
 
   const s = stats;

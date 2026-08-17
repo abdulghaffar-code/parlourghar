@@ -109,7 +109,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-brand-purple-700">Portal Settings</h1>
           <p className="text-sm text-gray-500">Configure your working schedule and business contact details.</p>
@@ -118,7 +118,7 @@ export default function SettingsPage() {
           variant="magenta"
           onClick={() => updateSettings.mutate()}
           disabled={updateSettings.isPending}
-          className="gap-2"
+          className="w-full gap-2 self-start sm:w-auto"
         >
           <Save className="h-4 w-4" />
           {updateSettings.isPending ? "Saving…" : "Save All Changes"}
