@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Search, CalendarCheck, Star, ShieldCheck, Wallet, Zap, Bell,
-  Store, FileCheck, Rocket, PlayCircle, MapPin, Clock, Sparkles, ArrowRight,
+  Store, FileCheck, Rocket, PlayCircle, MapPin, Clock, Wand2, ArrowRight,
 } from "lucide-react";
 
 export const metadata: Metadata = { title: "How to Use" };
@@ -24,7 +24,7 @@ const CLIENT_STEPS = [
     text: "The salon reviews your request and accepts it. You get an instant notification the moment your appointment is confirmed.",
   },
   {
-    icon: Sparkles,
+    icon: Wand2,
     title: "4. Get Glam-Ready",
     text: "Visit the salon at your slot, enjoy your treatment, and pay right there. Then leave a review to help others choose.",
   },

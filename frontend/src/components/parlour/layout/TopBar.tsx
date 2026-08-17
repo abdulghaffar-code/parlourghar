@@ -41,7 +41,12 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
   }, [open]);
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-brand-magenta-300/20 bg-white/90 px-4 backdrop-blur-md sm:px-6">
+    // relative z-50: the notification dropdown below overflows past this
+    // header's own height into the main content area underneath — without
+    // an explicit raised position here, that overflow painted BEHIND the
+    // scrollable content div (its later DOM sibling), not above it, no
+    // matter how high the dropdown's own z-index was set.
+    <header className="relative z-50 flex h-16 items-center justify-between border-b border-brand-magenta-300/20 bg-white/90 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-2">
         <button
           onClick={onMenuClick}

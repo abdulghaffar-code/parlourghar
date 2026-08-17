@@ -20,7 +20,6 @@ import {
   Heart,
   HelpCircle,
   Calendar,
-  CreditCard,
   User,
   BookOpen,
   X,
@@ -41,7 +40,6 @@ import { cn } from "@/lib/utils";
 const FAQ_CATEGORIES = [
   { id: "all", label: "All", icon: HelpCircle },
   { id: "bookings", label: "Bookings", icon: Calendar },
-  { id: "payments", label: "Payments", icon: CreditCard },
   { id: "account", label: "Account", icon: User },
   { id: "general", label: "General", icon: BookOpen },
 ] as const;
@@ -69,12 +67,6 @@ const FAQS: FaqItem[] = [
     category: "general",
   },
   {
-    id: 3,
-    q: "What payment methods are accepted?",
-    a: "We support cash on service, JazzCash, Easypaisa, and major debit/credit cards at partner salons. No advance payment is required. You only pay after your service is complete.",
-    category: "payments",
-  },
-  {
     id: 4,
     q: "How do I create a salon owner account?",
     a: "Tap 'Register Your Parlour' on the homepage, fill in your name, email, phone, and password. Once registered, you'll be guided through the onboarding process to set up your salon profile.",
@@ -91,12 +83,6 @@ const FAQS: FaqItem[] = [
     q: "How long does verification take for salon owners?",
     a: "Our team typically reviews applications within 24-48 hours. You'll receive a notification the moment your salon is verified and goes live on the platform.",
     category: "account",
-  },
-  {
-    id: 7,
-    q: "Is there a refund if my stylist doesn't show up?",
-    a: "We take reliability seriously. If your stylist doesn't show up, we'll refund any amount paid and give you PKR 200 credit for your next booking. This rarely happens as we monitor all appointments closely.",
-    category: "payments",
   },
   {
     id: 8,

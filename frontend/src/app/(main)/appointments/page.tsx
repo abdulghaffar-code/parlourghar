@@ -94,11 +94,13 @@ function SalonContactRow({ salon }: { salon: Booking["salon"] }) {
 
 type TabKey = "all" | "requests" | "accepted" | "rejected";
 
+// Short labels — this row must fit all four tabs on one line on mobile
+// without horizontal scrolling, so no "Bookings"/"Req"/"Booking" suffixes.
 const TABS: { key: TabKey; label: string; icon: typeof ClipboardList }[] = [
-  { key: "all", label: "All Bookings", icon: ClipboardList },
-  { key: "requests", label: "My Request", icon: CalendarClock },
-  { key: "accepted", label: "Accepted Req", icon: CheckCircle2 },
-  { key: "rejected", label: "Rejected Booking", icon: Ban },
+  { key: "all", label: "All", icon: ClipboardList },
+  { key: "requests", label: "Requests", icon: CalendarClock },
+  { key: "accepted", label: "Accepted", icon: CheckCircle2 },
+  { key: "rejected", label: "Rejected", icon: Ban },
 ];
 
 const isRequest = (b: Booking) => b.status === "PENDING" || b.status === "AWAITING_SLOT";
@@ -675,8 +677,11 @@ export default function AppointmentsPage() {
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="mt-8 flex gap-2 overflow-x-auto border-b border-gray-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Tabs — a fixed 4-column grid (not a scroll row) so all four
+            always fit on one line even on narrow phones, with short labels
+            and tight spacing instead of the wide "All Bookings"/"Rejected
+            Booking"-style text that used to force horizontal scrolling. */}
+        <div className="mt-8 grid grid-cols-4 border-b border-gray-200">
           {TABS.map(({ key, label, icon: Icon }) => {
             const active = tab === key;
             const count =
@@ -689,17 +694,17 @@ export default function AppointmentsPage() {
                 key={key}
                 onClick={() => setTab(key)}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-4 pb-3 text-sm font-medium transition-colors",
+                  "flex min-w-0 items-center justify-center gap-1 border-b-2 px-1 pb-3 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:text-sm",
                   active
                     ? "border-brand-purple-600 text-brand-purple-700"
                     : "border-transparent text-gray-500 hover:text-gray-800"
                 )}
               >
-                <Icon className="h-4 w-4" />
-                {label}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{label}</span>
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                    "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
                     active ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
                   )}
                 >
