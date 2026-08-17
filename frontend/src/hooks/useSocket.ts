@@ -104,8 +104,17 @@ export function useSocket() {
         kind: status === "cancelled" ? "info" : "success",
       });
 
-      // Completed — prompt the client to leave a review right away.
-      if (status === "completed" && booking.salon?.id && booking.salon.slug) {
+      // Completed — prompt the client to leave a review right away, unless
+      // they already dismissed ("Maybe Later") or reviewed this exact
+      // booking earlier — otherwise a re-delivered event (e.g. the socket
+      // reconnecting and replaying the last status) reopened the popup for
+      // a booking the client had already answered.
+      if (
+        status === "completed" &&
+        booking.salon?.id &&
+        booking.salon.slug &&
+        !useReviewPromptStore.getState().dismissedBookingIds.includes(booking.id)
+      ) {
         useReviewPromptStore.getState().open({
           bookingId: booking.id,
           salonId: booking.salon.id,

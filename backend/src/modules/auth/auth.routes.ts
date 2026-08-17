@@ -4,7 +4,15 @@ import { requireAuth } from "../../middleware/auth.middleware";
 import { validate } from "../../middleware/validate.middleware";
 import { getCookie, REFRESH_COOKIE, setAuthCookies, clearAuthCookies } from "../../lib/cookies";
 import * as authService from "./auth.service";
-import { loginSchema, registerSchema, resendOtpSchema, updateProfileSchema, verifyOtpSchema } from "./auth.schemas";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resendOtpSchema,
+  resetPasswordSchema,
+  updateProfileSchema,
+  verifyOtpSchema,
+} from "./auth.schemas";
 
 export const authRouter = Router();
 
@@ -50,6 +58,22 @@ authRouter.post(
   validate(resendOtpSchema),
   asyncHandler(async (req, res) => {
     res.json(await authService.resendOtp(req.body));
+  })
+);
+
+authRouter.post(
+  "/forgot-password",
+  validate(forgotPasswordSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await authService.forgotPassword(req.body));
+  })
+);
+
+authRouter.post(
+  "/reset-password",
+  validate(resetPasswordSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await authService.resetPassword(req.body));
   })
 );
 

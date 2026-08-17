@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { Bell, Menu, X, User, MapPin, ExternalLink, Calendar } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn, getInitials, timeAgo } from "@/lib/utils";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
@@ -30,8 +30,23 @@ export function Navbar() {
   const logout = useLogout();
   const hydrated = useHydration();
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
 
   const loggedIn = hydrated && isAuthenticated;
+
+  // Tapping anywhere outside the open mobile menu (the page overlay behind
+  // it, in effect) closes it — same click-outside pattern as the
+  // notifications dropdown below.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [menuOpen]);
 
   // Admins always go to their portal. A salon owner can only reach the real
   // dashboard once their salon is APPROVED; everyone else gets the pending
@@ -71,6 +86,7 @@ export function Navbar() {
 
   return (
     <header
+      ref={headerRef}
       className={cn(
         "sticky top-0 z-40 w-full transition-all duration-300",
         isMapPage

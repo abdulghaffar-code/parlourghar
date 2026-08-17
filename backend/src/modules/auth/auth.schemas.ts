@@ -32,6 +32,18 @@ export const resendOtpSchema = z.object({
 });
 export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  email: z.string().email(),
+  otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
+  newPassword: z.string().min(8),
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 export const updateProfileSchema = z.object({
   name: z.string().min(2).optional(),
   // Empty string is allowed here (unlike registerSchema) — profile settings

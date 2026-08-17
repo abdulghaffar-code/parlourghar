@@ -80,7 +80,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     async function boot() {
       await useAuthStore.persist.rehydrate();
       useNotificationStore.persist.rehydrate();
-      useReviewPromptStore.persist.rehydrate();
+      // Awaited (unlike the notification store above): ReviewPromptWatcher's
+      // catch-up query reads dismissedBookingIds the moment it mounts — if
+      // that ran before this finished restoring it from storage, a booking
+      // the client had already dismissed looked "not dismissed yet" and its
+      // popup reopened on the next page load.
+      await useReviewPromptStore.persist.rehydrate();
 
       // The cached "logged in" flag lives in sessionStorage, which doesn't
       // survive a browser restart — so a returning visitor can land here

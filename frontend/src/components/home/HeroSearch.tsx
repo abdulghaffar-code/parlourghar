@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { Search, MapPin, Star, ShieldCheck, Flame, User } from "lucide-react";
+import { Search, MapPin, Star, ShieldCheck, Building2, User } from "lucide-react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -185,7 +185,7 @@ function HeroVisual() {
         floatDelay={0}
       />
       <FloatingChip
-        icon={Flame}
+        icon={Building2}
         label="500+ Salons"
         sub="live on Findparlour"
         className="right-0 top-1/2 -translate-y-1/2 sm:-right-4"

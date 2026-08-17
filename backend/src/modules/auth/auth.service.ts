@@ -11,7 +11,15 @@ import {
 } from "../../common/app-error";
 import { sendOtpWhatsApp, toE164Pk } from "../../lib/whatsapp";
 import { Prisma } from "../../generated/prisma/client";
-import type { LoginInput, RegisterInput, ResendOtpInput, UpdateProfileInput, VerifyOtpInput } from "./auth.schemas";
+import type {
+  ForgotPasswordInput,
+  LoginInput,
+  RegisterInput,
+  ResendOtpInput,
+  ResetPasswordInput,
+  UpdateProfileInput,
+  VerifyOtpInput,
+} from "./auth.schemas";
 
 /** True when `err` is a Prisma unique-constraint violation on the given column. */
 function isDuplicateOn(err: unknown, column: string): boolean {
@@ -467,6 +475,61 @@ export async function resendOtp(dto: ResendOtpInput) {
 
   await sendOtpWhatsApp(user.phone, otp);
   return { sent: true };
+}
+
+/**
+ * Sends a 6-digit password-reset OTP over WhatsApp, reusing the same
+ * otpHash/otpExpiresAt columns the registration flow uses — once an account
+ * is verified those fields sit idle, so this is the same one-time-code
+ * mechanism repurposed for "prove you own this account" rather than a
+ * second, parallel one. Doesn't reveal whether the email exists beyond what
+ * resendOtp already does (same NotFoundError convention), and Google-only
+ * accounts (no passwordHash) are told to use Google Sign-In instead, since
+ * they have no password to reset.
+ */
+export async function forgotPassword(dto: ForgotPasswordInput) {
+  const email = dto.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new NotFoundError("No account found for this email");
+  if (!user.passwordHash) {
+    throw new BadRequestError("This account uses Google Sign-In. Please continue with Google.");
+  }
+
+  const otp = generateOtp();
+  const otpHash = await bcrypt.hash(otp, 10);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { otpHash, otpExpiresAt: new Date(Date.now() + OTP_TTL_MS) },
+  });
+
+  await sendOtpWhatsApp(user.phone, otp);
+  return { sent: true };
+}
+
+/**
+ * Verifies the password-reset OTP and sets a new password. Deliberately
+ * does NOT log the user in — unlike verifyOtp, this isn't the tail end of a
+ * signup, so they sign in fresh with the new password afterward.
+ */
+export async function resetPassword(dto: ResetPasswordInput) {
+  const email = dto.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user || !user.otpHash || !user.otpExpiresAt || user.otpExpiresAt.getTime() < Date.now()) {
+    throw new BadRequestError("Invalid or expired code");
+  }
+  const valid = await bcrypt.compare(dto.otp, user.otpHash);
+  if (!valid) {
+    throw new BadRequestError("Invalid or expired code");
+  }
+
+  const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash, otpHash: null, otpExpiresAt: null },
+  });
+
+  return { success: true };
 }
 
 /** Revokes a refresh token server-side so it can't be used again after logout. */
