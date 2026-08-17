@@ -34,7 +34,7 @@ export function TrustBadges() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <StaggerReveal className="text-center mb-12">
           <h2 className="text-3xl font-extrabold text-white tracking-tight sm:text-4xl">
-            Why ParlourGhar?
+            Why Findparlour?
           </h2>
           <p className="mt-2 text-white/70">Built for trust, designed for beauty.</p>
         </StaggerReveal>

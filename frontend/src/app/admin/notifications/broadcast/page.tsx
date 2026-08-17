@@ -148,7 +148,7 @@ export default function BroadcastPage() {
               <div className="rounded-[20px] bg-white overflow-hidden">
                 <div className="bg-gray-100 px-3 py-2 flex items-center gap-1.5">
                   <div className="h-2 w-2 rounded-full bg-brand-magenta-500" />
-                  <span className="text-[10px] font-bold text-gray-700">ParlourGhar</span>
+                  <span className="text-[10px] font-bold text-gray-700">Findparlour</span>
                   <span className="ml-auto text-[8px] text-gray-400">now</span>
                 </div>
                 <div className="px-3 py-3">

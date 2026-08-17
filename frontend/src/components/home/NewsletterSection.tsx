@@ -71,7 +71,7 @@ export function NewsletterSection() {
             >
               <Bell className="h-5 w-5 text-white/80" />
               <span className="text-white/90 font-medium">
-                You&apos;re subscribed! Welcome to the ParlourGhar family ðŸŽ‰
+                You&apos;re subscribed! Welcome to the Findparlour family ðŸŽ‰
               </span>
             </motion.div>
           ) : (

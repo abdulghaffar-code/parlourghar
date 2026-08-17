@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
           <p className="text-sm leading-relaxed text-gray-600">
             We&apos;re finalizing the full, detailed version of this policy. In short: we collect
             the information you give us at signup (name, email, WhatsApp number, area) and the
-            bookings you make, and we use it only to run ParlourGhar — matching you with salons,
+            bookings you make, and we use it only to run Findparlour — matching you with salons,
             sending booking updates over WhatsApp, and keeping your account secure. We don&apos;t
             sell your data to third parties.
           </p>

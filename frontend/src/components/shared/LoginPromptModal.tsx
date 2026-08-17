@@ -70,7 +70,7 @@ export function LoginPromptModal({ open, onClose, redirectTo = "/" }: LoginPromp
                 />
 
                 <h2 className="mt-4 text-2xl font-extrabold text-white">
-                  Welcome to ParlourGhar
+                  Welcome to Findparlour
                 </h2>
                 <p className="mt-2 text-sm text-white/70">
                   Sign in to book premium beauty services, save your favorite salons, and

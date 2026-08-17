@@ -5,7 +5,7 @@ import { prisma } from "../../lib/prisma";
  * maintenance mode. V1 free platform — no payments, just operational settings.
  */
 export const DEFAULT_SETTINGS: Record<string, { value: string; description: string }> = {
-  platformName: { value: "ParlourGhar", description: "Public platform name" },
+  platformName: { value: "Findparlour", description: "Public platform name" },
   supportEmail: { value: "support@parlourghar.com", description: "Support / contact email shown across the platform" },
   supportPhone: { value: "+92 300 0000000", description: "Support hotline" },
   defaultCity: { value: "Karachi", description: "Default city for maps and onboarding" },

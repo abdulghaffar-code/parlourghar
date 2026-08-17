@@ -73,6 +73,13 @@ export function CategoryGrid() {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const currentX = useRef(0);
   const isHovered = useRef(false);
+  // On touch devices there's no real "hover" — the browser fakes mouseenter/
+  // mouseleave out of the tap-scroll gesture itself, so swiping a finger
+  // across the belt while scrolling the page fired pause/resume dozens of
+  // times a second, reading as the whole belt stopping and starting
+  // ("atak atak kar chalna"). Real pointer devices (mouse) still get the
+  // intentional pause-on-hover; touch just lets the belt glide continuously.
+  const supportsHover = useRef(false);
   // Which card (by belt index) is currently hovered/tapped, if any — drives
   // the "blur every other card" spotlight effect. Deliberately scoped to a
   // specific card rather than the whole stage: hovering the gaps between
@@ -107,6 +114,8 @@ export function CategoryGrid() {
   // drift/tilt slightly as they cross the middle. The hovered card is
   // left alone here — CSS (`hover:` below) handles its own scale/lift.
   useEffect(() => {
+    supportsHover.current = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
     let raf = 0;
     let last = performance.now();
 
@@ -210,6 +219,10 @@ export function CategoryGrid() {
                   router.push(`/find-parlour?service=${encodeURIComponent(cat.label)}`)
                 }
                 onMouseEnter={(e) => {
+                  // Touch devices fake this event out of a tap/scroll — skip
+                  // the pause/blur there so the belt never stutters (see the
+                  // supportsHover comment above).
+                  if (!supportsHover.current) return;
                   // Pause the belt and blur every other card — scoped to
                   // this specific card, not the stage it sits in.
                   isHovered.current = true;
@@ -229,6 +242,7 @@ export function CategoryGrid() {
                   e.currentTarget.style.transitionProperty = "transform, filter, box-shadow";
                 }}
                 onMouseLeave={(e) => {
+                  if (!supportsHover.current) return;
                   isHovered.current = false;
                   setHoveredIndex((curr) => (curr === i ? null : curr));
                   // Keep the transform transition armed just long enough

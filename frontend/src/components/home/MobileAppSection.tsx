@@ -31,7 +31,7 @@ export function MobileAppSection() {
             </h2>
 
             <p className="mt-4 text-lg text-[#2B1E20]/60 leading-relaxed">
-              Take ParlourGhar on the go! Our mobile app will let you book
+              Take Findparlour on the go! Our mobile app will let you book
               appointments, track your favorites, and get exclusive push
               notifications for deals, all from your phone.
             </p>
@@ -95,7 +95,7 @@ export function MobileAppSection() {
                 <div className="relative h-full w-full overflow-hidden rounded-[2.5rem] bg-white">
                   <iframe
                     src="/find-parlour"
-                    title="ParlourGhar running on mobile"
+                    title="Findparlour running on mobile"
                     tabIndex={-1}
                     loading="lazy"
                     className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"

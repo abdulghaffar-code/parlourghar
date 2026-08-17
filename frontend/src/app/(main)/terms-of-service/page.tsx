@@ -17,7 +17,7 @@ export default function TermsOfServicePage() {
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
           <p className="text-sm leading-relaxed text-gray-600">
-            We&apos;re finalizing the full, detailed version of these terms. In short: ParlourGhar
+            We&apos;re finalizing the full, detailed version of these terms. In short: Findparlour
             connects clients with independent salons. Bookings are requests a salon can accept or
             decline; payment happens directly at the salon, not through us. Salon owners are
             responsible for the accuracy of their listings, and clients are expected to honour the

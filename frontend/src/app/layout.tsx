@@ -30,8 +30,8 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    default: "ParlourGhar",
-    template: "%s | ParlourGhar",
+    default: "Findparlour",
+    template: "%s | Findparlour",
   },
   description:
     "Discover top-rated beauty artists and spas in your locality. Real-time availability, verified reviews, and instant bookings across Karachi.",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_PK",
-    siteName: "ParlourGhar",
+    siteName: "Findparlour",
   },
 };
 

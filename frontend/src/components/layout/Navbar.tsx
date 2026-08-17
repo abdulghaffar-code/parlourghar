@@ -80,16 +80,15 @@ export function Navbar() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link
-          href="/"
-          className={cn(
-            "text-2xl font-extrabold capitalize tracking-tight flex items-center gap-2 text-[#B8536B]"
-          )}
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white text-sm">
-            PG
-          </span>
-          ParlourGhar
+        <Link href="/" className="flex items-center">
+          <Image
+            src="/logo/New_icon.png"
+            alt="Findparlour"
+            width={180}
+            height={49}
+            className="h-10 w-auto object-contain"
+            priority
+          />
         </Link>
 
         {/* Desktop Nav */}

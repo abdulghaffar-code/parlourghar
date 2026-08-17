@@ -58,7 +58,7 @@ export async function create(data: any, adminId: string) {
       await createManyForUsers(
         targets.map((t) => t.id),
         {
-          title: urgent ? "⚠️ Important Announcement" : "Announcement from ParlourGhar",
+          title: urgent ? "⚠️ Important Announcement" : "Announcement from Findparlour",
           body: data.messageBody,
           category: "system",
           kind: urgent ? "reminder" : "info",
@@ -71,7 +71,7 @@ export async function create(data: any, adminId: string) {
           .filter((t) => t.phone)
           .map((t) => ({
             phone: t.phone,
-            message: `${urgent ? "⚠️ *Important Announcement*" : "📢 *ParlourGhar Announcement*"}\n\n${data.messageBody}\n\n🔗 ${FRONTEND_URL}${t.role === "SALON_OWNER" ? "/parlour/dashboard" : ""}`,
+            message: `${urgent ? "⚠️ *Important Announcement*" : "📢 *Findparlour Announcement*"}\n\n${data.messageBody}\n\n🔗 ${FRONTEND_URL}${t.role === "SALON_OWNER" ? "/parlour/dashboard" : ""}`,
             logLabel: "BROADCAST",
           }))
       );

@@ -187,7 +187,7 @@ function HeroVisual() {
       <FloatingChip
         icon={Flame}
         label="500+ Salons"
-        sub="live on ParlourGhar"
+        sub="live on Findparlour"
         className="right-0 top-1/2 -translate-y-1/2 sm:-right-4"
         delay={0.8}
         floatDelay={1.2}

@@ -17,7 +17,7 @@ export default function CookiePolicyPage() {
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
           <p className="text-sm leading-relaxed text-gray-600">
-            We&apos;re finalizing the full, detailed version of this policy. In short: ParlourGhar
+            We&apos;re finalizing the full, detailed version of this policy. In short: Findparlour
             uses a small, essential cookie to keep you signed in securely between visits — nothing
             more. We don&apos;t use tracking or advertising cookies.
           </p>

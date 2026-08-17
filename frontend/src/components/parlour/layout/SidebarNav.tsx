@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Calendar, Users, Scissors, UserCheck, Star, Settings, LogOut,
@@ -42,11 +43,9 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
     <>
       {/* Brand header */}
       <div className="flex items-center gap-3 border-b border-brand-magenta-300/20 px-5 py-5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-purple-500 to-brand-purple-400 shadow-md shadow-brand-purple-500/20">
-          <Scissors className="h-4 w-4 text-white" />
-        </div>
+        <NextImage src="/logo/icon.png" alt="Findparlour" width={36} height={36} className="h-9 w-9 shrink-0 object-contain" />
         <div className="min-w-0">
-          <p className="font-display text-sm font-extrabold text-brand-dark-800 leading-tight">ParlourGhar</p>
+          <p className="font-display text-sm font-extrabold text-brand-dark-800 leading-tight">Findparlour</p>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-purple-500">
             Partner Dashboard
           </p>

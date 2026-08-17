@@ -24,7 +24,7 @@ const FALLBACK = [
     location: "Clifton, Karachi",
     avatar: "/stock/testimonials/smiling-woman-red-top.jpg",
     rating: 5,
-    text: "Absolutely love ParlourGhar! I booked a bridal makeup trial in minutes. The artist was incredibly talented and the pricing was transparent. No hidden fees whatsoever.",
+    text: "Absolutely love Findparlour! I booked a bridal makeup trial in minutes. The artist was incredibly talented and the pricing was transparent. No hidden fees whatsoever.",
     service: "Bridal Makeup",
   },
   {
@@ -40,7 +40,7 @@ const FALLBACK = [
     location: "Gulshan, Karachi",
     avatar: "/stock/testimonials/blue-light-portrait.jpg",
     rating: 5,
-    text: "I was skeptical about booking salons online, but ParlourGhar changed my mind. Verified reviews, real photos, and the pay-at-salon option makes it risk-free.",
+    text: "I was skeptical about booking salons online, but Findparlour changed my mind. Verified reviews, real photos, and the pay-at-salon option makes it risk-free.",
     service: "Facial & Spa",
   },
   {
@@ -48,7 +48,7 @@ const FALLBACK = [
     location: "North Nazimabad",
     avatar: "/stock/testimonials/brunette-portrait-sunset.jpg",
     rating: 4,
-    text: "Found my go-to salon through ParlourGhar. The map feature showing nearby parlours is super convenient. Highly recommend for anyone in Karachi!",
+    text: "Found my go-to salon through Findparlour. The map feature showing nearby parlours is super convenient. Highly recommend for anyone in Karachi!",
     service: "Manicure",
   },
 ];

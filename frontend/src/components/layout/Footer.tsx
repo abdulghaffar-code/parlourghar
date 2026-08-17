@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export function Footer() {
   return (
@@ -7,12 +8,17 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>
-            <p className="flex items-center gap-2 text-xl font-extrabold text-white">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white text-sm">
-                PG
-              </span>
-              ParlourGhar
-            </p>
+            {/* Dark footer background would swallow the logo's dark "FIND"
+                text, so it sits on its own light card here for contrast. */}
+            <div className="inline-flex items-center rounded-lg bg-white px-3 py-2">
+              <Image
+                src="/logo/New_icon.png"
+                alt="Findparlour"
+                width={180}
+                height={49}
+                className="h-9 w-auto object-contain"
+              />
+            </div>
             <p className="mt-3 text-sm leading-relaxed text-gray-400">
               Pakistan&apos;s most trusted digital marketplace for beauty and
               wellness services. We connect millions of users with elite salon
@@ -100,7 +106,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-6 sm:flex-row">
           <p className="text-xs text-gray-500">
-            &copy; {new Date().getFullYear()} ParlourGhar. All rights reserved.
+            &copy; {new Date().getFullYear()} Findparlour. All rights reserved.
             Professional Beauty Marketplace.
           </p>
           <div className="flex gap-4 text-xs text-gray-500">

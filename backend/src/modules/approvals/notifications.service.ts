@@ -27,7 +27,7 @@ export interface ApprovalNotificationInput {
  * onboarding step 3 (the final step) is completed.
  */
 export async function sendWhatsAppSubmitted(data: ApprovalNotificationInput): Promise<boolean> {
-  const message = `📋 *ParlourGhar*: Registration Received!\n\nDear ${data.ownerName},\n\nThank you for registering *"${data.salonName}"* with ParlourGhar. ✅\n\nYour parlour profile has been submitted successfully and is now with our admin team for review. This usually takes 24–48 hours.\n\nWe'll send you a confirmation message right here on WhatsApp the moment your parlour is approved and ready to start accepting bookings.\n\nThank you for your patience!\nTeam ParlourGhar`;
+  const message = `📋 *Findparlour*: Registration Received!\n\nDear ${data.ownerName},\n\nThank you for registering *"${data.salonName}"* with Findparlour. ✅\n\nYour parlour profile has been submitted successfully and is now with our admin team for review. This usually takes 24–48 hours.\n\nWe'll send you a confirmation message right here on WhatsApp the moment your parlour is approved and ready to start accepting bookings.\n\nThank you for your patience!\nTeam Findparlour`;
   return (await sendWhatsApp(data.ownerPhone, message, "SUBMITTED")).ok;
 }
 
@@ -38,7 +38,7 @@ export async function sendWhatsAppSubmitted(data: ApprovalNotificationInput): Pr
 export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Promise<boolean> {
   const liveUrl = `${FRONTEND_URL}/salon/${data.salonSlug}`;
   const dashboardUrl = `${FRONTEND_URL}/parlour/dashboard`;
-  const message = `🎉 *ParlourGhar*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅ It's now live and visible to customers.\n\n🔗 View your live page: ${liveUrl}\n\nManage bookings & your profile here: ${dashboardUrl}\n\nWelcome aboard!\nTeam ParlourGhar`;
+  const message = `🎉 *Findparlour*: Registration Approved!\n\nDear ${data.ownerName},\n\nYour salon *"${data.salonName}"* has been approved by our team! ✅ It's now live and visible to customers.\n\n🔗 View your live page: ${liveUrl}\n\nManage bookings & your profile here: ${dashboardUrl}\n\nWelcome aboard!\nTeam Findparlour`;
   return (await sendWhatsApp(data.ownerPhone, message, "APPROVAL")).ok;
 }
 
@@ -47,7 +47,7 @@ export async function sendWhatsAppApproval(data: ApprovalNotificationInput): Pro
  * approved and they can now log in.
  */
 export async function sendEmailApproval(data: ApprovalNotificationInput): Promise<boolean> {
-  const subject = `🎉 ${data.salonName}: Registration Approved on ParlourGhar!`;
+  const subject = `🎉 ${data.salonName}: Registration Approved on Findparlour!`;
   const html = `
 <!DOCTYPE html>
 <html>
@@ -71,12 +71,12 @@ export async function sendEmailApproval(data: ApprovalNotificationInput): Promis
     <div class="card">
       <div class="header">
         <div class="badge">✓ Approved</div>
-        <h1>Welcome to ParlourGhar, ${data.ownerName}! 🎉</h1>
+        <h1>Welcome to Findparlour, ${data.ownerName}! 🎉</h1>
       </div>
 
       <p>Great news! Your salon <strong>"${data.salonName}"</strong> has been reviewed and <strong>approved</strong> by our team. It's now live and visible to customers.</p>
 
-      <p>You can now log in to your ParlourGhar account and start:</p>
+      <p>You can now log in to your Findparlour account and start:</p>
       <p style="padding-left: 16px;">
         ✅ Managing your services &amp; pricing<br>
         ✅ Viewing &amp; accepting bookings<br>
@@ -102,12 +102,12 @@ export async function sendEmailApproval(data: ApprovalNotificationInput): Promis
 
       <p style="font-size: 13px; color: #999; margin-top: 4px;">
         Warmly,<br />
-        <strong style="color: #B76E79;">Team ParlourGhar</strong>
+        <strong style="color: #B76E79;">Team Findparlour</strong>
       </p>
     </div>
 
     <div class="footer">
-      ParlourGhar · Clifton Block 4, Karachi<br />
+      Findparlour · Clifton Block 4, Karachi<br />
       This is a transactional email about your salon registration.
     </div>
   </div>
@@ -120,7 +120,7 @@ export async function sendEmailApproval(data: ApprovalNotificationInput): Promis
   // so the `from` field is always valid — wrapping it again would produce
   // "ParlourGhar <ParlourGhar <...>>" which Resend rejects.
   const rawFrom = process.env.EMAIL_FROM?.trim() || "noreply@parlourghar.com";
-  const from = /<[^>]+@[^>]+>/.test(rawFrom) ? rawFrom : `ParlourGhar <${rawFrom}>`;
+  const from = /<[^>]+@[^>]+>/.test(rawFrom) ? rawFrom : `Findparlour <${rawFrom}>`;
 
   // Attempt to send via Resend if configured
   const resendKey = process.env.RESEND_API_KEY;

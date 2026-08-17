@@ -288,7 +288,7 @@ export default function ReviewsPage() {
         <MessageSquareQuote className="h-12 w-12 text-brand-purple-300" />
         <h2 className="text-xl font-bold text-gray-900">Sign in to view &amp; submit reviews</h2>
         <p className="max-w-md text-sm text-gray-500">
-          Track the reviews you've left and share your experience with the ParlourGhar community.
+          Track the reviews you've left and share your experience with the Findparlour community.
         </p>
         <Link
           href="/login?redirect_to=%2Freviews"

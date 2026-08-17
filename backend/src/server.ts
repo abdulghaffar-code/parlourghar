@@ -11,6 +11,6 @@ initRealtime(httpServer);
 
 // Bind 0.0.0.0 so the container is reachable from outside (required by most hosts).
 httpServer.listen(port, "0.0.0.0", () => {
-  console.log(`ParlourGhar API running on port ${port}`);
+  console.log(`Findparlour API running on port ${port}`);
   console.log(`Socket.io real-time layer attached`);
 });

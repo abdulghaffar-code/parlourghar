@@ -57,7 +57,7 @@ function getTransporter(): Transporter | null {
 
 function normalizeFrom(): string {
   const rawFrom = process.env.EMAIL_FROM?.trim() || "noreply@parlourghar.com";
-  return /<[^>]+@[^>]+>/.test(rawFrom) ? rawFrom : `ParlourGhar <${rawFrom}>`;
+  return /<[^>]+@[^>]+>/.test(rawFrom) ? rawFrom : `Findparlour <${rawFrom}>`;
 }
 
 function otpHtml(otp: string): string {
@@ -84,7 +84,7 @@ function otpHtml(otp: string): string {
     <div class="card">
       <div class="header">
         <div class="badge">Verify your email</div>
-        <h1>Your ParlourGhar verification code</h1>
+        <h1>Your Findparlour verification code</h1>
       </div>
       <p>Use the code below to verify your email address. It expires in <strong>2 minutes</strong>.</p>
       <span class="otp">${otp}</span>
@@ -92,11 +92,11 @@ function otpHtml(otp: string): string {
       <hr class="divider" />
       <p style="font-size: 13px; color: #999;">
         Warmly,<br />
-        <strong style="color: #B76E79;">Team ParlourGhar</strong>
+        <strong style="color: #B76E79;">Team Findparlour</strong>
       </p>
     </div>
     <div class="footer">
-      ParlourGhar · Clifton Block 4, Karachi<br />
+      Findparlour · Clifton Block 4, Karachi<br />
       This is a transactional email about your account.
     </div>
   </div>
@@ -173,7 +173,7 @@ async function deliverEmail(
  * — there is no hardcoded/demo OTP returned to the client.
  */
 export async function sendOtpEmail(to: string, otp: string): Promise<void> {
-  await deliverEmail(to, "Your ParlourGhar verification code", otpHtml(otp), {
+  await deliverEmail(to, "Your Findparlour verification code", otpHtml(otp), {
     required: true,
     logLabel: "OTP",
     devFallbackOtp: otp,

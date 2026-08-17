@@ -71,11 +71,11 @@ export default function HowToUsePage() {
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-brand-magenta-300/10 blur-[100px]" />
         <div className="relative">
           <span className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">
-            Your Guide to ParlourGhar
+            Your Guide to Findparlour
           </span>
-          <h1 className="text-4xl font-extrabold text-white sm:text-5xl">How to Use ParlourGhar</h1>
+          <h1 className="text-4xl font-extrabold text-white sm:text-5xl">How to Use Findparlour</h1>
           <p className="mx-auto mt-4 max-w-2xl px-4 text-base text-white/80">
-            ParlourGhar connects you with Karachi&apos;s finest verified salons. Book premium
+            Findparlour connects you with Karachi&apos;s finest verified salons. Book premium
             beauty services in minutes, or grow your parlour by joining our platform. Here&apos;s
             everything you need to know.
           </p>
@@ -137,7 +137,7 @@ export default function HowToUsePage() {
         <section className="mt-20">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-brand-purple-700 sm:text-3xl">
-              Why Use ParlourGhar?
+              Why Use Findparlour?
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-gray-600">
               Built to make beauty bookings effortless, reliable, and stress-free.
@@ -169,7 +169,7 @@ export default function HowToUsePage() {
               Register Your Parlour
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-gray-300">
-              List your salon on ParlourGhar and start receiving bookings from customers across
+              List your salon on Findparlour and start receiving bookings from customers across
               Karachi, with no setup fees and no commission upfront.
             </p>
           </div>

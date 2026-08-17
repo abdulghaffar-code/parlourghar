@@ -14,7 +14,7 @@ export default function SubmittedPage() {
         </div>
         <h1 className="font-display text-2xl font-bold text-gray-900">Application Under Review</h1>
         <p className="mt-3 max-w-md text-gray-500">
-          Your salon registration has been submitted to the ParlourGhar admin team. We&apos;ll
+          Your salon registration has been submitted to the Findparlour admin team. We&apos;ll
           manually verify your details within 24 operational hours. You&apos;ll be notified once
           your salon is approved.
         </p>
@@ -35,7 +35,7 @@ export default function SubmittedPage() {
             </li>
             <li className="flex items-start gap-2">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-              Your salon goes live on ParlourGhar
+              Your salon goes live on Findparlour
             </li>
           </ul>
         </div>

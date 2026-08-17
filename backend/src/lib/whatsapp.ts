@@ -112,7 +112,7 @@ export async function sendWhatsAppMessage(phone: string | null, message: string,
  * hardcoded/demo OTP returned.
  */
 export async function sendOtpWhatsApp(phone: string | null, otp: string): Promise<void> {
-  const message = `🔐 *ParlourGhar* verification code\n\nYour code is: *${otp}*\n\nThis code expires in 2 minutes. Please don't share it with anyone.`;
+  const message = `🔐 *Findparlour* verification code\n\nYour code is: *${otp}*\n\nThis code expires in 2 minutes. Please don't share it with anyone.`;
   const result = await sendWhatsAppMessage(phone, message, "OTP");
   if (!result.ok) {
     // 400, not 502/503/504 — DigitalOcean App Platform's edge proxy treats a

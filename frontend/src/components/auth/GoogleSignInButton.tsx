@@ -33,7 +33,7 @@ interface GoogleSignInButtonProps {
 }
 
 /** Renders Google's official "Continue with Google" button and exchanges the
- * resulting ID token for a real ParlourGhar session via POST /auth/google. */
+ * resulting ID token for a real Findparlour session via POST /auth/google. */
 export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonProps) {
   // Google's renderButton() only accepts a fixed pixel width (no percentage/
   // "auto" support) — a hardcoded width overflowed narrow containers on
@@ -43,6 +43,21 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
   const buttonRef = useRef<HTMLDivElement>(null);
   const { setAuth } = useAuthStore();
   const [unavailable, setUnavailable] = useState(false);
+
+  // LoginForm/RegisterForm pass inline onSuccess/onError callbacks that get a
+  // new identity on every parent re-render (e.g. typing in another field).
+  // Keeping them out of the init effect's deps — and instead reading the
+  // latest via refs from inside the GSI callback — means the effect only
+  // runs once per mount. Otherwise every parent re-render re-ran
+  // google.accounts.id.initialize(), which triggers Google's own
+  // "initialize() is called multiple times" console warning and risks the
+  // stale/wrong closure winning the race.
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+  });
 
   useEffect(() => {
     if (!clientId) {
@@ -85,9 +100,9 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
             try {
               const { data } = await authApi.google(response.credential);
               setAuth(data.user);
-              onSuccess(data.user);
+              onSuccessRef.current(data.user);
             } catch (err: any) {
-              onError?.(
+              onErrorRef.current?.(
                 err?.response?.data?.message ?? "Google sign-in failed. Please try again."
               );
             }
@@ -115,7 +130,12 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeObserver?.disconnect();
     };
-  }, [onSuccess, onError, setAuth]);
+    // Intentionally empty: onSuccess/onError are read via refs above (see
+    // comment near their declaration) and setAuth is a stable zustand action
+    // reference — this should run exactly once per mount, not on every
+    // parent re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (unavailable) return null;
 

@@ -114,7 +114,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
         });
       }
 
-      pushToast({ variant: "success", title: "Email verified", description: "Welcome to ParlourGhar!" });
+      pushToast({ variant: "success", title: "Email verified", description: "Welcome to Findparlour!" });
       // Requirement: redirect to the home page upon entering a valid OTP.
       router.push(safeNext !== "/login" && safeNext !== "/register" ? safeNext : "/");
     } catch (err: any) {

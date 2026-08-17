@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
@@ -102,8 +103,9 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-gradient-to-b from-brand-purple-50/40 via-gray-50 to-gray-50">
       {/* Top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-white/90 px-4 py-4 shadow-sm backdrop-blur-md sm:px-8">
-        <Link href="/" className="text-xl font-extrabold text-brand-magenta-500 sm:text-2xl">
-          ParlourGhar
+        <Link href="/" className="flex items-center gap-2 text-xl font-extrabold text-brand-magenta-500 sm:text-2xl">
+          <Image src="/logo/icon.png" alt="Findparlour" width={32} height={32} className="h-8 w-8 object-contain" />
+          Findparlour
         </Link>
         <div className="flex items-center gap-2 sm:gap-6">
           {isStepRoute && (
@@ -131,12 +133,12 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
 
       {/* Footer */}
       <footer className="mt-12 flex flex-col items-center gap-3 border-t bg-white px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <span className="text-sm font-bold text-gray-700">ParlourGhar</span>
+        <span className="text-sm font-bold text-gray-700">Findparlour</span>
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-xs text-gray-400">
           <Link href="#">Privacy Policy</Link>
           <Link href="#">Terms of Service</Link>
           <Link href="#">Legal Notices</Link>
-          <span>© 2024 ParlourGhar. All rights reserved.</span>
+          <span>© 2024 Findparlour. All rights reserved.</span>
         </div>
       </footer>
     </div>

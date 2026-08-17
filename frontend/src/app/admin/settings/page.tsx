@@ -17,7 +17,7 @@ const FIELDS: Array<{
   placeholder: string;
   type?: string;
 }> = [
-  { key: "platformName", label: "Platform Name", icon: Globe, placeholder: "ParlourGhar" },
+  { key: "platformName", label: "Platform Name", icon: Globe, placeholder: "Findparlour" },
   { key: "supportEmail", label: "Support Email", icon: Mail, placeholder: "support@parlourghar.com", type: "email" },
   { key: "supportPhone", label: "Support Phone", icon: Phone, placeholder: "+92 300 0000000" },
   { key: "defaultCity", label: "Default City", icon: MapPin, placeholder: "Karachi" },

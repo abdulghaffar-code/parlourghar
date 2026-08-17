@@ -65,7 +65,7 @@ const FAQS: FaqItem[] = [
   {
     id: 2,
     q: "Do your partner salons have power backup for load-shedding?",
-    a: "Yes! Reliability is our core promise. All 'ParlourGhar Verified' partner salons in Karachi are required to have industrial-grade UPS or generator backups to ensure your treatments are never interrupted by power outages.",
+    a: "Yes! Reliability is our core promise. All 'Findparlour Verified' partner salons in Karachi are required to have industrial-grade UPS or generator backups to ensure your treatments are never interrupted by power outages.",
     category: "general",
   },
   {
@@ -432,7 +432,7 @@ export function ContactUsClient() {
                 Frequently Asked Questions
               </h2>
               <p className="mt-1 text-sm text-gray-500">
-                Everything you need to know about ParlourGhar
+                Everything you need to know about Findparlour
               </p>
 
               {/* Category pills */}

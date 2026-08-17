@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Building2, Users, Star,
-  CheckSquare, LogOut, Shield, X, BellRing, UserCog, Settings,
+  CheckSquare, LogOut, X, BellRing, UserCog, Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -39,11 +40,9 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
     <>
       {/* Logo */}
       <div className="flex items-center gap-2.5 border-b border-[#F6D6DB]/20 px-6 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#B8536B] to-[#E8A5AE]">
-          <Shield className="h-4 w-4 text-white" />
-        </div>
+        <Image src="/logo/icon.png" alt="Findparlour" width={32} height={32} className="h-8 w-8 object-contain" />
         <div>
-          <p className="font-display text-sm font-extrabold text-[#2B1E20] leading-tight">ParlourGhar</p>
+          <p className="font-display text-sm font-extrabold text-[#2B1E20] leading-tight">Findparlour</p>
           <p className="text-[10px] font-medium text-[#B8536B]/60 uppercase tracking-wider">Control Room</p>
         </div>
       </div>

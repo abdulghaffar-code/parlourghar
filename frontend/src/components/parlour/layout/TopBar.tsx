@@ -65,7 +65,7 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
             <h1 className="text-lg font-semibold text-brand-dark-800">{title}</h1>
             <span className="ml-1 hidden h-4 w-px bg-brand-magenta-300/40 sm:block" />
             <span className="hidden text-xs font-medium text-gray-400 sm:block">
-              ParlourGhar Partner Dashboard
+              Findparlour Partner Dashboard
             </span>
           </>
         )}

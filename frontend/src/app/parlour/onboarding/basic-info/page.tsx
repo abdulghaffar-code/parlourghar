@@ -397,7 +397,7 @@ export default function BasicInfoPage() {
         </div>
         <p className="mt-1 max-w-lg text-sm text-white/75">
           {isAnonymous
-            ? "Create your ParlourGhar account and tell us about your salon, both in one step."
+            ? "Create your Findparlour account and tell us about your salon, both in one step."
             : "This information appears on your public profile and helps clients find and trust you."}
         </p>
       </div>
@@ -455,7 +455,7 @@ export default function BasicInfoPage() {
 
         {/* Contact */}
         <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
-          <SectionHeading icon={Phone} title="Contact Details" subtitle="How ParlourGhar and clients can reach you" />
+          <SectionHeading icon={Phone} title="Contact Details" subtitle="How Findparlour and clients can reach you" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <Label>Active Business WhatsApp Contact</Label>

@@ -195,7 +195,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
               <p className="font-semibold">Trusted &amp; Secure</p>
             </div>
             <p className="mt-2 text-sm text-gray-600">
-              Every booking on ParlourGhar is encrypted and managed with premium care for
+              Every booking on Findparlour is encrypted and managed with premium care for
               your safety and convenience.
             </p>
           </div>
