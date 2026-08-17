@@ -89,9 +89,12 @@ export function ParlourShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen overflow-hidden bg-gradient-to-br from-brand-cream-100 via-brand-cream-200 to-brand-purple-50/60">
       <SidebarNav mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden">
+        {/* No showBack here: every /parlour/* page is a top-level sidebar
+            section (peers of Dashboard), not a page drilled into from it —
+            a "back to Dashboard" arrow implied a hierarchy that doesn't
+            actually exist and just added confusing clutter. */}
         <TopBar
           title={sectionTitle}
-          showBack={pathname !== "/parlour/dashboard"}
           onMenuClick={() => setMobileNavOpen(true)}
         />
         <div className="flex-1 overflow-y-auto">

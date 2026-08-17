@@ -53,26 +53,26 @@ export default function ClientsPage() {
   return (
     <div className="relative">
       {/* Header */}
-      <div className="mb-5 flex items-start justify-between">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-gray-900">Customer Directory</h1>
           <p className="text-sm text-gray-500">Manage and audit centralized client records and financial standing.</p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => exportClientsCsv(list)}>
+        <Button variant="outline" size="sm" className="gap-2 self-start" onClick={() => exportClientsCsv(list)}>
           <Download className="h-4 w-4" /> Export Client CSV Log
         </Button>
       </div>
 
       {/* Filters */}
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-brand-magenta-100 bg-white shadow-soft px-4 py-2.5 max-w-sm">
-          <Search className="h-4 w-4 text-gray-400" />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex w-full items-center gap-2 rounded-xl border border-brand-magenta-100 bg-white shadow-soft px-4 py-2.5 sm:max-w-sm">
+          <Search className="h-4 w-4 shrink-0 text-gray-400" />
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search clients by phone, email, name..." className="flex-1 text-sm focus:outline-none"
+            placeholder="Search clients by phone, email, name..." className="w-full min-w-0 flex-1 text-sm focus:outline-none"
           />
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {(["ALL", "ACTIVE", "SUSPENDED"] as const).map((f) => (
             <button key={f} onClick={() => setStatusFilter(f)}
               className={cn("rounded-xl px-4 py-2 text-sm font-medium transition-colors", statusFilter === f ? "bg-brand-purple-600 text-white" : "bg-white border text-gray-600 hover:bg-gray-50")}>
@@ -82,9 +82,9 @@ export default function ClientsPage() {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft overflow-hidden">
-        <table className="w-full">
+      {/* Table — horizontal scroll on narrow screens instead of squeezing/cutting off columns */}
+      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft overflow-x-auto">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="border-b bg-gray-50">
               {["CLIENT DETAILS", "MOBILE NUMBER", "LOCATION REGION", "BOOKINGS", "STANDING"].map((h) => (
@@ -128,7 +128,7 @@ export default function ClientsPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
           { label: "TOTAL MANAGED", value: totalManaged.toString(), sub: "", color: "text-green-600" },
           { label: "ACTIVE ENTRIES", value: activeEntries.toString(), sub: "", color: "" },

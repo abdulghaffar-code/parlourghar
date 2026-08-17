@@ -137,16 +137,16 @@ export default function DashboardPage() {
         <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6">
           <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-500">Active Staff on Duty</h2>
           {staff === undefined ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Skeleton className="h-16" />
               <Skeleton className="h-16" />
             </div>
           ) : staffList.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {staffList.map((st) => <StaffOnDutyCard key={st.id} staff={st} />)}
             </div>
           ) : (
-            <p className="text-sm text-gray-500 col-span-2">No active staff members found.</p>
+            <p className="text-sm text-gray-500 sm:col-span-2">No active staff members found.</p>
           )}
         </div>
       </div>

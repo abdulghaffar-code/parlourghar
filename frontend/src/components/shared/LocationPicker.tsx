@@ -294,7 +294,7 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
               className="w-full min-w-0 appearance-none rounded-xl border border-input bg-white py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand-purple-400 focus:ring-2 focus:ring-brand-purple-100"
             >
               <option value="">{placeholder}</option>
-              <option value="__custom__">✏️ Add a custom location</option>
+              <option value="__custom__">Add a custom location</option>
               {KARACHI_AREAS.map((a) => (
                 <option key={a} value={a}>{a}</option>
               ))}
@@ -395,7 +395,11 @@ export function LocationPicker({ value, onChange, placeholder = "Select your are
               <p className="text-[11px] text-gray-400">You can still search an address or select an area above.</p>
             </div>
           ) : (
-            <div className="relative overflow-hidden rounded-xl border border-gray-200">
+            // isolate: the map's WebGL canvas can otherwise paint above other
+            // UI (e.g. the notification dropdown) despite a lower z-index —
+            // this pins its stacking context so nothing inside it can ever
+            // escape above content outside this box.
+            <div className="relative isolate overflow-hidden rounded-xl border border-gray-200">
               <div ref={mapContainerRef} className="h-[220px] w-full sm:h-[280px]" />
 
               {/* Fixed center pin — the map pans underneath it, InDrive-style,

@@ -192,7 +192,7 @@ function ServiceFormModal({ open, onClose, service }: ServiceFormModalProps) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label>Duration (mins)</Label>
               <Input type="number" value={durationMins} onChange={(e) => setDurationMins(+e.target.value)} className="mt-1.5" />
@@ -262,12 +262,12 @@ export default function ServicesPage() {
 
   return (
     <div>
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-brand-purple-700">Service Inventory &amp; Pricing</h1>
           <p className="text-sm text-gray-500">Manage your salon&apos;s service menu, durations, and pricing.</p>
         </div>
-        <Button variant="magenta" onClick={() => { setEditSvc(undefined); setModalOpen(true); }}>
+        <Button variant="magenta" className="self-start" onClick={() => { setEditSvc(undefined); setModalOpen(true); }}>
           <Plus className="h-4 w-4" /> Add New Service
         </Button>
       </div>
@@ -282,9 +282,9 @@ export default function ServicesPage() {
         ))}
       </div>
 
-      {/* Table */}
-      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft overflow-hidden mb-5">
-        <table className="w-full">
+      {/* Table — horizontal scroll on narrow screens instead of squeezing/cutting off columns */}
+      <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft overflow-x-auto mb-5">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="border-b bg-gray-50">
               {["SERVICE", "CATEGORY", "DURATION", "PRICE (PKR)", "ACTIONS"].map((h) => (
@@ -331,7 +331,7 @@ export default function ServicesPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-5 flex items-center gap-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-100"><Tag className="h-4 w-4 text-pink-600" /></div>
           <div><p className="text-xs text-gray-400">Catalogue Value</p><p className="text-xl font-bold">{formatPrice((services ?? []).reduce((sum, s) => sum + s.price, 0))}</p></div>

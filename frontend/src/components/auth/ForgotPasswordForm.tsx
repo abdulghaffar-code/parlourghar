@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Mail, Lock, Eye, EyeOff, ShieldCheck, CheckCircle2, MessageCircle } from "lucide-react";
 import { authApi } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+
+const OTP_TTL_SECONDS = 120; // 2 minutes — matches the backend's actual OTP expiry
 
 /**
  * "Forgot Password" — a real two-step flow (this used to just fake a
@@ -19,7 +22,25 @@ export function ForgotPasswordForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [resendDisabled, setResendDisabled] = useState(false);
   const [error, setError] = useState("");
+
+  // 2-minute countdown so it's obvious how long the code is still good for —
+  // starts the moment a code is (re)sent, same idea as VerifyEmailForm's.
+  const [secondsLeft, setSecondsLeft] = useState(OTP_TTL_SECONDS);
+  const expired = step === "reset" && secondsLeft <= 0;
+
+  useEffect(() => {
+    if (step !== "reset" || secondsLeft <= 0) return;
+    const id = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, [step, secondsLeft]);
+
+  const timerLabel = useMemo(() => {
+    const m = Math.floor(secondsLeft / 60);
+    const s = secondsLeft % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }, [secondsLeft]);
 
   async function handleSendCode(e: React.FormEvent) {
     e.preventDefault();
@@ -27,6 +48,7 @@ export function ForgotPasswordForm() {
     setLoading(true);
     try {
       await authApi.forgotPassword(email);
+      setSecondsLeft(OTP_TTL_SECONDS);
       setStep("reset");
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Couldn't send the reset code. Please try again.");
@@ -40,6 +62,9 @@ export function ForgotPasswordForm() {
     setResending(true);
     try {
       await authApi.forgotPassword(email);
+      setSecondsLeft(OTP_TTL_SECONDS);
+      setResendDisabled(true);
+      setTimeout(() => setResendDisabled(false), 5000);
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Couldn't resend the code. Please try again.");
     } finally {
@@ -82,7 +107,19 @@ export function ForgotPasswordForm() {
           <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             A 6-digit code was sent to the WhatsApp number on file for{" "}
-            <span className="font-semibold">{email}</span>. It expires in 2 minutes.
+            <span className="font-semibold">{email}</span>.
+          </span>
+        </div>
+
+        <div className="flex justify-center">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+              expired ? "bg-red-50 text-red-500" : "bg-[#FBF1F3] text-[#B8536B]"
+            )}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {expired ? "Code expired" : `Code expires in ${timerLabel}`}
           </span>
         </div>
 
@@ -99,10 +136,11 @@ export function ForgotPasswordForm() {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
+              disabled={expired}
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="6-digit code"
-              className="flex-1 bg-transparent text-sm tracking-widest outline-none"
+              className="flex-1 bg-transparent text-sm tracking-widest outline-none disabled:opacity-50"
             />
           </div>
         </div>
@@ -150,19 +188,19 @@ export function ForgotPasswordForm() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || expired}
           className="w-full rounded-xl bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] py-3 text-sm font-semibold text-white transition-all hover:from-[#A05A65] hover:to-[#B8536B] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? "Resetting…" : "Reset Password"}
+          {loading ? "Resetting…" : expired ? "Code expired: resend a new one" : "Reset Password"}
         </button>
 
         <button
           type="button"
           onClick={handleResend}
-          disabled={resending}
+          disabled={resending || resendDisabled}
           className="w-full text-center text-xs font-semibold text-[#B8536B] hover:underline disabled:opacity-50"
         >
-          {resending ? "Sending…" : "Didn't get the code? Resend"}
+          {resending ? "Sending…" : resendDisabled ? "Resend in 5s" : "Didn't get the code? Resend"}
         </button>
       </form>
     );

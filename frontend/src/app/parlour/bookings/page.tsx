@@ -109,7 +109,7 @@ function BookingCard({
         </Badge>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      <div className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div className="rounded-xl bg-gray-50/80 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
             Service{(booking.serviceNames?.length ?? 0) > 1 ? "s" : ""}
@@ -599,7 +599,7 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
         <p className="text-sm text-gray-500 -mt-2 mb-2">Record a walk-in or offline booking manually.</p>
 
         <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label>Customer Name <span className="text-red-500">*</span></Label>
               <Input
@@ -702,7 +702,7 @@ function AddCustomBookingModal({ open, onClose }: { open: boolean; onClose: () =
                         </SelectContent>
                       </Select>
                     ) : (
-                      <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <Input
                           value={person.customServiceName}
                           onChange={(e) => updatePerson(index, { customServiceName: e.target.value })}

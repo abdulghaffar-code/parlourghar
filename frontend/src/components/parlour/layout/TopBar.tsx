@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Settings, ExternalLink, Menu, ArrowLeft } from "lucide-react";
+import { Bell, ExternalLink, Menu, ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { getInitials } from "@/lib/utils";
@@ -87,7 +87,7 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
           </button>
 
           {open && (
-            <div className="absolute right-0 top-11 z-[60] w-72 overflow-hidden rounded-xl border border-brand-magenta-300/20 bg-white shadow-xl">
+            <div className="absolute right-0 top-11 z-[60] w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-brand-magenta-300/20 bg-white shadow-xl">
               <div className="border-b border-brand-magenta-300/20 px-4 py-2.5">
                 <p className="text-sm font-semibold text-brand-dark-800">Notifications</p>
               </div>
@@ -113,13 +113,8 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
             </div>
           )}
         </div>
-        <Link
-          href="/parlour/settings"
-          className="rounded-full p-2 text-gray-500 hover:bg-brand-purple-500/5 transition-colors"
-          aria-label="Settings"
-        >
-          <Settings className="h-5 w-5" />
-        </Link>
+        {/* Settings and Profile are the same page (/parlour/settings) — one
+            entry point here instead of two icons doing the identical thing. */}
         {hydrated && user ? (
           <Link
             href="/parlour/settings"
