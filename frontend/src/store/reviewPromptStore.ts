@@ -20,9 +20,17 @@ interface ReviewPromptStore {
    * the booking dismissed so the catch-up watcher doesn't immediately
    * re-open it on the next load. */
   close: () => void;
-  /** Wipes all state — called on login/logout via resetUserScopedState() so
-   * one account's dismissed prompts never affect the next account on a
-   * shared browser. */
+  /** Closes any open popup WITHOUT marking it dismissed — used on logout, so
+   * a booking the client hadn't actually decided on yet still prompts them
+   * again once they're back (see closeSilently's own note on why logout
+   * must not touch dismissedBookingIds at all). */
+  closeSilently: () => void;
+  /** Wipes all state, including dismissedBookingIds. Booking ids are
+   * globally unique, so a stale entry here can never accidentally match a
+   * different account's booking — nothing about this list needs wiping on
+   * logout. Kept only for completeness/tests; resetUserScopedState() uses
+   * closeSilently() instead so a client's own "Maybe Later" choices survive
+   * their own logout/login cycles instead of re-prompting every time. */
   reset: () => void;
 }
 
@@ -50,6 +58,7 @@ export const useReviewPromptStore = create<ReviewPromptStore>()(
           dismissedBookingIds: target ? [...s.dismissedBookingIds, target.bookingId] : s.dismissedBookingIds,
         }));
       },
+      closeSilently: () => set({ target: null }),
       reset: () => set({ target: null, dismissedBookingIds: [] }),
     }),
     {

@@ -15,7 +15,7 @@ import type { ParlourService as Service } from "@/types/parlour";
 /** Comprehensive pre-populated service categories with common services. */
 const SERVICE_PRESETS: Record<string, string[]> = {
   "Hair Care": [
-    "Hair Cut (Ladies)", "Hair Cut (Men)", "Hair Wash & Blow Dry", "Hair Color",
+    "Hair Cut (Ladies)", "Hair Wash & Blow Dry", "Hair Color",
     "Hair Highlights", "Hair Straightening", "Hair Rebonding", "Keratin Treatment",
     "Deep Conditioning", "Scalp Treatment", "Hair Extensions", "Hair Spa",
   ],

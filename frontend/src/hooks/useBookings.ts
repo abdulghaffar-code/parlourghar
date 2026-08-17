@@ -21,6 +21,11 @@ export function useCancelBooking() {
   return useMutation({
     mutationFn: (id: string) => bookingsApi.cancel(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["bookings", "my"] }),
+    // The server rejects this if the booking already moved on (e.g. the
+    // salon accepted it moments before the tap) — refetch immediately so
+    // the card reflects its real state instead of the stale "Cancel
+    // Request" view until the next reload.
+    onError: () => qc.invalidateQueries({ queryKey: ["bookings", "my"] }),
   });
 }
 

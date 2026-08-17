@@ -217,6 +217,9 @@ export async function cancel(id: string, clientId: string) {
   const booking = await prisma.booking.findUnique({ where: { id } });
   if (!booking) throw new NotFoundError("Booking not found");
   if (booking.clientId !== clientId) throw new ForbiddenError("Cannot cancel another client's booking");
+  if (booking.status !== "PENDING" && booking.status !== "AWAITING_SLOT") {
+    throw new BadRequestError("This booking can no longer be cancelled from here — it's already been accepted, completed, or cancelled.");
+  }
 
   const updated = await prisma.booking.update({
     where: { id },
@@ -258,6 +261,24 @@ export async function updateStatus(bookingId: string, ownerId: string, status: B
   if (!booking) throw new NotFoundError("Booking not found");
   if (booking.salon.ownerId !== ownerId) {
     throw new ForbiddenError("Cannot update a booking for another owner's salon");
+  }
+
+  // Guard against acting on a booking that's moved on from the state this
+  // action assumes — most importantly, the client cancelling it out from
+  // under a still-pending request the salon hasn't responded to yet within
+  // the window (or hasn't refreshed to see). Without this, "Accept" on a
+  // stale card could silently revive a booking the client already walked
+  // away from and rebooked elsewhere.
+  const wasPending = booking.status === "PENDING" || booking.status === "AWAITING_SLOT";
+  if ((status === "CONFIRMED" || status === "CANCELLED") && !wasPending) {
+    throw new BadRequestError(
+      booking.status === "CANCELLED"
+        ? "This booking was already cancelled by the client."
+        : `This booking is already ${booking.status.toLowerCase()} and can no longer be accepted or rejected.`
+    );
+  }
+  if (status === "COMPLETED" && booking.status !== "CONFIRMED") {
+    throw new BadRequestError("Only an accepted booking can be marked as arrived.");
   }
 
   const updated = await prisma.booking.update({

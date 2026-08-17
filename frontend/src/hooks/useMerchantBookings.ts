@@ -27,5 +27,9 @@ export function useUpdateBookingStatus() {
     mutationFn: ({ id, status }: { id: string; status: BookingStatus }) =>
       merchantBookingsApi.updateStatus(id, status).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["merchant-bookings"] }),
+    // The server rejects this if the booking already moved on (e.g. the
+    // client cancelled it first) — refetch immediately instead of leaving
+    // the stale, still-actionable-looking card up until the next poll.
+    onError: () => qc.invalidateQueries({ queryKey: ["merchant-bookings"] }),
   });
 }

@@ -44,6 +44,16 @@ interface ServerNotificationPayload {
  */
 export function useSocket() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // Tracked separately from isAuthenticated: logging straight from one
+  // account into another (no logout in between — e.g. re-submitting the
+  // login form while already signed in) never toggles isAuthenticated at
+  // all, so an effect keyed only on that boolean would never re-run and the
+  // OLD socket — still connected and still joined to the previous account's
+  // private "user:{id}" room — kept delivering their booking/notification/
+  // review events to whoever is now looking at the screen. Depending on the
+  // actual id forces a real disconnect+reconnect (fresh cookie handshake)
+  // on every account change, not just on/off.
+  const userId = useAuthStore((s) => s.user?.id);
   const qc = useQueryClient();
   const [connected, setConnected] = useState(false);
 
@@ -54,6 +64,8 @@ export function useSocket() {
       return;
     }
 
+    // Always start from a clean connection for whoever is signed in now.
+    disconnectSocket();
     const socket = getSocket();
 
     const onConnect = () => setConnected(true);
@@ -191,7 +203,7 @@ export function useSocket() {
       socket.off("review:moderated", onReviewModerated);
       socket.off("notification:new", onNotificationNew);
     };
-  }, [isAuthenticated, qc]);
+  }, [isAuthenticated, userId, qc]);
 
   return { connected };
 }
