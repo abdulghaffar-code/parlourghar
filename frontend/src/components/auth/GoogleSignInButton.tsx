@@ -70,6 +70,15 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    // Tracks the width the button was last actually rendered at. Without
+    // this, re-rendering (innerHTML clear + Google's iframe re-mounting)
+    // could itself nudge the container's measured size by a pixel or two —
+    // which the ResizeObserver below picks up and reacts to by rendering
+    // again, which nudges the size again... a self-triggering loop that
+    // visibly flickered the button (and read as the whole page "refreshing"
+    // over and over). Skipping the re-render when the clamped width hasn't
+    // actually changed breaks that loop at the source.
+    let lastRenderedWidth: number | null = null;
 
     function renderAtCurrentWidth() {
       if (!buttonRef.current || !containerRef.current) return;
@@ -79,6 +88,8 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
       // it'd ignore anyway.
       const measured = Math.floor(containerRef.current.getBoundingClientRect().width);
       const width = Math.min(400, Math.max(200, measured || 360));
+      if (width === lastRenderedWidth) return;
+      lastRenderedWidth = width;
       buttonRef.current.innerHTML = ""; // clear the previous render before re-rendering at the new width
       google.accounts.id.renderButton(buttonRef.current, {
         type: "standard",
