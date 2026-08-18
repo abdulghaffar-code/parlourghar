@@ -1,11 +1,11 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   CalendarDays, CalendarClock, ClipboardList, CheckCircle2, XCircle,
   MapPin, Clock, Users, Scissors, History, CalendarX2, Info, Ban,
-  Phone, Mail, AlertTriangle, Compass,
+  Phone, Mail, AlertTriangle, Compass, ChevronDown, Check,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -402,6 +402,89 @@ function RejectedCard({ booking }: { booking: Booking }) {
   );
 }
 
+/** Mobile-only tab picker: a single button showing the active tab that
+ *  expands into a dropdown list on tap, instead of squeezing all four tabs
+ *  into one cramped row. Desktop keeps the plain segmented row below it. */
+function TabDropdown({
+  tab, onChange, counts,
+}: {
+  tab: TabKey;
+  onChange: (t: TabKey) => void;
+  counts: Record<TabKey, number>;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const active = TABS.find((t) => t.key === tab)!;
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
+
+  return (
+    <div className="relative sm:hidden" ref={ref}>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <span className="flex items-center gap-2 text-sm font-semibold text-brand-purple-700">
+          <active.icon className="h-4 w-4 shrink-0" />
+          {active.label}
+          <span className="rounded-full bg-brand-purple-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand-purple-700">
+            {counts[tab]}
+          </span>
+        </span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+        >
+          {TABS.map(({ key, label, icon: Icon }) => {
+            const isActive = key === tab;
+            return (
+              <button
+                key={key}
+                role="option"
+                aria-selected={isActive}
+                onClick={() => {
+                  onChange(key);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm",
+                  isActive ? "bg-brand-purple-50 font-semibold text-brand-purple-700" : "text-gray-700"
+                )}
+              >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                  {isActive ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4 text-gray-400" />}
+                </span>
+                <span className="flex-1">{label}</span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                    isActive ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
+                  )}
+                >
+                  {counts[key]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function renderCard(booking: Booking) {
   if (isRequest(booking)) return <RequestCard key={booking.id} booking={booking} />;
   if (isRejected(booking)) return <RejectedCard key={booking.id} booking={booking} />;
@@ -677,42 +760,48 @@ export default function AppointmentsPage() {
           </div>
         )}
 
-        {/* Tabs — a fixed 4-column grid (not a scroll row) so all four
-            always fit on one line even on narrow phones, with short labels
-            and tight spacing instead of the wide "All Bookings"/"Rejected
-            Booking"-style text that used to force horizontal scrolling. */}
-        <div className="mt-8 grid grid-cols-4 border-b border-gray-200">
-          {TABS.map(({ key, label, icon: Icon }) => {
-            const active = tab === key;
-            const count =
-              key === "all" ? stats.total
-              : key === "requests" ? stats.requests
-              : key === "accepted" ? stats.accepted
-              : stats.rejected;
-            return (
-              <button
-                key={key}
-                onClick={() => setTab(key)}
-                className={cn(
-                  "flex min-w-0 items-center justify-center gap-1 border-b-2 px-1 pb-3 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:text-sm",
-                  active
-                    ? "border-brand-purple-600 text-brand-purple-700"
-                    : "border-transparent text-gray-500 hover:text-gray-800"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{label}</span>
-                <span
+        {/* Tabs — a dropdown picker on mobile (one compact button instead of
+            four squeezed-together labels), a plain segmented row from `sm`
+            up where there's room for all four side by side. */}
+        <div className="mt-8">
+          <TabDropdown
+            tab={tab}
+            onChange={setTab}
+            counts={{ all: stats.total, requests: stats.requests, accepted: stats.accepted, rejected: stats.rejected }}
+          />
+          <div className="hidden border-b border-gray-200 sm:grid sm:grid-cols-4">
+            {TABS.map(({ key, label, icon: Icon }) => {
+              const active = tab === key;
+              const count =
+                key === "all" ? stats.total
+                : key === "requests" ? stats.requests
+                : key === "accepted" ? stats.accepted
+                : stats.rejected;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setTab(key)}
                   className={cn(
-                    "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
-                    active ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
+                    "flex min-w-0 items-center justify-center gap-2 border-b-2 px-4 pb-3 text-sm font-medium transition-colors",
+                    active
+                      ? "border-brand-purple-600 text-brand-purple-700"
+                      : "border-transparent text-gray-500 hover:text-gray-800"
                   )}
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{label}</span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                      active ? "bg-brand-purple-100 text-brand-purple-700" : "bg-gray-100 text-gray-500"
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Cards */}
