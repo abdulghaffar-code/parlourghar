@@ -4,7 +4,7 @@ import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Calendar, Users, Scissors, UserCheck, Star, Settings, LogOut,
-  X, Image, Bell,
+  X, Image, Bell, UserCog,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -22,6 +22,7 @@ const NAV = [
   { href: "/parlour/reviews",    label: "Reviews",    icon: Star },
   { href: "/parlour/media",      label: "Media",      icon: Image },
   { href: "/parlour/notifications", label: "Notifications", icon: Bell },
+  { href: "/parlour/profile",    label: "Profile",    icon: UserCog },
   { href: "/parlour/settings",   label: "Settings",   icon: Settings },
 ];
 
@@ -109,7 +110,7 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
       <div className="border-t border-brand-magenta-300/20 p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
           <Link
-            href="/parlour/settings"
+            href="/parlour/profile"
             onClick={onMobileClose}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-purple-500/10 text-xs font-bold text-brand-purple-600 hover:ring-2 hover:ring-brand-purple-300 transition-all"
           >

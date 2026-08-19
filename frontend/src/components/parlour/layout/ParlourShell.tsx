@@ -27,6 +27,7 @@ const SECTION_TITLES: Record<string, string> = {
   "/parlour/reviews": "Reviews",
   "/parlour/media": "Media Gallery",
   "/parlour/notifications": "Notifications",
+  "/parlour/profile": "My Profile",
   "/parlour/settings": "Settings",
 };
 

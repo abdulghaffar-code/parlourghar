@@ -118,11 +118,12 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
             </div>
           )}
         </div>
-        {/* Settings and Profile are the same page (/parlour/settings) — one
-            entry point here instead of two icons doing the identical thing. */}
+        {/* Personal account (name/phone/password) — the salon's own business
+            settings live separately at /parlour/settings, reachable from the
+            sidebar. */}
         {hydrated && user ? (
           <Link
-            href="/parlour/settings"
+            href="/parlour/profile"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple-500/10 to-brand-purple-400/10 text-xs font-bold text-brand-purple-500 shadow-sm hover:ring-2 hover:ring-brand-purple-300 transition-all"
             aria-label="Profile"
           >

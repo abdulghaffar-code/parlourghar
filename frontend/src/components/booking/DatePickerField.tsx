@@ -96,12 +96,17 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
       </button>
 
       {open && (
-        // Matches the trigger button's own width (no min-width) — a fixed
-        // min-width here used to force the popup wider than its narrow
-        // mobile container could hold, pushing it off-screen to the side.
+        // Deliberately normal document flow, not `absolute` — an absolutely
+        // positioned popup never contributes to its ancestors' height, so
+        // opening it inside the booking wizard's modal (which sizes itself
+        // to content, capped at 92vh) left the calendar's own bottom rows
+        // clipped/only reachable by scrolling, with nothing visibly growing
+        // to fit it. Occupying real space instead lets the modal grow to
+        // show the whole month at once, the same way the rest of the wizard
+        // already resizes per step.
         <div
           ref={popupRef}
-          className="absolute inset-x-0 z-20 mt-2 max-w-full rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:p-4"
+          className="relative z-20 mt-2 w-full rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:p-4"
         >
           <div className="flex items-center justify-between">
             <button
