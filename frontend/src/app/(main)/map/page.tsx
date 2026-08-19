@@ -687,6 +687,21 @@ function MapPageContent() {
     );
   }, [selectedSalonId, displaySalons, mapSalons]);
 
+  // The "Nearby Parlours" list is normally just the /salons/nearby results,
+  // but tapping ANY pin on the map — including one outside the current
+  // radius, shown dimmed — should still surface that parlour in the list
+  // instead of only highlighting it on the map with nothing to show for it
+  // in the sidebar. Adds the tapped one in when it isn't already there;
+  // leaves the true radius-only `displaySalons` alone everywhere else
+  // (auto-expand logic, the "N within Xkm" stat) so those stay accurate.
+  const sidebarSalons = useMemo<NearbySalon[]>(() => {
+    if (!selectedSalonId || displaySalons.some((s) => s.id === selectedSalonId)) {
+      return displaySalons;
+    }
+    const clicked = mapSalons.find((s) => s.id === selectedSalonId) as NearbySalon | undefined;
+    return clicked ? [...displaySalons, clicked] : displaySalons;
+  }, [displaySalons, mapSalons, selectedSalonId]);
+
   function handleGetMyLocation() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -886,7 +901,7 @@ function MapPageContent() {
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-bold text-gray-900">
               Nearby Parlours{" "}
-              <span className="text-brand-magenta-500">({displaySalons.length})</span>
+              <span className="text-brand-magenta-500">({sidebarSalons.length})</span>
             </h2>
             <button className="rounded-md p-1 hover:bg-gray-100">
               <SlidersHorizontal className="h-4 w-4 text-gray-500" />
@@ -900,12 +915,12 @@ function MapPageContent() {
               <div className="py-12 text-center text-sm text-gray-400">
                 Couldn’t load parlours. Check your connection and try again.
               </div>
-            ) : displaySalons.length === 0 ? (
+            ) : sidebarSalons.length === 0 ? (
               <div className="py-12 text-center text-sm text-gray-400">
                 No salons found. Try expanding the radius.
               </div>
             ) : (
-              displaySalons.map((salon) => (
+              sidebarSalons.map((salon) => (
                 <SalonListItem
                   key={salon.id}
                   salon={salon}
@@ -987,7 +1002,7 @@ function MapPageContent() {
             <Menu className="h-4 w-4" />
             Filters
             <span className="rounded-full bg-brand-magenta-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-              {displaySalons.length}
+              {sidebarSalons.length}
             </span>
           </button>
 

@@ -25,6 +25,7 @@ function toDateKey(d: Date) {
 export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -41,6 +42,20 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
     }
     if (open) document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [open]);
+
+  // The calendar renders `position: absolute`, so opening it never grows the
+  // wizard's own scrollable body — inside the booking modal's limited height,
+  // it could open mostly (or fully) below the visible area with nothing
+  // pushing it into view, leaving the whole grid reachable only by manually
+  // scrolling the modal first. Scroll it into view the instant it opens so
+  // every date is visible and clickable right away.
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => {
+      popupRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    return () => cancelAnimationFrame(id);
   }, [open]);
 
   const year = viewMonth.getFullYear();
@@ -84,7 +99,10 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
         // Matches the trigger button's own width (no min-width) — a fixed
         // min-width here used to force the popup wider than its narrow
         // mobile container could hold, pushing it off-screen to the side.
-        <div className="absolute inset-x-0 z-20 mt-2 max-w-full rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:p-4">
+        <div
+          ref={popupRef}
+          className="absolute inset-x-0 z-20 mt-2 max-w-full rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:p-4"
+        >
           <div className="flex items-center justify-between">
             <button
               type="button"
