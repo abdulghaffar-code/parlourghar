@@ -1,11 +1,12 @@
 "use client";
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminNotificationsApi } from "@/lib/api-client";
 import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatDateTime } from "@/lib/utils";
 import Link from "next/link";
-import { Megaphone, Activity, BellRing, ShieldCheck, CheckCheck } from "lucide-react";
+import { Megaphone, Activity, BellRing, ShieldCheck } from "lucide-react";
 
 const CATEGORY_COLOR: Record<string, string> = {
   APPROVAL: "text-emerald-600 bg-emerald-50",
@@ -27,6 +28,15 @@ export default function AdminNotificationsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-notifications"] }),
   });
 
+  const unreadPlatformAlerts = feed.data?.unreadPlatformAlerts ?? 0;
+  // Simply opening this page IS "read" — no separate button to press.
+  useEffect(() => {
+    if (unreadPlatformAlerts > 0 && !markAllRead.isPending) {
+      markAllRead.mutate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unreadPlatformAlerts]);
+
   if (feed.isLoading) return <PageSpinner />;
 
   const data = feed.data ?? { activities: [], broadcasts: [], unreadPlatformAlerts: 0 };
@@ -39,15 +49,6 @@ export default function AdminNotificationsPage() {
           <p className="mt-1 text-sm text-gray-500">Real-time system activities &amp; platform alerts</p>
         </div>
         <div className="flex items-center gap-3">
-          {data.unreadPlatformAlerts > 0 && (
-            <button
-              onClick={() => markAllRead.mutate()}
-              disabled={markAllRead.isPending}
-              className="flex items-center gap-2 rounded-xl border border-brand-purple-200 bg-brand-purple-50 px-4 py-2 text-sm font-semibold text-brand-purple-700 shadow-sm transition-colors hover:bg-brand-purple-100 disabled:opacity-60"
-            >
-              <CheckCheck className="h-4 w-4" /> Mark all read
-            </button>
-          )}
           <Link
             href="/admin/notifications/broadcast"
             className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-purple-600 to-brand-magenta-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-purple-600/20 transition-all hover:shadow-md hover:shadow-brand-purple-600/30"

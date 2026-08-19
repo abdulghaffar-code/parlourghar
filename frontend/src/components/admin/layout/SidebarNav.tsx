@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useLogout } from "@/hooks/useAuth";
+import { useApprovalQueue } from "@/hooks/useApprovalQueue";
 
 const NAV = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -35,6 +36,10 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const handleLogout = useLogout();
+  // Pending parlour-registration requests — badges the "Parlour Approval"
+  // link the same way a new booking badges "Bookings" on the parlour side.
+  const { data: pendingApprovals } = useApprovalQueue();
+  const pendingCount = pendingApprovals?.length ?? 0;
 
   const sidebarContent = (
     <>
@@ -51,6 +56,7 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
         {NAV.map(({ label, href, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
+          const badge = href === "/admin/parlour-approval" ? pendingCount : 0;
           return (
             <Link
               key={href}
@@ -64,7 +70,17 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
               )}
             >
               <Icon className={cn("h-4 w-4", active ? "text-white" : "text-[#2B1E20]/40")} />
-              {label}
+              <span className="flex-1">{label}</span>
+              {badge > 0 && (
+                <span
+                  className={cn(
+                    "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
+                    active ? "bg-white text-[#B8536B]" : "bg-[#B8536B] text-white"
+                  )}
+                >
+                  {badge > 9 ? "9+" : badge}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -5,6 +5,9 @@ export function useApprovalQueue() {
   return useQuery({
     queryKey: ["admin-approvals"],
     queryFn: () => approvalsApi.listPending().then((r) => r.data),
+    // Also drives the "Parlour Approval" sidebar badge (see admin SidebarNav)
+    // — polls so a new registration shows up there without a manual refresh.
+    refetchInterval: 20_000,
   });
 }
 

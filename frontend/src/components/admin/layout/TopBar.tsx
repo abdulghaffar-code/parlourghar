@@ -2,7 +2,7 @@
 import { Bell, Settings, Search, Menu, ExternalLink, LogOut, UserCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/store/authStore";
 import { useLogout } from "@/hooks/useAuth";
 import { merchantsApi, adminNotificationsApi } from "@/lib/api-client";
@@ -27,6 +27,7 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, active: boole
 export function TopBar({ onMenuClick }: TopBarProps) {
   const { user } = useAuthStore();
   const logout = useLogout();
+  const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
@@ -37,9 +38,23 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const feed = useQuery({
     queryKey: ["admin-notifications-preview"],
     queryFn: () => adminNotificationsApi.getFeed(5).then((r) => r.data),
-    enabled: notifOpen,
+    // Always on (not gated to notifOpen) — the bell's own unread badge needs
+    // a live count before the dropdown is ever opened, not just once it is.
+    refetchInterval: 20_000,
   });
   const recent = feed.data?.activities ?? [];
+  const unreadCount = feed.data?.unreadPlatformAlerts ?? 0;
+  const markAllRead = useMutation({
+    mutationFn: () => adminNotificationsApi.markAllRead(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-notifications-preview"] }),
+  });
+
+  // Opening the dropdown IS "read" — matches the parlour/client bell, and
+  // means there's no separate button to press on the full page either.
+  function toggleNotifications() {
+    setNotifOpen((o) => !o);
+    if (!notifOpen && unreadCount > 0) markAllRead.mutate();
+  }
 
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -96,12 +111,16 @@ export function TopBar({ onMenuClick }: TopBarProps) {
       <div className="flex items-center gap-2 sm:gap-3">
         <div className="relative" ref={notifRef}>
           <button
-            onClick={() => setNotifOpen((o) => !o)}
+            onClick={toggleNotifications}
             title="Notifications"
             className="relative rounded-lg p-2 text-gray-500 hover:bg-[#B8536B]/5 transition-colors"
           >
             <Bell className="h-4 w-4" />
-            <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B8536B]" />
+            {unreadCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#B8536B] px-0.5 text-[9px] font-bold leading-none text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </button>
 
           {notifOpen && (

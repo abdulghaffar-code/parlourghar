@@ -10,6 +10,8 @@ import { cn, getInitials } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { useLogout } from "@/hooks/useAuth";
+import { useMerchantBookings } from "@/hooks/useMerchantBookings";
+import type { Booking } from "@/types";
 
 const NAV = [
   { href: "/parlour/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -39,6 +41,16 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
   const { user } = useAuthStore();
   const handleLogout = useLogout();
 
+  // Bookings still needing this parlour's action (accept/reject) — badges
+  // the "Bookings" link the same way a new registration badges "Parlour
+  // Approval" on the admin side. Shares its query/cache with the bookings
+  // page itself (same hook, no args), so this costs nothing extra there and
+  // just keeps polling quietly on every other page.
+  const { data: allBookings } = useMerchantBookings();
+  const pendingBookingsCount = ((allBookings ?? []) as Booking[]).filter(
+    (b) => b.status === "PENDING" || b.status === "AWAITING_SLOT"
+  ).length;
+
   const sidebarContent = (
     <>
       {/* Brand header */}
@@ -60,6 +72,7 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
         </p>
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
+          const badge = href === "/parlour/bookings" ? pendingBookingsCount : 0;
           return (
             <Link
               key={href}
@@ -76,7 +89,17 @@ export function SidebarNav({ mobileOpen, onMobileClose }: SidebarNavProps) {
                 <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-white/80" />
               )}
               <Icon className={cn("h-4 w-4 shrink-0", active ? "text-white" : "text-brand-dark-800/40 group-hover:text-brand-purple-500")} />
-              {label}
+              <span className="flex-1">{label}</span>
+              {badge > 0 && (
+                <span
+                  className={cn(
+                    "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
+                    active ? "bg-white text-brand-purple-600" : "bg-brand-magenta-500 text-white"
+                  )}
+                >
+                  {badge > 9 ? "9+" : badge}
+                </span>
+              )}
             </Link>
           );
         })}

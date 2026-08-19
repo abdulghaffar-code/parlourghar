@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Bell, CheckCircle2, Clock, Hourglass, Gift, Info, MapPin,
@@ -172,6 +172,18 @@ export default function NotificationsPage() {
   const all: DisplayNotification[] = useMemo(() => items, [items]);
   const unreadCount = all.filter((n) => !n.read).length;
 
+  // Simply being on this page IS "read" — no separate button to press.
+  // Runs once per visit; any genuinely new item that arrives afterward
+  // (socket push, or hydrate() picking up a server row not seen locally
+  // yet) still lands unread, since this doesn't touch items added later.
+  useEffect(() => {
+    if (unreadCount > 0) {
+      markAllRead();
+      markAllReadServer.mutate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const counts = useMemo<Record<"all" | NotificationCategory, number>>(
     () => ({
       all: all.length,
@@ -232,17 +244,6 @@ export default function NotificationsPage() {
 
             {all.length > 0 && (
               <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-                {unreadCount > 0 && (
-                  <button
-                    onClick={() => {
-                      markAllRead();
-                      markAllReadServer.mutate();
-                    }}
-                    className="flex-1 rounded-xl bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 sm:flex-none"
-                  >
-                    Mark all read
-                  </button>
-                )}
                 <button
                   onClick={clear}
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white/80 backdrop-blur-sm transition hover:bg-white/20 sm:flex-none"

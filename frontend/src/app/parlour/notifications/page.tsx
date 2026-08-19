@@ -1,6 +1,6 @@
 "use client";
-import { useState, useMemo } from "react";
-import { Bell, Filter, CheckCheck, Clock, Calendar, Package, AlertTriangle, Info } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import { Bell, Filter, Clock, Calendar, Package, AlertTriangle, Info } from "lucide-react";
 import { useNotificationStore, type AppNotification, type NotificationCategory } from "@/store/notificationStore";
 import { useSyncServerNotifications, useMarkAllNotificationsRead } from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";
@@ -49,6 +49,15 @@ export default function NotificationsPage() {
 
   const unreadCount = items.filter((n) => !n.read).length;
 
+  // Simply opening this page IS "read" — no separate button to press.
+  useEffect(() => {
+    if (unreadCount > 0) {
+      markAllRead();
+      markAllReadServer.mutate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -68,17 +77,6 @@ export default function NotificationsPage() {
           >
             <Filter className="h-3.5 w-3.5" />
             {showUnreadOnly ? "Show All" : "Unread Only"}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              markAllRead();
-              markAllReadServer.mutate();
-            }}
-            className="gap-1.5"
-          >
-            <CheckCheck className="h-3.5 w-3.5" /> Mark All Read
           </Button>
         </div>
       </div>
