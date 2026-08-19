@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, ArrowRight, Info, X, User, Pencil, Calendar, Clock,
-  UserPlus, Send, CheckCircle2, Check,
+  UserPlus, Send, CheckCircle2, Check, Ban,
 } from "lucide-react";
-import { bookingsApi } from "@/lib/api-client";
+import { bookingsApi, salonsApi } from "@/lib/api-client";
 import { useToastStore } from "@/store/toastStore";
 import { useAuthStore } from "@/store/authStore";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -181,6 +181,20 @@ export function BookingWizard({
   }));
   /** index in `people` being edited, or null when adding a new person */
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+
+  // Which slots on the currently-picked date are already booked by someone
+  // else — refetched every time the date changes, and kept fresh (staleTime:
+  // 0) since another client could take a slot between opening the wizard and
+  // hitting Submit. The actual guarantee is server-side (bookings.service.ts
+  // re-checks on create) — this is just so a client never taps an
+  // already-taken slot in the first place.
+  const { data: bookedSlotIso } = useQuery({
+    queryKey: ["salon-booked-slots", salon.id, draft.date],
+    queryFn: () => salonsApi.bookedSlots(salon.id, draft.date).then((r) => r.data),
+    enabled: Boolean(draft.date),
+    staleTime: 0,
+  });
+  const bookedSlotSet = useMemo(() => new Set(bookedSlotIso ?? []), [bookedSlotIso]);
 
   const serviceById = useMemo(
     () => new Map(services.map((s) => [s.id, s])),
@@ -676,31 +690,44 @@ export function BookingWizard({
                         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
                           {TIME_SLOTS.map((slot) => {
                             const active = draft.slot === slot;
-                            const disabled = isSlotPast(draft.date, slot);
+                            const past = isSlotPast(draft.date, slot);
+                            const booked = !past && bookedSlotSet.has(toIso(draft.date, slot));
+                            const disabled = past || booked;
                             return (
                               <button
                                 key={slot}
                                 type="button"
                                 disabled={disabled}
                                 onClick={() => setDraft((d) => ({ ...d, slot }))}
-                                title={disabled ? "Bookings need at least 1 hour's notice" : undefined}
+                                title={
+                                  past
+                                    ? "Bookings need at least 1 hour's notice"
+                                    : booked
+                                      ? "Someone else already booked this slot"
+                                      : undefined
+                                }
                                 className={cn(
-                                  "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
+                                  "flex flex-col items-center gap-0.5 rounded-xl border px-3 py-3 text-sm font-medium transition-all",
                                   disabled
-                                    ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through"
+                                    ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300"
                                     : active
                                       ? "border-[#B8536B] bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] text-white shadow-md shadow-[#B8536B]/20"
                                       : "border-gray-200 bg-white text-gray-700 hover:border-[#B8536B]/40 hover:bg-[#FBF1F3]"
                                 )}
                               >
-                                {slot}
+                                <span className={disabled ? "line-through" : undefined}>{slot}</span>
+                                {booked && (
+                                  <span className="flex items-center gap-0.5 text-[10px] font-semibold normal-case text-gray-400">
+                                    <Ban className="h-2.5 w-2.5" /> Booked
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
                         </div>
-                        {TIME_SLOTS.every((s) => isSlotPast(draft.date, s)) ? (
+                        {TIME_SLOTS.every((s) => isSlotPast(draft.date, s) || bookedSlotSet.has(toIso(draft.date, s))) ? (
                           <p className="mt-3 text-xs font-medium text-[#B8536B]">
-                            No more slots left today (bookings need at least 1 hour's notice). Please pick another date.
+                            No more slots left on this date. Please pick another date.
                           </p>
                         ) : (
                           !canContinueStep2 && (

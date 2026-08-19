@@ -201,6 +201,31 @@ export async function getStaff(salonId: string) {
   });
 }
 
+/**
+ * Which of this salon's time slots on `dateStr` (YYYY-MM-DD, the same local
+ * wall-clock convention the booking wizard's own toIso() uses — no explicit
+ * timezone conversion, matching how slotTime is stored) already have an
+ * active booking — drives the booking wizard's Step 2 slot grid, so a client
+ * can't even tap a slot someone else already holds. Cancelled bookings free
+ * the slot back up. Bookings sharing a groupId aren't excluded here (unlike
+ * the create-time guard) — this is a plain snapshot of what's already
+ * committed in the DB, and none of an in-progress multi-person submission
+ * exists yet while someone is still picking dates for it.
+ */
+export async function getBookedSlots(salonId: string, dateStr: string) {
+  const dayStart = new Date(`${dateStr}T00:00:00`);
+  const dayEnd = new Date(`${dateStr}T23:59:59.999`);
+  const bookings = await prisma.booking.findMany({
+    where: {
+      salonId,
+      slotTime: { gte: dayStart, lte: dayEnd },
+      status: { not: "CANCELLED" },
+    },
+    select: { slotTime: true },
+  });
+  return bookings.map((b) => b.slotTime.toISOString());
+}
+
 export async function getReviews(salonId: string) {
   const reviews = await prisma.review.findMany({
     where: { salonId, hidden: false },

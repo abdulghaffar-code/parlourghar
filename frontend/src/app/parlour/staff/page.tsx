@@ -418,7 +418,10 @@ export default function StaffPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-gray-900">{s.name}</p>
-                        <p className="truncate text-xs text-gray-500">{s.title}</p>
+                        {/* s.title is the assigned services/roles, joined with ", " when
+                            saved — `truncate` used to cut it to one line after the first
+                            couple, hiding the rest of what this member is assigned to. */}
+                        <p className="text-xs text-gray-500">{s.title.split(",").map((r) => r.trim()).filter(Boolean).join(" · ")}</p>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">

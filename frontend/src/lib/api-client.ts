@@ -156,6 +156,9 @@ export const salonsApi = {
   services: (salonId: string) => api.get(`/salons/${salonId}/services`),
   reviews: (salonId: string) => api.get(`/salons/${salonId}/reviews`),
   staff: (salonId: string) => api.get(`/salons/${salonId}/staff`),
+  /** ISO slotTimes already booked (any active status) for this salon on `date` (YYYY-MM-DD). */
+  bookedSlots: (salonId: string, date: string) =>
+    api.get<string[]>(`/salons/${salonId}/booked-slots`, { params: { date } }),
 };
 
 // ─── Bookings ─────────────────────────────────────────────────────────────────

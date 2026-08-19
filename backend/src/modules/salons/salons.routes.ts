@@ -84,3 +84,16 @@ salonsRouter.get(
     res.json(await salonsService.getReviews(req.params.salonId));
   })
 );
+
+// Which time slots on a given date are already booked — feeds the booking
+// wizard's Step 2 slot grid so a client can't tap a slot someone else holds.
+salonsRouter.get(
+  "/:salonId/booked-slots",
+  asyncHandler(async (req, res) => {
+    const date = req.query.date as string | undefined;
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new BadRequestError("A valid date (YYYY-MM-DD) is required.");
+    }
+    res.json(await salonsService.getBookedSlots(req.params.salonId, date));
+  })
+);

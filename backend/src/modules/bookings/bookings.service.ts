@@ -166,6 +166,29 @@ export async function create(clientId: string, dto: CreateBookingInput) {
   // the price silently jumping afterward.
   const total = subtotal;
 
+  // Re-check the slot server-side — the wizard's Step 2 already greys out
+  // taken slots (via GET /salons/:id/booked-slots), but that's just a
+  // display hint from a moment ago; two clients racing for the same slot
+  // could both see it open and both submit. This is the actual guard.
+  // Bookings sharing this same groupId are excluded — a multi-person "party
+  // of N" submission legitimately books several people into the identical
+  // slot on purpose (separate chairs/stylists at once), one create() call
+  // per person, so the first person's just-created row must not block the
+  // second's.
+  const slotTime = new Date(dto.slotTime);
+  const slotTaken = await prisma.booking.findFirst({
+    where: {
+      salonId: dto.salonId,
+      slotTime,
+      status: { not: "CANCELLED" },
+      ...(dto.groupId ? { groupId: { not: dto.groupId } } : {}),
+    },
+    select: { id: true },
+  });
+  if (slotTaken) {
+    throw new BadRequestError("This time slot was just booked by someone else. Please pick another time.");
+  }
+
   const booking = await prisma.booking.create({
     data: {
       clientId,

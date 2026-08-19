@@ -106,7 +106,7 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
         // already resizes per step.
         <div
           ref={popupRef}
-          className="relative z-20 mt-2 w-full rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:p-4"
+          className="relative z-20 mt-2 w-full animate-in fade-in-0 slide-in-from-top-1 rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl duration-200 sm:p-4"
         >
           <div className="flex items-center justify-between">
             <button
