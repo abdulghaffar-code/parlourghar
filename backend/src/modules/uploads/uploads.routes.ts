@@ -14,7 +14,14 @@ uploadsRouter.post(
   asyncHandler(async (req, res) => {
     const file = req.file;
     if (!file) throw new BadRequestError("No file provided");
-    const url = await uploadFile(file.buffer, file.originalname);
-    res.json({ url });
+    try {
+      const url = await uploadFile(file.buffer, file.originalname);
+      res.json({ url });
+    } catch (err) {
+      if (err instanceof Error && err.message === "CLOUDINARY_TIMEOUT") {
+        throw new BadRequestError("The image storage service is taking too long to respond. Please try again in a moment.");
+      }
+      throw err;
+    }
   })
 );

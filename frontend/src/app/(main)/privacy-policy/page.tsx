@@ -28,11 +28,11 @@ export default function PrivacyPolicyPage() {
             directly.
           </p>
           <Link
-            href="mailto:abdulghaffar15a@gmail.com"
+            href="mailto:findparlours@gmail.com"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-magenta-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-magenta-600"
           >
             <Mail className="h-4 w-4" />
-            abdulghaffar15a@gmail.com
+            findparlours@gmail.com
           </Link>
         </div>
       </div>

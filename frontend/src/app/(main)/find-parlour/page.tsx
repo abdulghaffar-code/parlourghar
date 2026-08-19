@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Navigation, ArrowRight, ChevronDown } from "lucide-react";
@@ -26,6 +26,7 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
   const { data: favorites } = useFavorites();
   const addFavorite = useAddFavorite();
   const removeFavorite = useRemoveFavorite();
+  const qc = useQueryClient();
 
   const favorite = favorites?.find((f) => f.salon?.id === salon.id);
   const isFavorite = Boolean(favorite);
@@ -40,6 +41,17 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
 
   function handleBookNow() {
     requireAuth(() => onBookNow(salon));
+  }
+
+  // Warms the services cache the moment someone's about to click "Book Now"
+  // (hover on desktop, touch on mobile) so the wizard opens with the list
+  // already there instead of a spinner — same query the wizard itself reads
+  // (see useSalonServices), so this is a no-op if it's already fresh.
+  function prefetchServices() {
+    qc.prefetchQuery({
+      queryKey: ["salon-services", salon.id],
+      queryFn: () => salonsApi.services(salon.id).then((r) => r.data),
+    });
   }
 
   function handleViewParlour(e: React.MouseEvent) {
@@ -57,7 +69,11 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
   // card (a simple nav link) doesn't need to support.
   return (
     <>
-      <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md">
+      <div
+        onMouseEnter={prefetchServices}
+        onTouchStart={prefetchServices}
+        className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
+      >
         {/* Cover + badge + favorite */}
         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
           <Image

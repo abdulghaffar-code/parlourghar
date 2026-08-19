@@ -32,9 +32,19 @@ function ensureConfigured() {
 function uploadToCloudinary(buffer: Buffer, originalName: string): Promise<string> {
   ensureConfigured();
   return new Promise((resolve, reject) => {
+    // Cloudinary occasionally stalls on a slow/congested connection and never
+    // calls back at all — without this, the request just hangs until the
+    // FRONTEND's own 60s axios timeout gives up, leaving the user with a bare
+    // "timeout of 60000ms exceeded" and no real reason. Failing here first
+    // (comfortably under that 60s) means the client gets an actual, specific
+    // error message instead of a silent network-level timeout.
+    const timer = setTimeout(() => {
+      reject(new Error("CLOUDINARY_TIMEOUT"));
+    }, 40_000);
     const stream = cloudinary.uploader.upload_stream(
       { folder: "parlourghar", resource_type: "auto" },
       (err, result?: UploadApiResponse) => {
+        clearTimeout(timer);
         if (err || !result) return reject(err ?? new Error("Cloudinary upload failed"));
         resolve(result.secure_url);
       }

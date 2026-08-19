@@ -7,9 +7,6 @@ import { MAPBOX_STYLE, MAPBOX_STYLE_SATELLITE, isMapboxConfigured, loadMapboxGl,
 export type MapLanguage = "en" | "local";
 export type MapStyleMode = "streets" | "satellite";
 
-const RADIUS_SOURCE = "search-radius";
-const RADIUS_LAYER_FILL = "search-radius-fill";
-const RADIUS_LAYER_LINE = "search-radius-line";
 const ROUTE_SOURCE = "nearby-route";
 const ROUTE_LAYER = "nearby-route-line";
 
@@ -122,25 +119,6 @@ function salonPopupContent(salon: Salon, handlers: { onBook?: () => void; onView
   return wrap;
 }
 
-/** (Re-)adds the search-radius circle source/layers to `map`. Needed both
- *  right after the map first loads and again after every `setStyle()` call
- *  (switching styles wipes every custom source/layer, markers aside). */
-function addRadiusLayers(map: any, center: [number, number], radiusKm: number) {
-  map.addSource(RADIUS_SOURCE, { type: "geojson", data: circlePolygon([center[1], center[0]], radiusKm) });
-  map.addLayer({
-    id: RADIUS_LAYER_FILL,
-    type: "fill",
-    source: RADIUS_SOURCE,
-    paint: { "fill-color": "#C2185B", "fill-opacity": 0.08 },
-  });
-  map.addLayer({
-    id: RADIUS_LAYER_LINE,
-    type: "line",
-    source: RADIUS_SOURCE,
-    paint: { "line-color": "#C2185B", "line-width": 2, "line-dasharray": [2, 1.5] },
-  });
-}
-
 function userMarkerEl() {
   const el = document.createElement("div");
   el.style.width = "22px";
@@ -209,7 +187,6 @@ export function MapView({
 
       map.on("load", () => {
         loadedRef.current = true;
-        addRadiusLayers(map, center, radiusKm);
         try {
           map.setLanguage?.(language === "en" ? "en" : "auto");
         } catch {
@@ -263,7 +240,6 @@ export function MapView({
     if (!map || !loadedRef.current) return;
     map.setStyle(mapStyle === "satellite" ? MAPBOX_STYLE_SATELLITE : MAPBOX_STYLE);
     map.once("style.load", () => {
-      addRadiusLayers(map, center, radiusKm);
       if (routeGeometry) {
         const data = { type: "Feature" as const, properties: {}, geometry: routeGeometry };
         map.addSource(ROUTE_SOURCE, { type: "geojson", data });
@@ -306,16 +282,15 @@ export function MapView({
     };
   }, [center[0], center[1]]);
 
-  // Radius circle + fit bounds to it, redrawn on every center/radius change.
+  // Fits the map to the search area on every center/radius change — no
+  // visible circle drawn any more, radiusKm is only used here to size the
+  // zoom (and still drives which parlours the page fetches as "nearby").
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     function update() {
-      const src = map.getSource(RADIUS_SOURCE);
       const feature = circlePolygon([center[1], center[0]], radiusKm);
-      if (src) src.setData(feature);
-
       const lngs = feature.geometry.coordinates[0].map((c: number[]) => c[0]);
       const lats = feature.geometry.coordinates[0].map((c: number[]) => c[1]);
       map.fitBounds(

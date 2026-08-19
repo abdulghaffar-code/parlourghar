@@ -91,6 +91,7 @@ function SalonListItem({
   const open = isSalonOpen(salon);
   return (
     <div
+      data-salon-id={salon.id}
       onClick={onClick}
       className={cn(
         "cursor-pointer rounded-xl border p-3 transition-all",
@@ -734,6 +735,32 @@ function MapPageContent() {
     setRouteError("");
   }
 
+  // Picking a parlour — from a map marker or the sidebar list — both selects
+  // it (which scrolls it into view in the side panel, see the effect below)
+  // AND immediately fetches directions to it, instead of making the user
+  // click a separate "Get Route" button first. Clicking the already-selected
+  // one again just deselects it, same as before.
+  function selectAndRoute(salon: NearbySalon | Salon) {
+    const alreadySelected = selectedSalonId === salon.id;
+    selectSalon(alreadySelected ? null : salon.id);
+    if (!alreadySelected) handleGetRoute(salon as NearbySalon);
+  }
+
+  // Scrolls the selected parlour's card into view in whichever list is
+  // actually visible (desktop sidebar or the mobile filters drawer) — the
+  // "click a pin, see its details on the side" behaviour.
+  useEffect(() => {
+    if (!selectedSalonId) return;
+    const raf = requestAnimationFrame(() => {
+      document.querySelectorAll(`[data-salon-id="${selectedSalonId}"]`).forEach((el) => {
+        if ((el as HTMLElement).offsetParent !== null) {
+          el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [selectedSalonId]);
+
   // Manual custom-location entry: forward-geocode the typed address and centre
   // the map + search radius on it. Also used by the map click handler.
   async function handleCustomLocation(query?: string) {
@@ -883,7 +910,7 @@ function MapPageContent() {
                   key={salon.id}
                   salon={salon}
                   isSelected={selectedSalonId === salon.id}
-                  onClick={() => selectSalon(selectedSalonId === salon.id ? null : salon.id)}
+                  onClick={() => selectAndRoute(salon)}
                   onBook={setBookingSalon}
                   onGetRoute={handleGetRoute}
                   routing={loadingRouteSalonId === salon.id}
@@ -971,7 +998,7 @@ function MapPageContent() {
             salons={mapSalons}
             selectedSalonId={selectedSalonId}
             routeGeometry={routeGeometry}
-            onSalonClick={(s) => selectSalon(selectedSalonId === s.id ? null : s.id)}
+            onSalonClick={(s) => selectAndRoute(s as NearbySalon)}
             onMapClick={handleMapClick}
             onBookSalon={handleBookFromMap}
             onViewDetails={handleViewDetailsFromMap}

@@ -88,16 +88,16 @@ export function Footer() {
               <li>Suite 402, Business Arcade,</li>
               <li>Shahrah-e-Faisal, Karachi</li>
               <li className="mt-2">
-                <a href="tel:+923373096516" className="hover:text-white transition-colors">
-                  +92 337 3096516
+                <a href="tel:+923013366948" className="hover:text-white transition-colors">
+                  +92 301 3366948
                 </a>
               </li>
               <li>
                 <a
-                  href="mailto:abdulghaffar15a@gmail.com"
+                  href="mailto:findparlours@gmail.com"
                   className="hover:text-white transition-colors"
                 >
-                  abdulghaffar15a@gmail.com
+                  findparlours@gmail.com
                 </a>
               </li>
             </ul>

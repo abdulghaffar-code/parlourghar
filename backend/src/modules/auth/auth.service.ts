@@ -10,6 +10,7 @@ import {
   UnauthorizedError,
 } from "../../common/app-error";
 import { sendOtpWhatsApp, toE164Pk } from "../../lib/whatsapp";
+import { sendOtpEmail } from "../../lib/mail";
 import { Prisma } from "../../generated/prisma/client";
 import type {
   ForgotPasswordInput,
@@ -478,14 +479,18 @@ export async function resendOtp(dto: ResendOtpInput) {
 }
 
 /**
- * Sends a 6-digit password-reset OTP over WhatsApp, reusing the same
- * otpHash/otpExpiresAt columns the registration flow uses — once an account
- * is verified those fields sit idle, so this is the same one-time-code
- * mechanism repurposed for "prove you own this account" rather than a
- * second, parallel one. Doesn't reveal whether the email exists beyond what
- * resendOtp already does (same NotFoundError convention), and Google-only
- * accounts (no passwordHash) are told to use Google Sign-In instead, since
- * they have no password to reset.
+ * Sends a 6-digit password-reset OTP to the account's EMAIL — deliberately
+ * the one OTP flow that goes over email instead of WhatsApp (every other OTP
+ * in this file uses sendOtpWhatsApp): the person is standing on a "forgot
+ * password" form because they typed their email, not their phone, and a
+ * lost/inaccessible WhatsApp number would otherwise lock them out of their
+ * own reset. Reuses the same otpHash/otpExpiresAt columns the registration
+ * flow uses — once an account is verified those fields sit idle, so this is
+ * the same one-time-code mechanism repurposed for "prove you own this
+ * account" rather than a second, parallel one. Doesn't reveal whether the
+ * email exists beyond what resendOtp already does (same NotFoundError
+ * convention), and Google-only accounts (no passwordHash) are told to use
+ * Google Sign-In instead, since they have no password to reset.
  */
 export async function forgotPassword(dto: ForgotPasswordInput) {
   const email = dto.email.trim().toLowerCase();
@@ -502,7 +507,7 @@ export async function forgotPassword(dto: ForgotPasswordInput) {
     data: { otpHash, otpExpiresAt: new Date(Date.now() + OTP_TTL_MS) },
   });
 
-  await sendOtpWhatsApp(user.phone, otp);
+  await sendOtpEmail(email, otp);
   return { sent: true };
 }
 

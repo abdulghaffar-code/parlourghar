@@ -48,7 +48,7 @@ function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
 
 export function StatsSection() {
   return (
-    <section className="relative py-20 overflow-hidden">
+    <section className="relative py-12 overflow-hidden sm:py-14">
       {/* Background decoration */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute top-1/2 left-1/4 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B8536B]/5 blur-[100px]" />

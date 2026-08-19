@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { bookingsApi } from "@/lib/api-client";
 import { useToastStore } from "@/store/toastStore";
+import { useAuthStore } from "@/store/authStore";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { DatePickerField } from "@/components/booking/DatePickerField";
@@ -170,6 +171,7 @@ export function BookingWizard({
   const qc = useQueryClient();
   const pushToast = useToastStore((s) => s.push);
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
+  const userPhone = useAuthStore((s) => s.user?.phone);
 
   const [step, setStep] = useState<Step>(1);
   const [people, setPeople] = useState<BookingPerson[]>([]);
@@ -222,6 +224,19 @@ export function BookingWizard({
     setDraft((d) => ({ ...d, serviceIds: initialServiceIds }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Corrects the active tab whenever the category list changes while the
+  // dialog stays open. The effect above only runs once per open() — if
+  // services were still loading at that moment (slow network/high load), it
+  // computed activeCategory from an empty `categories` list (→ ""). Services
+  // that finish loading a moment later then never rendered: none of them
+  // match a tab permanently stuck on "", so the step looked empty even
+  // though `services.length > 0`. Leaves a manually-picked, still-valid tab
+  // alone rather than resetting it every time.
+  useEffect(() => {
+    if (!open || categories.length === 0) return;
+    setActiveCategory((prev) => (prev && categories.includes(prev) ? prev : categories[0]));
+  }, [open, categories]);
 
   function priceOf(person: BookingPerson) {
     return person.serviceIds.reduce((sum, id) => sum + (serviceById.get(id)?.price ?? 0), 0);
@@ -308,6 +323,19 @@ export function BookingWizard({
           title: "Nothing to book",
           description: "Add at least one person to submit a booking.",
         });
+        return;
+      }
+      // Google sign-ins never collect a phone number — the salon needs one
+      // to actually confirm/contact the client, so send them to add it
+      // before the booking can go through, instead of creating a booking
+      // no one can be reached about.
+      if (!userPhone) {
+        pushToast({
+          variant: "info",
+          title: "Add your WhatsApp number",
+          description: "The salon needs a way to reach you to confirm this booking.",
+        });
+        router.push(`/complete-profile?redirect_to=${encodeURIComponent(`/salon/${salon.slug}`)}`);
         return;
       }
       submit.mutate();

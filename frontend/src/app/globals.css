@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+/* Browsers only give `cursor: pointer` to links, not <button>s — every
+   button site-wide was showing the plain arrow cursor, reading as
+   "not clickable" even though it was. Applied globally instead of adding
+   cursor-pointer to every individual button across the codebase. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* Hide browsers' built-in password reveal / clear buttons (Edge, IE) */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {

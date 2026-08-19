@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Mail, Lock, Eye, EyeOff, ShieldCheck, CheckCircle2, MessageCircle } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +10,10 @@ const OTP_TTL_SECONDS = 120; // 2 minutes — matches the backend's actual OTP e
 /**
  * "Forgot Password" — a real two-step flow (this used to just fake a
  * success message without sending anything): enter the account email, we
- * send a 6-digit code to the WhatsApp number on file (same OTP mechanism
- * registration uses), then the code + a new password reset it for real.
+ * send a 6-digit code to that SAME EMAIL (deliberately the one OTP flow that
+ * goes over email rather than WhatsApp — registration/resend OTP still use
+ * WhatsApp; see auth.service.ts's forgotPassword), then the code + a new
+ * password reset it for real.
  */
 export function ForgotPasswordForm() {
   const [step, setStep] = useState<"email" | "reset" | "done">("email");
@@ -104,9 +106,9 @@ export function ForgotPasswordForm() {
     return (
       <form onSubmit={handleReset} className="mt-6 space-y-4">
         <div className="flex items-start gap-2 rounded-xl bg-[#FBF1F3] px-4 py-3 text-sm text-[#B8536B]">
-          <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <Mail className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            A 6-digit code was sent to the WhatsApp number on file for{" "}
+            A 6-digit code was sent to{" "}
             <span className="font-semibold">{email}</span>.
           </span>
         </div>

@@ -181,7 +181,7 @@ export function CategoryGrid() {
   }, []);
 
   return (
-    <section className="relative bg-[#FAF8F7] py-24">
+    <section className="relative bg-[#FAF8F7] py-12 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <StaggerReveal className="mb-14 flex flex-col items-center text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B8536B]/10 to-[#E8A5AE]/10 px-5 py-1.5 text-xs font-semibold text-[#B8536B] ring-1 ring-[#B8536B]/20">

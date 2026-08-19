@@ -96,19 +96,19 @@ const CONTACT_CHANNELS = [
   {
     icon: MessageSquare,
     label: "WhatsApp",
-    detail: "+92 337 3096516",
+    detail: "+92 301 3366948",
     description: "Fastest way to reach us — usually within 15 minutes.",
     action: "Chat on WhatsApp",
-    href: "https://wa.me/923373096516",
+    href: "https://wa.me/923013366948",
     variant: "whatsapp",
   },
   {
     icon: Mail,
     label: "Email",
-    detail: "abdulghaffar15a@gmail.com",
+    detail: "findparlours@gmail.com",
     description: "Best for detailed questions — we reply within 24 hours.",
     action: "Send an Email",
-    href: "mailto:abdulghaffar15a@gmail.com",
+    href: "mailto:findparlours@gmail.com",
     variant: "email",
   },
   {
@@ -123,10 +123,10 @@ const CONTACT_CHANNELS = [
   {
     icon: Phone,
     label: "Phone",
-    detail: "+92 337 3096516",
+    detail: "+92 301 3366948",
     description: "9 AM – 9 PM, every day of the week.",
     action: "Call Now",
-    href: "tel:+923373096516",
+    href: "tel:+923013366948",
     variant: "phone",
   },
 ];
@@ -562,7 +562,7 @@ export function ContactUsClient() {
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <a
-                  href="https://wa.me/923373096516"
+                  href="https://wa.me/923013366948"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-500/20"
@@ -571,7 +571,7 @@ export function ContactUsClient() {
                   WhatsApp Chat
                 </a>
                 <a
-                  href="mailto:abdulghaffar15a@gmail.com"
+                  href="mailto:findparlours@gmail.com"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#B8536B]/30 bg-white px-5 py-2.5 text-sm font-semibold text-[#B8536B] transition-all hover:bg-[#B8536B]/5 hover:border-[#B8536B]/50"
                 >
                   <Mail className="h-4 w-4" />
@@ -730,10 +730,10 @@ export function ContactUsClient() {
                 <div className="flex items-center gap-3 text-sm">
                   <Mail className="h-4 w-4 text-[#B8536B]" />
                   <a
-                    href="mailto:abdulghaffar15a@gmail.com"
+                    href="mailto:findparlours@gmail.com"
                     className="text-gray-600 hover:text-[#B8536B] transition-colors"
                   >
-                    abdulghaffar15a@gmail.com
+                    findparlours@gmail.com
                   </a>
                 </div>
               </div>
