@@ -72,7 +72,7 @@ export default function SalonDetailPage() {
   function toggleFavorite() {
     requireAuth(() => {
       if (favorite) removeFavorite.mutate(favorite.id);
-      else addFavorite.mutate({ salonId: salon.id });
+      else addFavorite.mutate({ salonId: salon.id, salon });
     });
   }
 

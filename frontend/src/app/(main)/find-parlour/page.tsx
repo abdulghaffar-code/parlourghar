@@ -35,7 +35,7 @@ function ParlourCard({ salon, onBookNow }: { salon: Salon; onBookNow: (salon: Sa
     e.stopPropagation();
     requireAuth(() => {
       if (favorite) removeFavorite.mutate(favorite.id);
-      else addFavorite.mutate({ salonId: salon.id });
+      else addFavorite.mutate({ salonId: salon.id, salon });
     });
   }
 

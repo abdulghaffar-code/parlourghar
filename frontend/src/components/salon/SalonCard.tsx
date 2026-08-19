@@ -32,7 +32,7 @@ export function SalonCard({ salon, variant = "grid" }: SalonCardProps) {
     e.stopPropagation();
     requireAuth(() => {
       if (favorite) removeFavorite.mutate(favorite.id);
-      else addFavorite.mutate({ salonId: salon.id });
+      else addFavorite.mutate({ salonId: salon.id, salon });
     });
   }
 

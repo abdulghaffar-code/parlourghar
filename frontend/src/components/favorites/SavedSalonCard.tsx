@@ -37,7 +37,7 @@ export function SavedSalonCard({ favorite, onRemove }: SavedSalonCardProps) {
               </p>
               <p className="mt-1 flex items-center gap-1 text-xs font-medium text-gray-700">
                 <Star className="h-3 w-3 shrink-0 fill-yellow-400 text-yellow-400" />
-                {salon.rating} ({salon.totalReviews} reviews)
+                {salon.rating ?? "—"} ({salon.totalReviews ?? 0} reviews)
               </p>
             </div>
             <button
@@ -49,7 +49,11 @@ export function SavedSalonCard({ favorite, onRemove }: SavedSalonCardProps) {
             </button>
           </div>
 
-          {salon.tags.length > 0 && (
+          {/* Optimistic entries (just-tapped favorite, real record still in
+              flight — see useAddFavorite) may only have a partial salon
+              record; guard every optional field instead of assuming the
+              full shape is always there. */}
+          {(salon.tags?.length ?? 0) > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {salon.tags.slice(0, 2).map((tag) => (
                 <span

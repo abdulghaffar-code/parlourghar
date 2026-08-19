@@ -1,7 +1,7 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { favoritesApi } from "@/lib/api-client";
-import type { Favorite } from "@/types";
+import type { Favorite, Salon, Stylist } from "@/types";
 import { useAuthStore } from "@/store/authStore";
 
 export function useFavorites() {
@@ -16,11 +16,24 @@ export function useFavorites() {
   });
 }
 
+interface AddFavoriteInput {
+  salonId?: string;
+  stylistId?: string;
+  // Full records for the optimistic entry below — optional, but without one
+  // the Favorites page (and its salon card) has nothing to render but an id
+  // until the real response comes back, and previously crashed outright
+  // trying to read fields (tags.length, rating, address…) off a bare
+  // { id } placeholder. Not sent to the server — favoritesApi.add only
+  // takes the ids.
+  salon?: Salon;
+  stylist?: Stylist;
+}
+
 export function useAddFavorite() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { salonId?: string; stylistId?: string }) =>
-      favoritesApi.add(body),
+    mutationFn: (body: AddFavoriteInput) =>
+      favoritesApi.add({ salonId: body.salonId, stylistId: body.stylistId }),
     // The heart icon needs to fill in the instant it's tapped, not after a
     // round trip — add a placeholder favorite to the cache immediately and
     // only fall back to the server's real record once the request settles.
@@ -30,8 +43,8 @@ export function useAddFavorite() {
       const optimistic: Favorite = {
         id: `optimistic-${body.salonId ?? body.stylistId}`,
         clientId: "",
-        salon: body.salonId ? ({ id: body.salonId } as Favorite["salon"]) : undefined,
-        stylist: body.stylistId ? ({ id: body.stylistId } as Favorite["stylist"]) : undefined,
+        salon: body.salon,
+        stylist: body.stylist,
       };
       qc.setQueryData<Favorite[]>(["favorites"], (old) => [...(old ?? []), optimistic]);
       return { previous };
