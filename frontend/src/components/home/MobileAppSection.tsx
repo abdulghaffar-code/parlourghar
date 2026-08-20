@@ -98,11 +98,23 @@ export function MobileAppSection() {
                     title="Findparlour running on mobile"
                     tabIndex={-1}
                     loading="lazy"
+                    scrolling="no"
                     className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
                     style={{ width: 390, height: 822, transform: "scale(0.5795)" }}
                   />
+                  {/* Transparent overlay, sized to the whole screen — this is
+                      what actually stops the preview from being touched.
+                      `pointer-events-none` on the iframe itself is unreliable
+                      for touch-scroll on mobile browsers: a swipe over the
+                      phone mockup could still scroll the REAL live page
+                      loaded inside it, which read as "the site is playing/
+                      scrolling on its own" inside what's meant to be a
+                      static decorative preview. A plain (non-inert) div on
+                      top absorbs every touch/click before it ever reaches
+                      the iframe's own document. */}
+                  <div className="absolute inset-0 z-10" />
                   {/* Notch, overlaid on top of the live preview */}
-                  <div className="pointer-events-none absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-[#2B1E20]" />
+                  <div className="pointer-events-none absolute left-1/2 top-2.5 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-[#2B1E20]" />
                 </div>
               </div>
 

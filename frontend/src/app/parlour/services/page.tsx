@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Tag, AlertCircle, Clock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Plus, Pencil, Trash2, Tag, AlertCircle, Clock, ChevronDown, Check } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { servicesApi } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
@@ -226,6 +226,75 @@ function ServiceFormModal({ open, onClose, service }: ServiceFormModalProps) {
   );
 }
 
+/** Single dropdown trigger replacing a row of 9 separate category pill
+ *  buttons ("All Services" + 8 categories), which used to wrap across
+ *  several lines under the page header. */
+function CategoryDropdown({
+  value, onChange,
+}: {
+  value: string;
+  onChange: (c: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
+
+  return (
+    <div className="relative w-full sm:w-64" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-brand-magenta-100 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-soft"
+      >
+        <span className="flex items-center gap-1.5 truncate">
+          <Tag className="h-3.5 w-3.5 shrink-0 text-brand-purple-500" />
+          {value}
+        </span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 max-h-72 overflow-y-auto rounded-xl border border-brand-magenta-100 bg-white shadow-lg"
+        >
+          {FILTER_TABS.map((c) => {
+            const active = c === value;
+            return (
+              <button
+                key={c}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => { onChange(c); setOpen(false); }}
+                className={cn(
+                  "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm",
+                  active ? "bg-brand-purple-50 font-semibold text-brand-purple-700" : "text-gray-700 hover:bg-gray-50"
+                )}
+              >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                  {active && <Check className="h-4 w-4" />}
+                </span>
+                {c}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ServicesPage() {
   const [category, setCategory] = useState("All Services");
   const [modalOpen, setModalOpen] = useState(false);
@@ -272,14 +341,11 @@ export default function ServicesPage() {
         </Button>
       </div>
 
-      {/* Category tabs */}
-      <div className="mb-4 flex flex-wrap gap-2">
-        {FILTER_TABS.map((c) => (
-          <button key={c} onClick={() => setCategory(c)}
-            className={cn("rounded-full px-4 py-1.5 text-sm font-medium transition-colors border", category === c ? "bg-brand-purple-600 text-white border-brand-purple-600" : "bg-white text-gray-700 hover:bg-gray-50")}>
-            {c}
-          </button>
-        ))}
+      {/* Category filter — one dropdown instead of a row of 9 separate
+          buttons ("All Services" + 8 categories) that used to wrap across
+          several lines. */}
+      <div className="mb-4">
+        <CategoryDropdown value={category} onChange={setCategory} />
       </div>
 
       {/* Table — horizontal scroll on narrow screens instead of squeezing/cutting off columns */}

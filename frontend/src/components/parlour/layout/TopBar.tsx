@@ -92,7 +92,13 @@ export function TopBar({ title, onMenuClick, showBack }: TopBarProps) {
           </button>
 
           {open && (
-            <div className="absolute right-0 top-11 z-[60] w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-brand-magenta-300/20 bg-white shadow-xl">
+            // Mobile: `fixed` + centered horizontally on the viewport — it
+            // used to stay `absolute right-0` under the bell no matter the
+            // screen size, which on a phone reads as pinned to the right
+            // edge instead of a centered panel. From `sm` up (room for it to
+            // sit anchored under the icon without crowding anything) it goes
+            // back to the original right-anchored dropdown.
+            <div className="fixed left-1/2 top-16 z-[60] w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-brand-magenta-300/20 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-11 sm:w-[min(18rem,calc(100vw-2rem))] sm:translate-x-0">
               <div className="border-b border-brand-magenta-300/20 px-4 py-2.5">
                 <p className="text-sm font-semibold text-brand-dark-800">Notifications</p>
               </div>

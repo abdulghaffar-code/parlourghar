@@ -108,7 +108,12 @@ const CONTACT_CHANNELS = [
     detail: "findparlours@gmail.com",
     description: "Best for detailed questions — we reply within 24 hours.",
     action: "Send an Email",
-    href: "mailto:findparlours@gmail.com",
+    // "#" is the signal this card's button should scroll to the message
+    // form instead of navigating anywhere (see channelProps below) — a
+    // plain mailto: link depends on the visitor having a desktop mail app
+    // configured, which most don't; the form actually emails this same
+    // address now (see backend support.service.ts's createTicket).
+    href: "#",
     variant: "email",
   },
   {
@@ -570,13 +575,14 @@ export function ContactUsClient() {
                   <MessageSquare className="h-4 w-4" />
                   WhatsApp Chat
                 </a>
-                <a
-                  href="mailto:findparlours@gmail.com"
+                <button
+                  type="button"
+                  onClick={scrollToMessage}
                   className="inline-flex items-center gap-2 rounded-xl border border-[#B8536B]/30 bg-white px-5 py-2.5 text-sm font-semibold text-[#B8536B] transition-all hover:bg-[#B8536B]/5 hover:border-[#B8536B]/50"
                 >
                   <Mail className="h-4 w-4" />
                   Email Us
-                </a>
+                </button>
               </div>
             </motion.div>
           </div>
