@@ -22,10 +22,31 @@ export function SalonShowcase({ salon }: SalonShowcaseProps) {
   const cover = salonCoverImage(salon);
   const images = salonGalleryImages(salon).filter((src) => src !== cover).slice(0, 6);
   const [index, setIndex] = useState(0);
+  // Every slide used to mount its <Image> up front (just hidden behind
+  // opacity:0, all stacked in the exact same spot) — since they're all in
+  // the same viewport position as the visible one, the browser's lazy
+  // "wait until near-viewport" loading never actually deferred any of
+  // them, so all 6 full-size photos downloaded together on page load. Only
+  // reveal a slide's <Image> the first time it's actually about to show
+  // (plus the very next one, so the first crossfade still has its image
+  // ready) — later slides load progressively as the carousel advances,
+  // spread out instead of all at once.
+  const [revealed, setRevealed] = useState<Set<number>>(() => new Set(images.length > 1 ? [0, 1] : [0]));
+
+  function goTo(i: number) {
+    setIndex(i);
+    setRevealed((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
+  }
 
   useEffect(() => {
     if (images.length < 2) return;
-    const id = setInterval(() => setIndex((i) => (i + 1) % images.length), SLIDE_MS);
+    const id = setInterval(() => {
+      setIndex((i) => {
+        const next = (i + 1) % images.length;
+        setRevealed((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
+        return next;
+      });
+    }, SLIDE_MS);
     return () => clearInterval(id);
   }, [images.length]);
 
@@ -42,17 +63,19 @@ export function SalonShowcase({ salon }: SalonShowcaseProps) {
           )}
           style={{ transition: `opacity ${FADE_MS}ms ease-in-out` }}
         >
-          <Image
-            src={src}
-            alt={`${salon.name} showcase photo ${i + 1}`}
-            fill
-            sizes="100vw"
-            // Slow, continuous Ken-Burns drift on every slide (not just the
-            // active one) so nothing ever restarts from scratch mid-zoom —
-            // that's what made switching slides look like it "jumped".
-            className="object-cover [animation:showcase-zoom_16s_ease-in-out_infinite_alternate]"
-            priority={i === 0}
-          />
+          {revealed.has(i) && (
+            <Image
+              src={src}
+              alt={`${salon.name} showcase photo ${i + 1}`}
+              fill
+              sizes="100vw"
+              // Slow, continuous Ken-Burns drift on every slide (not just the
+              // active one) so nothing ever restarts from scratch mid-zoom —
+              // that's what made switching slides look like it "jumped".
+              className="object-cover [animation:showcase-zoom_16s_ease-in-out_infinite_alternate]"
+              priority={i === 0}
+            />
+          )}
         </div>
       ))}
 
@@ -65,7 +88,7 @@ export function SalonShowcase({ salon }: SalonShowcaseProps) {
             <button
               key={i}
               type="button"
-              onClick={() => setIndex(i)}
+              onClick={() => goTo(i)}
               aria-label={`Show photo ${i + 1}`}
               className={cn(
                 "h-2 rounded-full transition-all",
