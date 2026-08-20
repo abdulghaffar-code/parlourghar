@@ -284,7 +284,16 @@ export default function PortfolioPage() {
               Skip for now
             </button>
             <Button type="submit" variant="magenta" size="lg" disabled={step2.isPending} className="w-full sm:w-auto">
-              {step2.isPending ? "Saving…" : "Save & Continue to Operating Details"}
+              {step2.isPending ? (
+                "Saving…"
+              ) : (
+                <>
+                  {/* Full label reads well at desktop width, but crowded the
+                      button on mobile — a short "Continue" there instead. */}
+                  <span className="sm:hidden">Continue</span>
+                  <span className="hidden sm:inline">Save &amp; Continue to Operating Details</span>
+                </>
+              )}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>

@@ -154,18 +154,18 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
       >
         <div className="overflow-hidden rounded-2xl bg-white shadow-2xl">
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-7 text-center">
+          <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-5 py-6 text-center sm:px-8 sm:py-7">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
               <MessageCircle className="h-7 w-7 text-white" />
             </div>
-            <h1 className="mt-3 text-2xl font-bold text-white">Verify via WhatsApp</h1>
+            <h1 className="mt-3 text-xl font-bold text-white sm:text-2xl">Verify via WhatsApp</h1>
             <p className="mt-1 text-sm text-white/80">
               Enter the 6-digit code sent to your WhatsApp number for{" "}
               <span className="font-semibold text-white">{email || "your account"}</span>
             </p>
           </div>
 
-          <div className="px-8 py-6">
+          <div className="px-5 py-6 sm:px-8">
             {error && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.97 }}
@@ -177,8 +177,12 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
               </motion.div>
             )}
 
-            {/* OTP boxes */}
-            <div className="flex justify-center gap-2" onPaste={handlePaste}>
+            {/* OTP boxes — six 44px boxes at gap-2 needed 304px+, which
+                overflowed the card on a 320-375px phone (the smallest
+                screens, even after the padding above was slimmed down).
+                Boxes and gaps shrink a step below sm, where they fit with
+                room to spare; sm+ restores the original larger size. */}
+            <div className="flex justify-center gap-1.5 sm:gap-2" onPaste={handlePaste}>
               {otp.map((digit, i) => (
                 <input
                   key={i}
@@ -192,7 +196,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
                   aria-label={`Digit ${i + 1}`}
                   disabled={verifying}
                   className={cn(
-                    "h-14 w-11 rounded-xl border-2 bg-gray-50 text-center text-xl font-bold text-gray-900 outline-none transition-all",
+                    "h-12 w-10 rounded-xl border-2 bg-gray-50 text-center text-lg font-bold text-gray-900 outline-none transition-all sm:h-14 sm:w-11 sm:text-xl",
                     digit ? "border-[#B8536B] bg-white" : "border-gray-200",
                     "focus:border-[#B8536B] focus:ring-2 focus:ring-[#B8536B]/15",
                     expired && "opacity-50"
@@ -202,7 +206,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
             </div>
 
             {/* Countdown + resend */}
-            <div className="mt-5 flex items-center justify-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
@@ -243,7 +247,7 @@ export function VerifyEmailForm({ email, next }: { email: string; next: string }
               )}
             </button>
 
-            <div className="mt-5 flex items-center justify-between text-xs text-gray-400">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-gray-400">
               <Link href="/register" className="inline-flex items-center gap-1 hover:text-[#B8536B]">
                 <ArrowLeft className="h-3 w-3" />
                 Back to sign up
