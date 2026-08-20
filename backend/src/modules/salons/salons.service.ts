@@ -36,7 +36,22 @@ export async function findAll(filters: SalonFilters = {}) {
   }
 
   const [data, total] = await Promise.all([
-    prisma.salon.findMany({ where, skip, take: limit, orderBy: { rating: "desc" } }),
+    prisma.salon.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { rating: "desc" },
+      // Needed so the booking wizard's date picker can block out days the
+      // salon has marked off (Settings > Working Hours) — without this the
+      // wizard silently falls back to zero closed days for every salon
+      // listed here (find-parlour page).
+      include: {
+        workingHours: {
+          select: { dayOfWeek: true, openTime: true, closeTime: true, isOffDay: true },
+          orderBy: { dayOfWeek: "asc" as const },
+        },
+      },
+    }),
     prisma.salon.count({ where }),
   ]);
 
@@ -137,7 +152,29 @@ export async function findNearby(lat: number, lng: number, radiusKm: number) {
     ORDER BY s.distance_km ASC
   `;
 
-  return rows.map((r) => ({ ...r, distance_km: Number(r.distance_km) }));
+  // The raw query above can't pull in the workingHours relation, so fetch it
+  // separately for just these salons and merge it in — needed so the map
+  // page's booking wizard can block out days the salon has marked off
+  // (Settings > Working Hours), same as the plain list/detail endpoints.
+  const workingHoursRows = rows.length
+    ? await prisma.salonWorkingHours.findMany({
+        where: { salonId: { in: rows.map((r) => r.id) } },
+        select: { salonId: true, dayOfWeek: true, openTime: true, closeTime: true, isOffDay: true },
+        orderBy: { dayOfWeek: "asc" },
+      })
+    : [];
+  const hoursBySalon = new Map<string, typeof workingHoursRows>();
+  for (const wh of workingHoursRows) {
+    const arr = hoursBySalon.get(wh.salonId) ?? [];
+    arr.push(wh);
+    hoursBySalon.set(wh.salonId, arr);
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    distance_km: Number(r.distance_km),
+    workingHours: hoursBySalon.get(r.id) ?? [],
+  }));
 }
 
 export async function findFeatured() {
