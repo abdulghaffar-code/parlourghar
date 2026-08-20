@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { User, Mail, Phone, Lock, Eye, EyeOff, Store, ArrowRight, ArrowLeft, MessageCircle } from "lucide-react";
 import { authApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
+import { useToastStore } from "@/store/toastStore";
 import { resolveDestination } from "@/lib/role-redirect";
 import { LocationPicker, type LocationValue } from "@/components/shared/LocationPicker";
 import { GoogleSignInButton } from "./GoogleSignInButton";
@@ -17,6 +18,7 @@ interface RegisterFormProps {
 export function RegisterForm({ redirectTo }: RegisterFormProps) {
   const router = useRouter();
   const { setAuth } = useAuthStore();
+  const pushToast = useToastStore((s) => s.push);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -25,18 +27,21 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
 
+    // These validation errors, and any server-side failure below, show as a
+    // toast popup (top-level, hard to miss) instead of the small inline
+    // banner this form used to show above "Full Name" — that banner sat
+    // above the fold on a long form and easily went unnoticed, leaving
+    // "why didn't this work?" with no visible answer.
     if (!location.label) {
-      setError("Please select or enter your location.");
+      pushToast({ variant: "error", title: "Location required", description: "Please select or enter your location." });
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      pushToast({ variant: "error", title: "Passwords don't match", description: "Please make sure both password fields are the same." });
       return;
     }
 
@@ -63,7 +68,11 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
       setAuth(data.user);
       router.push(resolveDestination(data.user, redirectTo));
     } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Registration failed. Please check your details and try again.");
+      pushToast({
+        variant: "error",
+        title: "Registration failed",
+        description: err?.response?.data?.message ?? "Please check your details and try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -90,12 +99,6 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
         </div>
 
         <div className="px-8 py-5">
-          {error && (
-            <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -242,7 +245,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
 
           <GoogleSignInButton
             onSuccess={(user) => router.push(resolveDestination(user, redirectTo))}
-            onError={setError}
+            onError={(msg) => pushToast({ variant: "error", title: "Google sign-in failed", description: msg })}
           />
 
           <p className="mt-5 text-center text-sm text-gray-500">

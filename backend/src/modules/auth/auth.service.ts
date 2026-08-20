@@ -88,8 +88,11 @@ function toSafeUser(user: Record<string, unknown>): SafeUser {
 }
 
 // Hard session cap: the user must log in again this many hours after login,
-// no matter how active they are (refresh can't extend past it).
-const SESSION_MAX_HOURS = Number(process.env.SESSION_MAX_HOURS ?? 24);
+// no matter how active they are (refresh can't extend past it). 168h = 7
+// days — a returning visitor (refresh-token cookie still valid) is signed
+// back in silently by authBootCheck() on app load, no re-entering
+// credentials, right up until this cap.
+const SESSION_MAX_HOURS = Number(process.env.SESSION_MAX_HOURS ?? 24 * 7);
 
 /**
  * @param sessionExp absolute unix-seconds time the session must end. Omitted on
