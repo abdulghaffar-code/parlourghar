@@ -38,7 +38,19 @@ function PhoneField({
   const isValid = /^[0-9]{10}$/.test(digits);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const raw = e.target.value.replace(/\D/g, "").slice(0, 10);
+    let raw = e.target.value.replace(/\D/g, "");
+    // "+92" is already shown as a fixed prefix, so this field expects just
+    // the 10-digit local number (e.g. "3001234567") — but Pakistani users
+    // habitually type the leading 0 anyway (as in "0300-1234567", the
+    // format everyone actually writes/reads their own number in). Without
+    // stripping it, that 0 ate one of the 10 digit slots and pushed the
+    // real last digit out, silently saving a garbled number that doesn't
+    // belong to anyone — which is exactly why WhatsApp OTP delivery was
+    // failing with "The provided JID does not exist on WhatsApp" specifically
+    // for salon-owner signups (the client register form uses a plain
+    // free-text input instead, so it never hit this).
+    if (raw.startsWith("0")) raw = raw.slice(1);
+    raw = raw.slice(0, 10);
     onChange(raw ? `+92${raw}` : "");
   }
 

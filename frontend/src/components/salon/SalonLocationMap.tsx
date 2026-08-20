@@ -60,7 +60,16 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
           observer.disconnect();
         }
       },
-      { rootMargin: "400px" } // start the fetch a bit before it's actually on screen
+      // A 400px margin turned out to be larger than a typical mobile
+      // viewport itself — IntersectionObserver evaluates its target
+      // immediately against the *current* scroll position when observe()
+      // is called, so on most phones that margin already covered the
+      // "Location" section on initial load, defeating the whole point (a
+      // Lighthouse re-run after this fix first shipped showed mapbox-gl
+      // still loading immediately, confirming this). A small margin still
+      // gives the fetch a tiny head start without triggering before a real
+      // scroll happens.
+      { rootMargin: "50px" }
     );
     observer.observe(containerRef.current);
     return () => observer.disconnect();
