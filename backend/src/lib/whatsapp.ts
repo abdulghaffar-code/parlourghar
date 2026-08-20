@@ -106,6 +106,30 @@ export async function sendWhatsAppMessage(phone: string | null, message: string,
 }
 
 /**
+ * Sends several WhatsApp messages one after another instead of in parallel.
+ * WaSenderAPI relays through a single linked WhatsApp session — firing
+ * multiple sends at once (e.g. notifying both the salon and the client the
+ * instant a booking is created) has been the actual cause of one of the two
+ * silently never arriving. This keeps them strictly sequential without the
+ * artificial ~65s gap the bulk-broadcast queue (whatsapp-queue.ts) adds
+ * between sends, which exists for a different problem (WaSenderAPI's
+ * free-trial per-minute cap on blasting one message to many recipients) and
+ * would be far too slow for a real-time booking notification.
+ *
+ * Fire-and-forget from the caller's side — call without awaiting; each
+ * item's own failure is logged individually and never stops the next send.
+ */
+export async function sendWhatsAppSequential(
+  items: { phone: string | null; message: string; logLabel: string }[]
+): Promise<void> {
+  for (const item of items) {
+    await sendWhatsAppMessage(item.phone, item.message, item.logLabel).catch((err) =>
+      console.error(`[WHATSAPP][${item.logLabel}] Sequential send failed:`, err)
+    );
+  }
+}
+
+/**
  * Sends a 6-digit OTP over WhatsApp. Throws an AppError on failure (mirrors
  * lib/mail.ts's now-unused sendOtpEmail) so the auth flow surfaces a real,
  * specific reason to the client instead of a masked 500 — there is no

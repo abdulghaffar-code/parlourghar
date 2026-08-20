@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../common/app-error";
 import { emitBookingNew, emitBookingCancelled, emitBookingStatus } from "../../realtime/io";
-import { sendWhatsAppMessage, formatKarachiDateTime, FRONTEND_URL } from "../../lib/whatsapp";
+import { sendWhatsAppMessage, sendWhatsAppSequential, formatKarachiDateTime, FRONTEND_URL } from "../../lib/whatsapp";
 import type { BookingStatus } from "../../generated/prisma/client";
 import type { CreateBookingInput } from "./bookings.schemas";
 
@@ -221,17 +221,20 @@ export async function create(clientId: string, dto: CreateBookingInput) {
   // book" ping; the client gets a lightweight receipt confirming their
   // request actually went through (the real "it's happening" news comes
   // later, over the CONFIRMED/CANCELLED messages below in updateStatus()).
-  sendWhatsAppMessage(
-    booking.salon?.whatsapp ?? null,
-    `📅 *New Booking Received!*\n\n*${booking.client.name}* just booked at *${booking.salon?.name}*.\n\n🧾 Service(s): ${serviceNamesList(booking)}\n🗓️ Date & Time: ${formatKarachiDateTime(booking.slotTime)}\n💰 Total: Rs. ${booking.total}\n\nView & manage: ${FRONTEND_URL}/parlour/bookings`,
-    "BOOKING_NEW"
-  ).catch((err) => console.error(`[BOOKING] Failed to send new-booking WhatsApp for ${booking.id}:`, err));
-
-  sendWhatsAppMessage(
-    booking.client.phone,
-    `📨 *Booking Request Sent!*\n\nYour request has been sent to *${booking.salon?.name}*.\n\n🧾 Service(s): ${serviceNamesList(booking)}\n🗓️ Date & Time: ${formatKarachiDateTime(booking.slotTime)}\n\nWe'll notify you the moment they respond. Track it here: ${FRONTEND_URL}/appointments`,
-    "BOOKING_REQUEST_SENT"
-  ).catch((err) => console.error(`[BOOKING] Failed to send request-sent WhatsApp for ${booking.id}:`, err));
+  // Sequential, not parallel — see sendWhatsAppSequential's own comment for
+  // why firing both at once let one of them silently never arrive.
+  sendWhatsAppSequential([
+    {
+      phone: booking.salon?.whatsapp ?? null,
+      message: `📅 *New Booking Received!*\n\n*${booking.client.name}* just booked at *${booking.salon?.name}*.\n\n🧾 Service(s): ${serviceNamesList(booking)}\n🗓️ Date & Time: ${formatKarachiDateTime(booking.slotTime)}\n💰 Total: Rs. ${booking.total}\n\nView & manage: ${FRONTEND_URL}/parlour/bookings`,
+      logLabel: "BOOKING_NEW",
+    },
+    {
+      phone: booking.client.phone,
+      message: `📨 *Booking Request Sent!*\n\nYour request has been sent to *${booking.salon?.name}*.\n\n🧾 Service(s): ${serviceNamesList(booking)}\n🗓️ Date & Time: ${formatKarachiDateTime(booking.slotTime)}\n\nWe'll notify you the moment they respond. Track it here: ${FRONTEND_URL}/appointments`,
+      logLabel: "BOOKING_REQUEST_SENT",
+    },
+  ]);
 
   return toClientBooking(booking);
 }
@@ -330,19 +333,22 @@ export async function updateStatus(bookingId: string, ownerId: string, status: B
   // Every one of these is fire-and-forget — a WhatsApp hiccup here must
   // never fail the status update itself.
   if (status === "CONFIRMED") {
-    sendWhatsAppMessage(
-      updated.client.phone,
-      `✅ *Booking Confirmed!*\n\nGood news! *${updated.salon.name}* has accepted your booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n🗓️ Date & Time: ${formatKarachiDateTime(updated.slotTime)}\n\nView your booking: ${FRONTEND_URL}/appointments`,
-      "BOOKING_CONFIRMED"
-    ).catch((err) => console.error(`[BOOKING] Failed to send confirmation WhatsApp for ${updated.id}:`, err));
-
-    // Confirms back to the salon that the client has, in turn, been notified —
-    // closes the loop on their own side instead of leaving them to wonder.
-    sendWhatsAppMessage(
-      updated.salon.whatsapp,
-      `✅ *Client Notified*\n\n${updated.client.name} has been notified that you accepted their booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n🗓️ Date & Time: ${formatKarachiDateTime(updated.slotTime)}\n\nView your bookings: ${FRONTEND_URL}/parlour/bookings`,
-      "BOOKING_CONFIRMED_SALON_ACK"
-    ).catch((err) => console.error(`[BOOKING] Failed to send client-notified WhatsApp for ${updated.id}:`, err));
+    // Sequential — see sendWhatsAppSequential's comment.
+    sendWhatsAppSequential([
+      {
+        phone: updated.client.phone,
+        message: `✅ *Booking Confirmed!*\n\nGood news! *${updated.salon.name}* has accepted your booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n🗓️ Date & Time: ${formatKarachiDateTime(updated.slotTime)}\n\nView your booking: ${FRONTEND_URL}/appointments`,
+        logLabel: "BOOKING_CONFIRMED",
+      },
+      // Confirms back to the salon that the client has, in turn, been
+      // notified — closes the loop on their own side instead of leaving
+      // them to wonder.
+      {
+        phone: updated.salon.whatsapp,
+        message: `✅ *Client Notified*\n\n${updated.client.name} has been notified that you accepted their booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n🗓️ Date & Time: ${formatKarachiDateTime(updated.slotTime)}\n\nView your bookings: ${FRONTEND_URL}/parlour/bookings`,
+        logLabel: "BOOKING_CONFIRMED_SALON_ACK",
+      },
+    ]);
   } else if (status === "CANCELLED") {
     sendWhatsAppMessage(
       updated.client.phone,
@@ -350,18 +356,20 @@ export async function updateStatus(bookingId: string, ownerId: string, status: B
       "BOOKING_DECLINED"
     ).catch((err) => console.error(`[BOOKING] Failed to send decline WhatsApp for ${updated.id}:`, err));
   } else if (status === "COMPLETED") {
-    // "Mark as Arrived" on the parlour dashboard — the visit actually happened.
-    sendWhatsAppMessage(
-      updated.salon.whatsapp,
-      `🎉 *Booking Completed!*\n\nCongratulations! You've successfully completed ${updated.client.name}'s booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n💰 Total: Rs. ${updated.total}\n\nView your bookings: ${FRONTEND_URL}/parlour/bookings`,
-      "BOOKING_COMPLETED_SALON"
-    ).catch((err) => console.error(`[BOOKING] Failed to send completion WhatsApp (salon) for ${updated.id}:`, err));
-
-    sendWhatsAppMessage(
-      updated.client.phone,
-      `🎉 *Congratulations!*\n\nYou've successfully received your service at *${updated.salon.name}*. We hope you loved it!\n\n⭐ Got a moment? Share your experience and help others choose:\n${FRONTEND_URL}/salon/${updated.salon.slug}\n\nThank you for choosing Findparlour!`,
-      "BOOKING_COMPLETED_CLIENT"
-    ).catch((err) => console.error(`[BOOKING] Failed to send completion WhatsApp (client) for ${updated.id}:`, err));
+    // "Mark as Arrived" on the parlour dashboard — the visit actually
+    // happened. Sequential — see sendWhatsAppSequential's comment.
+    sendWhatsAppSequential([
+      {
+        phone: updated.salon.whatsapp,
+        message: `🎉 *Booking Completed!*\n\nCongratulations! You've successfully completed ${updated.client.name}'s booking.\n\n🧾 Service(s): ${serviceNamesList(updated)}\n💰 Total: Rs. ${updated.total}\n\nView your bookings: ${FRONTEND_URL}/parlour/bookings`,
+        logLabel: "BOOKING_COMPLETED_SALON",
+      },
+      {
+        phone: updated.client.phone,
+        message: `🎉 *Congratulations!*\n\nYou've successfully received your service at *${updated.salon.name}*. We hope you loved it!\n\n⭐ Got a moment? Share your experience and help others choose:\n${FRONTEND_URL}/salon/${updated.salon.slug}\n\nThank you for choosing Findparlour!`,
+        logLabel: "BOOKING_COMPLETED_CLIENT",
+      },
+    ]);
   }
 
   return toClientBooking(updated);
