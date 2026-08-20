@@ -10,7 +10,7 @@ const FloatingParticles = dynamic(
 export function FloatingParticlesWrapper() {
   return (
     <FloatingParticles
-      count={60}
+      count={25}
       color1="#B8536B"
       color2="#E8A5AE"
       speed={0.15}

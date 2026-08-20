@@ -7,6 +7,8 @@ interface DatePickerFieldProps {
   /** yyyy-mm-dd, or "" when nothing picked yet */
   value: string;
   onChange: (date: string) => void;
+  /** Days of week (0 = Sunday … 6 = Saturday) the salon is closed on — those dates can't be picked. */
+  closedWeekdays?: number[];
 }
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -22,7 +24,7 @@ function toDateKey(d: Date) {
  * row, renders a real month grid, and greys out/blocks every date before
  * today so a past date can never be picked.
  */
-export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
+export function DatePickerField({ value, onChange, closedWeekdays = [] }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -71,6 +73,7 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
 
   function selectDay(d: Date) {
     if (toDateKey(d) < todayKey) return; // belt-and-suspenders — the button is disabled too
+    if (closedWeekdays.includes(d.getDay())) return; // salon is closed that day of the week
     onChange(toDateKey(d));
     setOpen(false);
   }
@@ -142,18 +145,21 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
               if (!d) return <div key={i} />;
               const key = toDateKey(d);
               const isPast = key < todayKey;
+              const isClosed = closedWeekdays.includes(d.getDay());
+              const isDisabled = isPast || isClosed;
               const isToday = key === todayKey;
               const isSelected = value === key;
               return (
                 <div key={i} className="flex items-center justify-center">
                   <button
                     type="button"
-                    disabled={isPast}
+                    disabled={isDisabled}
+                    title={isClosed && !isPast ? "Salon is closed on this day" : undefined}
                     onClick={() => selectDay(d)}
                     className={cn(
                       "flex h-8 w-8 items-center justify-center rounded-full text-sm transition-colors sm:h-9 sm:w-9",
-                      isPast && "cursor-not-allowed text-gray-300 line-through",
-                      !isPast && !isSelected && "text-gray-700 hover:bg-[#FBF1F3]",
+                      isDisabled && "cursor-not-allowed text-gray-300 line-through",
+                      !isDisabled && !isSelected && "text-gray-700 hover:bg-[#FBF1F3]",
                       isToday && !isSelected && "font-semibold text-[#B8536B] ring-1 ring-[#B8536B]/50",
                       isSelected &&
                         "bg-gradient-to-br from-[#B8536B] to-[#E8A5AE] font-bold text-white shadow-md shadow-[#B8536B]/30"
@@ -167,7 +173,9 @@ export function DatePickerField({ value, onChange }: DatePickerFieldProps) {
           </div>
 
           <p className="mt-3 border-t border-gray-100 pt-3 text-center text-[11px] text-gray-400">
-            Past dates are unavailable. Pick today or any day ahead.
+            {closedWeekdays.length > 0
+              ? "Past dates and days the salon is closed are unavailable."
+              : "Past dates are unavailable. Pick today or any day ahead."}
           </p>
         </div>
       )}

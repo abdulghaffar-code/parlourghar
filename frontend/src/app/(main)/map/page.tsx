@@ -16,7 +16,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { salonsApi, directionsApi } from "@/lib/api-client";
-import { useSalonServices } from "@/hooks/useSalons";
+import { useSalonServices, useSalonStaff } from "@/hooks/useSalons";
 import { reverseGeocode, forwardGeocode, searchAddress, type GeocodeSuggestion } from "@/lib/geocode";
 import type { Salon, Service } from "@/types";
 import type { MapStyleMode } from "@/components/map/MapView";
@@ -577,6 +577,13 @@ function MapPageContent() {
   } = useSalonServices(bookingSalon?.id ?? "");
   const bookingServices: Service[] = salonServices ?? [];
 
+  // Staff list for the parlour being booked — without this, the wizard's
+  // "preferred staff" step silently never rendered (it only shows when
+  // `staff.length > 0`), so a client booking from the map could never pick
+  // a specific stylist the way booking from the salon's own page can.
+  const { data: bookingStaffData } = useSalonStaff(bookingSalon?.id ?? "");
+  const bookingStaff = bookingStaffData ?? [];
+
   // userCoords is the single source of truth once set (GPS, custom search, or
   // map click); otherwise fall back to the selected predefined area.
   const center: [number, number] =
@@ -1107,6 +1114,7 @@ function MapPageContent() {
           servicesLoading={isServicesLoading}
           servicesError={isServicesError}
           onRetryServices={refetchServices}
+          staff={bookingStaff}
         />
       )}
 

@@ -196,6 +196,14 @@ export function BookingWizard({
   });
   const bookedSlotSet = useMemo(() => new Set(bookedSlotIso ?? []), [bookedSlotIso]);
 
+  // Days of week the salon has marked as closed in its working hours (parlour
+  // Settings/onboarding) — the date picker below blocks those out entirely,
+  // instead of letting a client pick a day the salon can't actually take them.
+  const closedWeekdays = useMemo(
+    () => (salon.workingHours ?? []).filter((h) => h.isOffDay).map((h) => h.dayOfWeek),
+    [salon.workingHours]
+  );
+
   const serviceById = useMemo(
     () => new Map(services.map((s) => [s.id, s])),
     [services]
@@ -677,6 +685,7 @@ export function BookingWizard({
                             // ineligible one selected.
                             setDraft((d) => ({ ...d, date, slot: "" }))
                           }
+                          closedWeekdays={closedWeekdays}
                         />
                       </div>
                     </div>
