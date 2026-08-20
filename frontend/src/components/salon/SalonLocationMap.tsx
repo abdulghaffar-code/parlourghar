@@ -38,8 +38,36 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
   // domain, which is why it used to show the wrong/no starting point).
   const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
 
+  // Mapbox GL is a ~500KB module (plus its own tile/font/style requests on
+  // top) — this "Location" section sits well below the fold on every salon
+  // page, but the map used to start loading the instant the page mounted,
+  // competing with everything else for the main thread during initial
+  // render (a major contributor to a very poor Lighthouse performance
+  // score). Deferring the actual mapbox-gl load until the map container is
+  // about to scroll into view fixes that without changing what the map
+  // does once it's actually needed.
+  const [nearViewport, setNearViewport] = useState(false);
   useEffect(() => {
-    if (!hasCoords || !containerRef.current || !isMapboxConfigured) return;
+    if (nearViewport || !containerRef.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNearViewport(true); // very old browser — fail open rather than never loading the map
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px" } // start the fetch a bit before it's actually on screen
+    );
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [nearViewport]);
+
+  useEffect(() => {
+    if (!hasCoords || !containerRef.current || !isMapboxConfigured || !nearViewport) return;
     if (mapRef.current) return;
 
     let cancelled = false;
@@ -77,7 +105,7 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
       originMarkerRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [salon.lat, salon.lng, hasCoords]);
+  }, [salon.lat, salon.lng, hasCoords, nearViewport]);
 
   async function handleGetRoute() {
     if (!navigator.geolocation) {
@@ -173,7 +201,10 @@ export function SalonLocationMap({ salon }: SalonLocationMapProps) {
         <>
           {isMapboxConfigured ? (
             <div className="relative mt-3 overflow-hidden rounded-2xl border border-gray-200">
-              <div ref={containerRef} className="h-56 w-full" />
+              {/* Reserves the exact space the map will render into, so there's
+                  no layout shift once it loads — bg-gray-50 keeps it from
+                  reading as broken while it's still off-screen and waiting. */}
+              <div ref={containerRef} className="h-56 w-full bg-gray-50" />
               <a
                 href={
                   originCoords

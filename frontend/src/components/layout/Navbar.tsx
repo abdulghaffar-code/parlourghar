@@ -102,7 +102,10 @@ export function Navbar() {
             alt="Findparlour"
             width={180}
             height={49}
-            className="h-10 w-auto object-contain"
+            // Fixed width instead of w-auto — see Footer.tsx's copy of this
+            // logo for why. 147px matches h-10 (40px) at the real 957×261
+            // aspect ratio.
+            className="h-10 w-[147px] object-contain"
             priority
           />
         </Link>

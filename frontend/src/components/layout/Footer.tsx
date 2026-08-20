@@ -16,7 +16,13 @@ export function Footer() {
                 alt="Findparlour"
                 width={180}
                 height={49}
-                className="h-9 w-auto object-contain"
+                // A fixed width instead of w-auto — Lighthouse flagged this
+                // image as a real CLS contributor ("lacking an explicit
+                // size") since h-9 + w-auto still leaves the browser to
+                // compute the actual rendered width once the image loads,
+                // instead of reserving it up front. 132px matches h-9 (36px)
+                // at this logo's real 957×261 aspect ratio.
+                className="h-9 w-[132px] object-contain"
               />
             </div>
             <p className="mt-3 text-sm leading-relaxed text-gray-400">

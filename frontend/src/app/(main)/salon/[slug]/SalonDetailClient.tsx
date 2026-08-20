@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { MapPin, Star, Heart, Tag, Gift, ChevronRight, Clock, Eye, ArrowLeft } from "lucide-react";
 import { ServiceTabs } from "@/components/salon/ServiceTabs";
@@ -7,7 +8,6 @@ import { ReviewList } from "@/components/salon/ReviewList";
 import { SalonGallery } from "@/components/salon/SalonGallery";
 import { SalonShowcase } from "@/components/salon/SalonShowcase";
 import { StaffSection } from "@/components/salon/StaffSection";
-import { SalonLocationMap } from "@/components/salon/SalonLocationMap";
 import { BookingWizard } from "@/components/booking/BookingWizard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useSalonBySlug, useSalonServices, useSalonReviews, useSalonStaff } from "@/hooks/useSalons";
@@ -22,6 +22,27 @@ import { cn, formatPrice } from "@/lib/utils";
 import type { Service } from "@/types";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Code-split out of the main page bundle — mapbox-gl (and its statically-
+// imported CSS) is a ~500KB module that was otherwise loading on every
+// salon-page visit regardless of whether anyone ever scrolled down to the
+// "Location" section, and was the single biggest contributor to a very poor
+// Lighthouse performance score (huge Total Blocking Time). ssr:false since
+// it touches `window`/WebGL and only makes sense once mounted in the
+// browser; ImageUploadTile-style skeleton keeps the section's height stable
+// so this doesn't introduce its own layout shift while loading.
+const SalonLocationMap = dynamic(
+  () => import("@/components/salon/SalonLocationMap").then((m) => m.SalonLocationMap),
+  {
+    ssr: false,
+    loading: () => (
+      <section>
+        <h2 className="text-xl font-bold text-gray-900">Location</h2>
+        <div className="mt-3 h-56 w-full animate-pulse rounded-2xl border border-gray-200 bg-gray-50" />
+      </section>
+    ),
+  }
+);
 
 export function SalonDetailClient({ slug }: { slug: string }) {
   const { data: apiSalon, isLoading } = useSalonBySlug(slug);
