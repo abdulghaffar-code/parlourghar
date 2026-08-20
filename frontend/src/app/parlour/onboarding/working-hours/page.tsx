@@ -35,7 +35,7 @@ export default function WorkingHoursPage() {
   const { workingHours, amenities: savedAmenities, hasBackupGenerator, generatorType: savedGenerator, setWorkingDetails } = useOnboardingStore();
 
   const [hours, setHours] = useState<HoursState[]>(
-    DAYS.map((d, i) => ({
+    DAYS.map((_, i) => ({
       openTime: workingHours[i]?.openTime ?? DEFAULT_HOURS.openTime,
       closeTime: workingHours[i]?.closeTime ?? DEFAULT_HOURS.closeTime,
       isOffDay: workingHours[i]?.isOffDay ?? i === 0,
@@ -54,7 +54,7 @@ export default function WorkingHoursPage() {
     if (!hydrated || touchedRef.current) return;
     if (workingHours.length) {
       setHours(
-        DAYS.map((d, i) => ({
+        DAYS.map((_, i) => ({
           openTime: workingHours[i]?.openTime ?? DEFAULT_HOURS.openTime,
           closeTime: workingHours[i]?.closeTime ?? DEFAULT_HOURS.closeTime,
           isOffDay: workingHours[i]?.isOffDay ?? i === 0,

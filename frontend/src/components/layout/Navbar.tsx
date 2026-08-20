@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { Bell, Menu, X, User, MapPin, ExternalLink, Calendar } from "lucide-react";
+import { Bell, Menu, X, User, ExternalLink, Calendar } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn, getInitials, timeAgo } from "@/lib/utils";
 import { authApi } from "@/lib/api-client";

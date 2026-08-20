@@ -14,7 +14,6 @@ import { useSalonBySlug, useSalonServices, useSalonReviews, useSalonStaff } from
 import { useOffers } from "@/hooks/useOffers";
 import { useFavorites, useAddFavorite, useRemoveFavorite } from "@/hooks/useFavorites";
 import { useBookingStore } from "@/store/bookingStore";
-import { useAuthStore } from "@/store/authStore";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { MOCK_SALONS } from "@/lib/mock-data";
@@ -46,7 +45,6 @@ const SalonLocationMap = dynamic(
 
 export function SalonDetailClient({ slug }: { slug: string }) {
   const { data: apiSalon, isLoading } = useSalonBySlug(slug);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
   const mockFallback = MOCK_SALONS.find((s) => s.slug === slug);

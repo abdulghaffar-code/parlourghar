@@ -19,7 +19,6 @@ function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
   useEffect(() => {
     if (!isInView) return;
 
-    let start = 0;
     const duration = 2000;
     const steps = 60;
     const increment = value / steps;

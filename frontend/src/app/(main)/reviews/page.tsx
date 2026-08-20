@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Star, MessageSquareQuote, Send, Loader2, CheckCircle2, MapPin,
-  Quote, ShieldCheck, CalendarCheck2,
+  Quote, CalendarCheck2,
 } from "lucide-react";
 import { reviewsApi, bookingsApi } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";

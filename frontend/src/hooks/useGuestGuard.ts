@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "./useHydration";
 
@@ -35,7 +34,6 @@ interface GuestGuardReturn {
 export function useGuestGuard(): GuestGuardReturn {
   const hydrated = useHydration();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const pathname = usePathname();
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   // Wait for hydration before determining auth status

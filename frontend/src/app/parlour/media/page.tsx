@@ -1,8 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Images, Upload, Trash2, RefreshCw, ImagePlus, UserRound, FileText, Check } from "lucide-react";
+import { Images, Upload, ImagePlus, UserRound, FileText, Check } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { dashboardApi, uploadsApi } from "@/lib/api-client";
+import { dashboardApi } from "@/lib/api-client";
 import { ImageUploadTile } from "@/components/parlour/onboarding/ImageUploadTile";
 import { PresetImagePicker } from "@/components/parlour/onboarding/PresetImagePicker";
 import { PRESET_BANNERS, PRESET_LOGOS } from "@/lib/salon-presets";
@@ -25,7 +25,7 @@ export default function MediaPage() {
 
   // Fetch existing media from the salon profile — includes anything uploaded
   // during registration (onboarding step 2) so it all shows up here too.
-  const { data: media, isLoading } = useQuery<MediaData>({
+  const { data: media } = useQuery<MediaData>({
     queryKey: ["salon-media"],
     queryFn: () => dashboardApi.getMedia().then((r) => r.data),
   });

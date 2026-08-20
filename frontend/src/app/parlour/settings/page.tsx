@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LocationPicker, type LocationValue } from "@/components/shared/LocationPicker";
-import { cn } from "@/lib/utils";
 import { useToastStore } from "@/store/toastStore";
 import { WorkingHoursEditor, DAYS, type HoursRow } from "@/components/parlour/WorkingHoursEditor";
 

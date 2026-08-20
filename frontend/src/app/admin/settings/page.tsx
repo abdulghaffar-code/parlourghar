@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminSettingsApi } from "@/lib/api-client";
 import { useToastStore } from "@/store/toastStore";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { cn } from "@/lib/utils";

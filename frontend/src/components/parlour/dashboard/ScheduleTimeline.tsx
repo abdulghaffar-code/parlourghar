@@ -1,6 +1,6 @@
 "use client";
 import { User, Scissors } from "lucide-react";
-import { formatTime, formatPrice } from "@/lib/utils";
+import { formatTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import type { Booking } from "@/types/parlour";
 

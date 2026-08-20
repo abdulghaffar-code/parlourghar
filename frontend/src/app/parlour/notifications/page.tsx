@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
-import { Bell, Filter, Clock, Calendar, Package, AlertTriangle, Info } from "lucide-react";
+import { Bell, Filter, Clock, Calendar, Package, AlertTriangle } from "lucide-react";
 import { useNotificationStore, type AppNotification, type NotificationCategory } from "@/store/notificationStore";
 import { useSyncServerNotifications, useMarkAllNotificationsRead } from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";

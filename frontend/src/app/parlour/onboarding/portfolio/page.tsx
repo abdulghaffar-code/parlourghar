@@ -12,8 +12,6 @@ import { ImageUploadTile } from "@/components/parlour/onboarding/ImageUploadTile
 import { PresetImagePicker } from "@/components/parlour/onboarding/PresetImagePicker";
 import { PRESET_BANNERS, PRESET_LOGOS } from "@/lib/salon-presets";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
 
 

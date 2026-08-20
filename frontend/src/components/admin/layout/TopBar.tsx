@@ -30,7 +30,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [, setSearching] = useState(false);
 
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
