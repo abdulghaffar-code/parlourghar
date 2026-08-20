@@ -11,7 +11,11 @@ import { MobileAppSection } from "@/components/home/MobileAppSection";
 import { FloatingParticlesWrapper } from "./FloatingParticlesWrapper";
 
 export const metadata: Metadata = {
-  title: "Findparlour | Best Beauty Parlour & Salon Booking App in Karachi",
+  // absolute, not a plain string — the root layout's title.template
+  // ("%s | Findparlour") would otherwise wrap this into "...Karachi |
+  // Findparlour" on top of the "Findparlour |" already at the front,
+  // rendering "Findparlour | ... Karachi | Findparlour" in the tab/SERP.
+  title: { absolute: "Findparlour | Best Beauty Parlour & Salon Booking App in Karachi" },
   description:
     "Find and book the best beauty parlours and salons in Karachi. Real-time availability, verified reviews, and instant WhatsApp booking — pay at the parlour, no upfront payment.",
 };

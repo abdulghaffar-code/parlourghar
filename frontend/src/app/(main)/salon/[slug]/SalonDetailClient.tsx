@@ -28,7 +28,16 @@ export function SalonDetailClient({ slug }: { slug: string }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { requireAuth, showLoginModal, closeLoginModal } = useGuestGuard();
 
-  const salon = apiSalon ?? MOCK_SALONS.find((s) => s.slug === slug) ?? MOCK_SALONS[3];
+  const mockFallback = MOCK_SALONS.find((s) => s.slug === slug);
+  // MOCK_SALONS[3] here exists only to keep the hooks below (and the
+  // setSalon effect) from crashing on `undefined` before the real
+  // not-found branch runs — it is never what actually renders. A genuinely
+  // broken/typo'd/deleted salon URL used to silently render this demo
+  // salon's fake name, rating, and photos as if it were a real result (the
+  // <title> correctly said "Salon Not Found" while the page body showed
+  // "Zara's Signature Salon"); see the `!apiSalon && !mockFallback` check
+  // further down for the actual fix.
+  const salon = apiSalon ?? mockFallback ?? MOCK_SALONS[3];
 
   // Real service menu for the salon, from GET /salons/:id/services.
   // Gate on the real API salon id so no request fires while falling back to mock.
@@ -79,6 +88,25 @@ export function SalonDetailClient({ slug }: { slug: string }) {
 
   if (isLoading) {
     return <LoadingSpinner className="py-32" label="Loading salon…" />;
+  }
+
+  // Fetch completed and came back empty, and the slug isn't one of the
+  // known demo salons either — this is a dead/mistyped/deleted link.
+  if (!apiSalon && !mockFallback) {
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 bg-[#FBF4F1] px-4 text-center">
+        <p className="text-2xl font-bold text-gray-900">Salon Not Found</p>
+        <p className="max-w-sm text-sm text-gray-500">
+          This salon may have been removed, or the link you followed is incorrect.
+        </p>
+        <Link
+          href="/find-parlour"
+          className="mt-2 rounded-xl bg-brand-purple-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-700"
+        >
+          Browse All Parlours
+        </Link>
+      </div>
+    );
   }
 
   return (
