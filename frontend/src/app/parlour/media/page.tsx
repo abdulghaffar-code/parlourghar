@@ -135,6 +135,11 @@ export default function MediaPage() {
           Optional. Shown as &quot;About the Salon&quot; on your public profile. Leave it
           blank and that section won&apos;t appear at all.
         </p>
+        <div className="mt-4 flex justify-end">
+          <Button variant="magenta" size="sm" onClick={() => saveMedia.mutate()} disabled={saveMedia.isPending}>
+            {saveMedia.isPending ? "Saving…" : "Save Changes"}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -167,6 +172,11 @@ export default function MediaPage() {
               value={logo}
               onChange={(url) => setLogo(url)}
             />
+            <div className="mt-4 flex justify-end">
+              <Button variant="magenta" size="sm" onClick={() => saveMedia.mutate()} disabled={saveMedia.isPending}>
+                {saveMedia.isPending ? "Saving…" : "Save Changes"}
+              </Button>
+            </div>
           </div>
 
           {/* Quick stats */}
@@ -233,6 +243,11 @@ export default function MediaPage() {
             <Images className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             Upload high-quality photos of your best work (haircuts, makeup, nails, and salon ambiance) to
             attract more clients and build trust.
+          </div>
+          <div className="mt-4 flex justify-end">
+            <Button variant="magenta" size="sm" onClick={() => saveMedia.mutate()} disabled={saveMedia.isPending}>
+              {saveMedia.isPending ? "Saving…" : "Save Changes"}
+            </Button>
           </div>
         </div>
       </div>
