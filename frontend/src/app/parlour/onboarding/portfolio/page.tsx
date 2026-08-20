@@ -146,10 +146,11 @@ export default function PortfolioPage() {
   return (
     <div className="mx-auto max-w-5xl">
       {/* Intro banner */}
-      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 px-8 py-7">          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 px-5 py-6 sm:px-8 sm:py-7">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
           Step 2 of 3
         </span>
-        <h1 className="mt-3 text-2xl font-extrabold text-white">Showcase Your Salon</h1>
+        <h1 className="mt-3 text-xl font-extrabold text-white sm:text-2xl">Showcase Your Salon</h1>
         <p className="mt-1 max-w-xl text-sm text-white/75">
           A vibrant portfolio increases booking rates by 60%. Upload high-fidelity photos of your
           best work, your cover banner, and your logo.
@@ -159,10 +160,10 @@ export default function PortfolioPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* About Your Salon — full width, own row. Optional; left blank, the
             "About the Salon" section simply won't appear on the public page. */}
-        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm lg:col-span-5">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-4 shadow-sm sm:p-6 lg:col-span-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
                 <FileText className="h-[18px] w-[18px]" />
               </span>
               <h2 className="font-bold text-gray-900">About Your Salon</h2>
@@ -185,9 +186,9 @@ export default function PortfolioPage() {
 
         {/* Left — brand assets */}
         <div className="space-y-5 lg:col-span-2">
-          <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm">
+          <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-4 shadow-sm sm:p-6">
             <div className="mb-4 flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
                 <Images className="h-[18px] w-[18px]" />
               </span>
               <h2 className="font-bold text-gray-900">Brand Assets</h2>
@@ -225,10 +226,10 @@ export default function PortfolioPage() {
         </div>
 
         {/* Right — portfolio grid */}
-        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-6 shadow-sm lg:col-span-3">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="rounded-2xl border border-brand-magenta-100 bg-white shadow-soft p-4 shadow-sm sm:p-6 lg:col-span-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-purple-100 text-brand-purple-600">
                 <Images className="h-[18px] w-[18px]" />
               </span>
               <h2 className="font-bold text-gray-900">Work Portfolio Gallery</h2>
@@ -262,12 +263,19 @@ export default function PortfolioPage() {
           </div>
         </div>
 
-        {/* Navigation */}
-        <div className="flex items-center justify-between border-t pt-6 lg:col-span-5">
-          <Button type="button" variant="outline" onClick={() => router.push("/parlour/onboarding/basic-info")}>
+        {/* Navigation — stacked in a column on mobile (this row used to cram
+            "Back to Basic Info", "Skip for now", and the long "Save &
+            Continue..." button onto one line), a normal row again from sm+. */}
+        <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between lg:col-span-5">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/parlour/onboarding/basic-info")}
+            className="w-full sm:w-auto"
+          >
             <ArrowLeft className="h-4 w-4" /> Back to Basic Info
           </Button>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <button
               type="button"
               onClick={() => step2.mutate({ portfolioImages: [], videoTourUrl: "" })}
@@ -275,7 +283,7 @@ export default function PortfolioPage() {
             >
               Skip for now
             </button>
-            <Button type="submit" variant="magenta" size="lg" disabled={step2.isPending}>
+            <Button type="submit" variant="magenta" size="lg" disabled={step2.isPending} className="w-full sm:w-auto">
               {step2.isPending ? "Saving…" : "Save & Continue to Operating Details"}
               <ArrowRight className="h-4 w-4" />
             </Button>
