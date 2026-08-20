@@ -81,7 +81,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
   return (
     <div className="p-0 w-full max-w-lg">
       <div className="overflow-hidden rounded-2xl bg-white p-0 shadow-2xl">
-        <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-8 py-6">
+        <div className="bg-gradient-to-r from-[#B8536B] to-[#E8A5AE] px-5 py-6 sm:px-8">
           <div className="mb-1 flex items-center gap-3">
             <Link
               href="/"
@@ -98,7 +98,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
           </p>
         </div>
 
-        <div className="px-8 py-5">
+        <div className="px-5 py-5 sm:px-8">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -171,7 +171,7 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
                 Password

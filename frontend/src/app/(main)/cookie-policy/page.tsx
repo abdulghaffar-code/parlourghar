@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Cookie, Mail } from "lucide-react";
 
-export const metadata: Metadata = { title: "Cookie Policy" };
+export const metadata: Metadata = { title: "Cookie Policy", alternates: { canonical: "/cookie-policy" } };
 
 export default function CookiePolicyPage() {
   return (

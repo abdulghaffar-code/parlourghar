@@ -11,7 +11,9 @@ import { MobileAppSection } from "@/components/home/MobileAppSection";
 import { FloatingParticlesWrapper } from "./FloatingParticlesWrapper";
 
 export const metadata: Metadata = {
-  title: "Findparlour | Premium Beauty & Salon Bookings in Karachi",
+  title: "Findparlour | Best Beauty Parlour & Salon Booking App in Karachi",
+  description:
+    "Find and book the best beauty parlours and salons in Karachi. Real-time availability, verified reviews, and instant WhatsApp booking — pay at the parlour, no upfront payment.",
 };
 
 export default function HomePage() {

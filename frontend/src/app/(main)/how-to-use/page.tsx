@@ -5,7 +5,12 @@ import {
   Store, FileCheck, Rocket, PlayCircle, MapPin, Clock, Wand2, ArrowRight,
 } from "lucide-react";
 
-export const metadata: Metadata = { title: "How to Use" };
+export const metadata: Metadata = {
+  title: "How to Use",
+  description:
+    "A step-by-step guide to booking a salon appointment on Findparlour, and to listing your own parlour and managing bookings as a salon owner.",
+  alternates: { canonical: "/how-to-use" },
+};
 
 const CLIENT_STEPS = [
   {
@@ -62,9 +67,28 @@ const PARTNER_STEPS = [
   },
 ];
 
+// HowTo JSON-LD — this page's client steps are genuinely a numbered
+// how-to guide, so it's a real fit for Google's HowTo rich result (unlike
+// forcing FAQPage markup onto content that isn't actually Q&A).
+const howToJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  name: "How to Book a Beauty Parlour on Findparlour",
+  description: "Step-by-step guide to finding and booking a verified beauty parlour or salon in Karachi.",
+  step: CLIENT_STEPS.map((s) => ({
+    "@type": "HowToStep",
+    name: s.title.replace(/^\d+\.\s*/, ""),
+    text: s.text,
+  })),
+};
+
 export default function HowToUsePage() {
   return (
     <div className="min-h-screen bg-[#FBF4F1]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd).replace(/</g, "\\u003c") }}
+      />
       {/* ── Hero ── */}
       <div className="relative overflow-hidden bg-gradient-to-br from-brand-purple-700 via-brand-purple-600 to-brand-purple-500 py-20 text-center">
         <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/5 blur-[100px]" />

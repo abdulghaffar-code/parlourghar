@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Manrope } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -31,7 +31,7 @@ const manrope = Manrope({
 
 const SITE_URL = "https://www.findparlour.com";
 const DEFAULT_DESCRIPTION =
-  "Discover top-rated beauty artists and spas in your locality. Real-time availability, verified reviews, and instant bookings across Karachi.";
+  "Find and book the best beauty parlours and salons in Karachi. Real-time availability, verified reviews, and instant WhatsApp booking — pay at the parlour.";
 
 export const metadata: Metadata = {
   // Without this, every relative URL below (OG image, etc.) resolves against
@@ -44,7 +44,11 @@ export const metadata: Metadata = {
     template: "%s | Findparlour",
   },
   description: DEFAULT_DESCRIPTION,
-  keywords: ["beauty salon", "karachi", "bridal makeup", "hair styling", "booking", "salon booking app", "parlour Karachi"],
+  keywords: [
+    "parlour", "parlour near me", "beauty parlour", "beauty parlour Karachi", "ladies parlour Karachi",
+    "beauty salon", "karachi", "bridal makeup", "bridal parlour Karachi", "hair styling", "booking",
+    "salon booking app", "parlour Karachi", "book parlour online",
+  ],
   alternates: { canonical: "/" },
   // Google Search Console — confirms domain ownership so we can submit the
   // sitemap and see indexing/search-performance data.
@@ -73,6 +77,47 @@ export const metadata: Metadata = {
   },
 };
 
+// Browser chrome (mobile address bar, task switcher) tints to the brand
+// color instead of the OS default — a small but real "this looks like a
+// real product" signal, and part of the same Metadata API as everything
+// above (themeColor moved out of `metadata` and into `viewport` a few
+// Next.js versions back).
+export const viewport: Viewport = {
+  themeColor: "#B8536B",
+};
+
+// Site-wide JSON-LD — tells Google (and AI crawlers) what Findparlour *is*
+// as an entity, independent of any one page's content. Organization covers
+// the brand identity (name, logo, homepage); WebSite adds the sitelinks
+// searchbox eligibility in Google's results. Per-salon structured data
+// (BeautySalon, ratings, address) lives on each salon's own page instead —
+// see salon/[slug]/page.tsx.
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Findparlour",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo/logo-full.png`,
+  description: DEFAULT_DESCRIPTION,
+  areaServed: { "@type": "City", name: "Karachi" },
+  sameAs: [],
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Findparlour",
+  url: SITE_URL,
+  potentialAction: {
+    "@type": "SearchAction",
+    // find-parlour's actual query param is "service" (see its useSearchParams
+    // read) — not the more common "q" — so the action must target that or
+    // Google's sitelinks searchbox would hand back a URL that filters nothing.
+    target: `${SITE_URL}/find-parlour?service={search_term_string}`,
+    "query-input": "required name=search_term_string",
+  },
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -81,6 +126,14 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${manrope.variable}`} data-scroll-behavior="smooth">
       <body suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c") }}
+        />
         <Providers>{children}</Providers>
         <SpeedInsights />
       </body>

@@ -3,6 +3,7 @@ import { BadRequestError, NotFoundError } from "../../common/app-error";
 import { assertValidLatLng } from "../../lib/geo";
 import { emitBookingNew, emitSalonStatus } from "../../realtime/io";
 import { computeSalonCompleteness, type SalonCompleteness } from "../../lib/salon-completeness";
+import { sendWhatsAppMessage, formatKarachiDateTime } from "../../lib/whatsapp";
 import type { BookingStatus } from "../../generated/prisma/client";
 
 async function getSalon(ownerId: string) {
@@ -345,7 +346,24 @@ export async function createManualBooking(ownerId: string, dto: CreateManualBook
 
   emitBookingNew(booking.salonId, booking);
 
-  return toMerchantBooking(booking);
+  const merchantBooking = toMerchantBooking(booking);
+
+  // Fire-and-forget WhatsApp to the number the owner just typed in. A manual
+  // / walk-in booking is created already CONFIRMED (the owner is recording
+  // it after the fact) — there's no separate PENDING→CONFIRMED "accept" step
+  // like the client-booking flow has to hang a confirmation message off of,
+  // so send it right here instead. "Mark as Arrived" later still fires the
+  // completion WhatsApp via bookings.service.ts's updateStatus(), since that
+  // reads the same client.phone regardless of how the booking was created.
+  if (dto.clientPhone?.trim()) {
+    sendWhatsAppMessage(
+      dto.clientPhone,
+      `✅ *Booking Confirmed!*\n\nYour appointment at *${salon.name}* has been recorded.\n\n🧾 Service(s): ${merchantBooking.serviceNames.join(", ") || "—"}\n🗓️ Date & Time: ${formatKarachiDateTime(booking.slotTime)}\n💰 Total: Rs. ${booking.total}\n\nSee you soon!`,
+      "BOOKING_MANUAL_CONFIRMED"
+    ).catch((err) => console.error(`[BOOKING] Failed to send manual-booking confirmation WhatsApp for ${booking.id}:`, err));
+  }
+
+  return merchantBooking;
 }
 
 /** Powers the Parlour Panel's "complete your profile" banner + reminder. */

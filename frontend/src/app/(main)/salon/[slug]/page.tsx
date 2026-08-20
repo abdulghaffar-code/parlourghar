@@ -10,10 +10,70 @@ type SalonSummary = {
   address?: string;
   about?: string;
   rating?: number;
+  totalReviews?: number;
+  lat?: number;
+  lng?: number;
+  phone?: string;
+  whatsapp?: string;
   coverBannerUrl?: string;
   coverImage?: string;
   logoUrl?: string;
+  images?: string[];
+  workingHours?: { dayOfWeek: number; openTime: string; closeTime: string; isOffDay: boolean }[];
 };
+
+/** BeautySalon JSON-LD — lets Google show star ratings, address, and hours
+ * directly in search results ("rich snippets") instead of a plain blue link.
+ * Skips aggregateRating entirely when there are no reviews yet: schema.org
+ * (and Google) reject/ignore a rating with a zero review count, and showing
+ * one anyway would misrepresent a brand-new salon as already-reviewed. */
+function buildSalonJsonLd(salon: SalonSummary, slug: string) {
+  const url = `${SITE_URL}/salon/${slug}`;
+  const image = salon.coverBannerUrl || salon.coverImage || salon.logoUrl;
+  const images = [image, ...(salon.images ?? [])].filter(Boolean);
+
+  const openingHoursSpecification = (salon.workingHours ?? [])
+    .filter((h) => !h.isOffDay)
+    .map((h) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: `https://schema.org/${
+        ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][h.dayOfWeek]
+      }`,
+      opens: h.openTime,
+      closes: h.closeTime,
+    }));
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "BeautySalon",
+    name: salon.name,
+    url,
+    ...(images.length ? { image: images } : {}),
+    ...(salon.address ? { address: { "@type": "PostalAddress", streetAddress: salon.address, addressLocality: salon.area ?? "Karachi", addressCountry: "PK" } } : {}),
+    ...(salon.lat && salon.lng ? { geo: { "@type": "GeoCoordinates", latitude: salon.lat, longitude: salon.lng } } : {}),
+    ...(salon.phone || salon.whatsapp ? { telephone: salon.phone || salon.whatsapp } : {}),
+    ...(salon.rating && salon.totalReviews
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: salon.rating, reviewCount: salon.totalReviews } }
+      : {}),
+    ...(openingHoursSpecification.length ? { openingHoursSpecification } : {}),
+  };
+}
+
+/** BreadcrumbList JSON-LD — gives Google a clean "Home > Find a Parlour >
+ * [Salon Name]" trail to show under the search result instead of the raw
+ * URL, and reinforces find-parlour as this page's parent in the site's
+ * structure. */
+function buildBreadcrumbJsonLd(salon: SalonSummary, slug: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Find a Parlour", item: `${SITE_URL}/find-parlour` },
+      { "@type": "ListItem", position: 3, name: salon.name, item: `${SITE_URL}/salon/${slug}` },
+    ],
+  };
+}
 
 // Server-side fetch, used only to build metadata — the client component
 // below does its own full data fetch (with caching/loading states) via
@@ -43,10 +103,14 @@ export async function generateMetadata({
     };
   }
 
-  const title = `${salon.name} — ${salon.area ?? "Karachi"}`;
+  // "Parlour" appears explicitly in the title/description — not just the
+  // salon's own name — because that's the actual term people search for
+  // locally, and every one of these pages is a real shot at ranking for
+  // "[area] parlour" style searches.
+  const title = `${salon.name} — Beauty Parlour in ${salon.area ?? "Karachi"}`;
   const description = salon.about
     ? salon.about.slice(0, 155)
-    : `Book ${salon.name} in ${salon.area ?? "Karachi"}. Rated ${salon.rating ?? "5"}★ — real-time availability, instant WhatsApp confirmation, and verified reviews on Findparlour.`;
+    : `Book ${salon.name}, a beauty parlour in ${salon.area ?? "Karachi"}. Rated ${salon.rating ?? "5"}★ — real-time availability, instant WhatsApp confirmation, and verified reviews on Findparlour.`;
   const image = salon.coverBannerUrl || salon.coverImage || salon.logoUrl || "/logo/logo-full.png";
   const url = `${SITE_URL}/salon/${slug}`;
 
@@ -76,5 +140,26 @@ export default async function SalonDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  return <SalonDetailClient slug={slug} />;
+  // Same URL + revalidate window as generateMetadata's call above — Next.js
+  // dedupes identical fetch() calls within one request, so this doesn't cost
+  // a second round-trip to the backend.
+  const salon = await fetchSalon(slug);
+
+  return (
+    <>
+      {salon && (
+        <>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(buildSalonJsonLd(salon, slug)).replace(/</g, "\\u003c") }}
+          />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbJsonLd(salon, slug)).replace(/</g, "\\u003c") }}
+          />
+        </>
+      )}
+      <SalonDetailClient slug={slug} />
+    </>
+  );
 }

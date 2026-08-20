@@ -233,18 +233,22 @@ export function HeroSearch() {
               transition={{ delay: 0.2, duration: 0.6 }}
               className="inline-flex items-center gap-2 rounded-full border border-[#B8536B]/20 bg-white/70 px-4 py-1.5 text-sm text-[#B8536B] backdrop-blur-sm mb-6"
             >
-              <span>Premium Beauty Marketplace in Karachi</span>
+              <span>Premium Beauty Parlour Marketplace in Karachi</span>
             </motion.div>
 
+            {/* "Parlour" appears explicitly (not just "Salon") because it's
+                the actual term people search for locally — the H1 is the
+                single highest-weighted piece of on-page text for what
+                Google considers this page to be about. */}
             <h1 className="text-5xl font-extrabold leading-tight text-[#2B1E20] tracking-tight sm:text-6xl">
-              Premium Beauty &amp; <br />
-              Salon Bookings in <br />
+              Find the Best Beauty <br />
+              Parlour &amp; Salon in <br />
               <span className="bg-gradient-to-r from-[#B8536B] via-[#E8A5AE] to-[#B8536B] bg-clip-text text-transparent">
                 Karachi
               </span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-[#2B1E20]/60 font-medium leading-relaxed">
-              Discover top-rated beauty artists and spas in your locality.
+              Discover top-rated beauty parlours and salons in your locality.
               Real-time availability, verified reviews, and instant bookings.
             </p>
 
