@@ -9,6 +9,8 @@ import { useOnboardingStore } from "@/store/onboardingStore";
 import { useHydration } from "@/hooks/useHydration";
 import { useToastStore } from "@/store/toastStore";
 import { ImageUploadTile } from "@/components/parlour/onboarding/ImageUploadTile";
+import { PresetImagePicker } from "@/components/parlour/onboarding/PresetImagePicker";
+import { PRESET_BANNERS, PRESET_LOGOS } from "@/lib/salon-presets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -195,32 +197,24 @@ export default function PortfolioPage() {
             </div>
 
             <p className="mb-2 text-sm font-medium text-gray-700">Cover Banner</p>
-            <ImageUploadTile
-              label="Upload Parlour Cover Banner"
-              helperText="Recommended 1920×1080px · Max 5MB"
+            <p className="mb-2.5 text-xs text-gray-400">Pick one — tap to select.</p>
+            <PresetImagePicker
+              images={PRESET_BANNERS}
               aspect="banner"
               value={coverBannerUrl}
               onChange={(url) => setValue("coverBannerUrl", url, { shouldValidate: true, shouldDirty: true })}
-              onRemove={() => setValue("coverBannerUrl", "", { shouldValidate: true, shouldDirty: true })}
             />
 
-            <p className="mb-2 mt-5 text-sm font-medium text-gray-700">Logo</p>
-            <div className="flex items-center gap-4">
-              <ImageUploadTile
-                label=""
-                aspect="circle"
-                className="h-20 w-20 shrink-0"
-                value={logoUrl}
-                onChange={(url) => setValue("logoUrl", url, { shouldValidate: true, shouldDirty: true })}
-                onRemove={() => setValue("logoUrl", "", { shouldValidate: true, shouldDirty: true })}
-              />
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-700">
-                  <UserRound className="h-3.5 w-3.5 text-brand-purple-500" /> Logo &amp; Brand Identity
-                </p>
-                <p className="text-xs text-gray-400">Appears in search results and your salon page.</p>
-              </div>
-            </div>
+            <p className="mb-2 mt-5 flex items-center gap-1.5 text-sm font-medium text-gray-700">
+              <UserRound className="h-3.5 w-3.5 text-brand-purple-500" /> Logo
+            </p>
+            <p className="mb-2.5 text-xs text-gray-400">Appears in search results and your salon page.</p>
+            <PresetImagePicker
+              images={PRESET_LOGOS}
+              aspect="circle"
+              value={logoUrl}
+              onChange={(url) => setValue("logoUrl", url, { shouldValidate: true, shouldDirty: true })}
+            />
           </div>
 
         </div>
