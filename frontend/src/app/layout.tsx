@@ -29,18 +29,47 @@ const manrope = Manrope({
   preload: false,
 });
 
+const SITE_URL = "https://www.findparlour.com";
+const DEFAULT_DESCRIPTION =
+  "Discover top-rated beauty artists and spas in your locality. Real-time availability, verified reviews, and instant bookings across Karachi.";
+
 export const metadata: Metadata = {
+  // Without this, every relative URL below (OG image, etc.) resolves against
+  // whatever host actually served the request — fine on the real domain,
+  // but wrong on any preview/alias deployment, and Next.js warns about a
+  // missing metadataBase on every build without it.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Findparlour",
     template: "%s | Findparlour",
   },
-  description:
-    "Discover top-rated beauty artists and spas in your locality. Real-time availability, verified reviews, and instant bookings across Karachi.",
-  keywords: ["beauty salon", "karachi", "bridal makeup", "hair styling", "booking"],
+  description: DEFAULT_DESCRIPTION,
+  keywords: ["beauty salon", "karachi", "bridal makeup", "hair styling", "booking", "salon booking app", "parlour Karachi"],
+  alternates: { canonical: "/" },
+  // Google Search Console — confirms domain ownership so we can submit the
+  // sitemap and see indexing/search-performance data.
+  verification: {
+    google: "9GmYawWVPVNY7oIi-Rd4uee2nHWbw9BdOrg2yBGkOv4",
+  },
   openGraph: {
     type: "website",
     locale: "en_PK",
     siteName: "Findparlour",
+    title: "Findparlour",
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    images: [{ url: "/logo/logo-full.png", width: 1200, height: 630, alt: "Findparlour" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Findparlour",
+    description: DEFAULT_DESCRIPTION,
+    images: ["/logo/logo-full.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
   },
 };
 
