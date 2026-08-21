@@ -118,7 +118,10 @@ export async function getStats(ownerId: string) {
       orderBy: { slotTime: "asc" },
       select: { slotTime: true },
     }),
-    prisma.review.aggregate({ where: { salonId: salon.id }, _avg: { rating: true }, _count: true }),
+    // hidden: false — a review still pending admin approval (or one an
+    // admin hid) shouldn't skew the owner's overview rating/count, same as
+    // every other public-facing rating on the platform.
+    prisma.review.aggregate({ where: { salonId: salon.id, hidden: false }, _avg: { rating: true }, _count: true }),
   ]);
 
   const monthlyEarnings = monthAgg._sum.total ?? 0;

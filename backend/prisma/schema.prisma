@@ -367,7 +367,10 @@ model Review {
   // Admin moderation — a hidden review is excluded from every public/client
   // surface (salon page, homepage testimonials, the client's own reviews
   // list) and from the salon's aggregate rating, without losing the row.
-  hidden        Boolean  @default(false)
+  // Every new review starts hidden (pending approval) — reviews.service's
+  // create() sets this explicitly; the column default is a defensive
+  // fallback so a review can never go public without an admin approving it.
+  hidden        Boolean  @default(true)
   createdAt     DateTime @default(now())
 
   client  User     @relation(fields: [clientId], references: [id])

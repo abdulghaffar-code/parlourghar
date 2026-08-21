@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { RatingStars } from "@/components/shared/RatingStars";
 import { useToastStore } from "@/store/toastStore";
 import { formatDateTime, cn } from "@/lib/utils";
-import { Star, Store, ChevronDown, MessageSquareQuote, Search, EyeOff, Eye, Trash2 } from "lucide-react";
+import { Star, Store, ChevronDown, MessageSquareQuote, Search, EyeOff, Eye, Trash2, Clock, Check, X } from "lucide-react";
 
 interface ReviewItem {
   id: string;
@@ -110,6 +110,68 @@ function ReviewCard({
   );
 }
 
+/** A review awaiting its first moderation decision — shown in the "Pending
+ * Approval" queue at the top of the page so new client reviews land in
+ * front of the admin first, instead of being buried inside a collapsed
+ * per-salon accordion until someone happens to open it. */
+function PendingReviewCard({
+  review,
+  salonName,
+  onApprove,
+  onReject,
+  busy,
+}: {
+  review: ReviewItem;
+  salonName: string;
+  onApprove: () => void;
+  onReject: () => void;
+  busy: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-xs font-extrabold text-white shadow-sm">
+            {(review.client.name?.charAt(0) ?? "C").toUpperCase()}
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-gray-800">{review.client.name}</p>
+            <p className="flex items-center gap-1 text-xs text-gray-400">
+              <Store className="h-3 w-3" /> {salonName}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <RatingStars rating={review.rating} />
+          <span className="text-[10px] text-gray-400">{formatDateTime(review.createdAt)}</span>
+        </div>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-gray-700">“{review.comment}”</p>
+
+      <div className="mt-3 flex items-center gap-2 border-t border-amber-100 pt-3">
+        <button
+          type="button"
+          onClick={onApprove}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-600 disabled:opacity-50"
+        >
+          <Check className="h-3.5 w-3.5" />
+          Approve
+        </button>
+        <button
+          type="button"
+          onClick={onReject}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50"
+        >
+          <X className="h-3.5 w-3.5" />
+          Reject
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminReviewsPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -142,6 +204,18 @@ export default function AdminReviewsPage() {
     },
   });
 
+  const approveReview = useMutation({
+    mutationFn: (review: ReviewItem) => adminReviewsApi.setHidden(review.id, false),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-reviews"] });
+      pushToast({
+        variant: "success",
+        title: "Review approved",
+        description: "Now live on the homepage and the parlour's page.",
+      });
+    },
+  });
+
   if (isLoading) return <PageSpinner />;
 
   const all: SalonReviews[] = data ?? [];
@@ -149,6 +223,15 @@ export default function AdminReviewsPage() {
   const salons = q
     ? all.filter((s) => s.salonName.toLowerCase().includes(q) || s.area.toLowerCase().includes(q))
     : all;
+
+  // Every review starts hidden (see reviews.service.ts create()) until an
+  // admin approves it here — this flattens all of them, across every salon,
+  // into a single newest-first queue so a fresh submission lands in front
+  // of the admin immediately instead of waiting for someone to expand that
+  // salon's (possibly collapsed) accordion below.
+  const pendingReviews = all
+    .flatMap((s) => s.reviews.filter((r) => r.hidden).map((r) => ({ review: r, salonName: s.salonName })))
+    .sort((a, b) => new Date(b.review.createdAt).getTime() - new Date(a.review.createdAt).getTime());
 
   return (
     <div className="space-y-6">
@@ -160,7 +243,14 @@ export default function AdminReviewsPage() {
       </div>
 
       {/* Summary strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-3xl border border-amber-200 bg-amber-50/40 p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100">
+            <Clock className="h-5 w-5 text-amber-600" />
+          </span>
+          <p className="mt-3.5 text-[26px] font-extrabold leading-none tracking-tight text-gray-900">{pendingReviews.length}</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-600">Pending Approval</p>
+        </div>
         <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(184,83,107,0.18)]">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50">
             <Star className="h-5 w-5 text-amber-500" />
@@ -189,6 +279,35 @@ export default function AdminReviewsPage() {
           <p className="mt-1.5 text-sm font-semibold text-gray-600">Platform average rating</p>
         </div>
       </div>
+
+      {/* Pending Approval — every new client review lands here first and
+          stays invisible on the site until approved. */}
+      {pendingReviews.length > 0 && (
+        <div className="rounded-3xl border border-amber-200 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+          <div className="flex items-center gap-2 border-b border-amber-100 px-5 py-4">
+            <Clock className="h-4 w-4 text-amber-600" />
+            <h2 className="text-sm font-bold text-gray-900">
+              Pending Approval <span className="text-amber-600">({pendingReviews.length})</span>
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3 p-5 xl:grid-cols-2">
+            {pendingReviews.map(({ review, salonName }) => (
+              <PendingReviewCard
+                key={review.id}
+                review={review}
+                salonName={salonName}
+                onApprove={() => approveReview.mutate(review)}
+                onReject={() => {
+                  if (window.confirm("Reject and permanently delete this review? This can't be undone.")) {
+                    deleteReview.mutate(review);
+                  }
+                }}
+                busy={approveReview.isPending || deleteReview.isPending}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative max-w-sm">

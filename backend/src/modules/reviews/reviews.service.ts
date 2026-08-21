@@ -56,10 +56,16 @@ export async function create(clientId: string, dto: CreateReviewDto) {
       bookingId: dto.bookingId,
       rating: dto.rating,
       comment: dto.comment.trim(),
+      // Every new review is pending admin approval — it only starts showing
+      // on the salon page / homepage once an admin unhides it in
+      // /admin/reviews (see admin-reviews.service.ts setHidden()).
+      hidden: true,
     },
   });
 
-  await recomputeSalonRating(dto.salonId);
+  // Deliberately not recomputing the salon's aggregate rating here — a
+  // pending (hidden) review shouldn't move the public rating until an admin
+  // approves it. setHidden() recomputes once it's unhidden.
 
   return review;
 }
