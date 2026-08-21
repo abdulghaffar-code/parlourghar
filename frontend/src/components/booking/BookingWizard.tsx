@@ -15,6 +15,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { DatePickerField } from "@/components/booking/DatePickerField";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
+import { savePendingBooking } from "@/lib/pending-booking";
 import { salonCoverImage } from "@/lib/salon-images";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Salon, Service, PublicStaff } from "@/types";
@@ -305,24 +306,29 @@ export function BookingWizard({
     setStep(3);
   }
 
+  // One booking per person (the API creates a single booking per call).
+  // When there's more than one person, tag every call with the same
+  // groupId so the parlour + client dashboards can render them as one
+  // "party of N" container instead of scattering them as unrelated
+  // bookings. Shared by the normal submit path and the complete-profile
+  // handoff below (see handleSubmit) so both build the exact same payload.
+  function buildBookingPayloads() {
+    const groupId = people.length > 1 ? crypto.randomUUID() : undefined;
+    return people.map((person) => ({
+      salonId: salon.id,
+      serviceIds: person.serviceIds,
+      stylistId: person.stylistId || undefined,
+      slotTime: toIso(person.date, person.slot),
+      notes: `Event: ${person.eventType}`,
+      groupId,
+    }));
+  }
+
   const submit = useMutation({
     meta: { silent: true }, // this mutation shows its own error toast below
     mutationFn: async () => {
-      // One booking per person (the API creates a single booking per call).
-      // When there's more than one person, tag every call with the same
-      // groupId so the parlour + client dashboards can render them as one
-      // "party of N" container instead of scattering them as unrelated
-      // bookings.
-      const groupId = people.length > 1 ? crypto.randomUUID() : undefined;
-      for (const person of people) {
-        await bookingsApi.create({
-          salonId: salon.id,
-          serviceIds: person.serviceIds,
-          stylistId: person.stylistId || undefined,
-          slotTime: toIso(person.date, person.slot),
-          notes: `Event: ${person.eventType}`,
-          groupId,
-        });
+      for (const payload of buildBookingPayloads()) {
+        await bookingsApi.create(payload);
       }
     },
     onSuccess: () => {
@@ -350,8 +356,16 @@ export function BookingWizard({
       // Google sign-ins never collect a phone number — the salon needs one
       // to actually confirm/contact the client, so send them to add it
       // before the booking can go through, instead of creating a booking
-      // no one can be reached about.
+      // no one can be reached about. Save the finished selections first so
+      // complete-profile can submit this exact booking the moment the
+      // number is saved — the client shouldn't have to redo all 3 steps
+      // just because this page unmounts on navigation.
       if (!userPhone) {
+        savePendingBooking({
+          salonSlug: salon.slug,
+          salonName: salon.name,
+          bookings: buildBookingPayloads(),
+        });
         pushToast({
           variant: "info",
           title: "Add your WhatsApp number",

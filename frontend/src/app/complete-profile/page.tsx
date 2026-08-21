@@ -1,12 +1,13 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Phone, MessageCircle, ArrowRight } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useHydration } from "@/hooks/useHydration";
 import { useToastStore } from "@/store/toastStore";
-import { authApi } from "@/lib/api-client";
+import { authApi, bookingsApi } from "@/lib/api-client";
+import { getPendingBooking, clearPendingBooking } from "@/lib/pending-booking";
 
 /**
  * Google sign-in never collects a phone number, but a salon has no way to
@@ -16,6 +17,7 @@ import { authApi } from "@/lib/api-client";
  */
 function CompleteProfileContent() {
   const router = useRouter();
+  const qc = useQueryClient();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect_to") || "/";
   const hydrated = useHydration();
@@ -40,9 +42,41 @@ function CompleteProfileContent() {
 
   const save = useMutation({
     mutationFn: () => authApi.updateProfile({ phone }).then((r) => r.data),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       updateUser({ phone: data.phone });
-      pushToast({ variant: "success", title: "Number added", description: "You're all set — continuing your booking." });
+
+      // BookingWizard stashes the finished booking here when it redirects a
+      // Google sign-in in to add a number — submit it now, straight from
+      // this page, instead of just bouncing back to the salon page and
+      // making the client redo all 3 steps of the wizard.
+      const pending = getPendingBooking();
+      if (pending && pending.bookings.length > 0) {
+        try {
+          for (const payload of pending.bookings) {
+            await bookingsApi.create(payload as unknown as Record<string, unknown>);
+          }
+          clearPendingBooking();
+          qc.invalidateQueries({ queryKey: ["bookings", "my"] });
+          pushToast({
+            variant: "success",
+            title: "Booking request sent!",
+            description: `Your booking has been submitted to ${pending.salonName}.`,
+          });
+          router.push("/appointments");
+          return;
+        } catch (err: any) {
+          clearPendingBooking();
+          pushToast({
+            variant: "error",
+            title: "Number saved, but booking failed",
+            description: err?.response?.data?.message ?? "Please try booking again.",
+          });
+          router.push(redirectTo);
+          return;
+        }
+      }
+
+      pushToast({ variant: "success", title: "Number added", description: "You're all set." });
       router.push(redirectTo);
     },
     onError: (err: any) => {
