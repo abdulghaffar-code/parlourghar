@@ -9,58 +9,58 @@ import { cn } from "@/lib/utils";
 const CATEGORIES = [
   {
     label: "Bridal Makeovers",
-    image: "/stock/categories/bridal-makeup-flatlay-dark.jpg",
+    image: "/stock/categories/bridal-makeup.png",
   },
   {
     label: "Eye Makeup",
-    image: "/stock/categories/eyeshadow-palette-mirror.jpg",
+    image: "/stock/categories/eye-makeup.png",
     icon: Sparkle,
   },
   {
     label: "Eyelash Extensions",
-    image: "/stock/categories/makeup-flatlay-white.jpg",
+    image: "/stock/categories/eyelash-extensions.jpeg",
     icon: Sparkle,
   },
   {
     label: "Makeup & Skincare",
-    image: "/stock/categories/vanity-flatlay-neutral.jpg",
+    image: "/stock/categories/makeup-skincare.png",
     icon: Sparkle,
   },
   {
     label: "Makeup Essentials",
-    image: "/stock/categories/makeup-essentials-flatlay-beige.jpg",
+    image: "/stock/categories/makeup-essentials.jpeg",
   },
   {
     label: "Professional Makeup",
-    image: "/stock/categories/makeup-brush-set-teal.jpg",
+    image: "/stock/categories/professional-makeup.png",
     icon: Sparkle,
   },
   {
-    label: "Skin Hydration",
-    image: "/stock/categories/water-droplet-abstract.jpg",
-    icon: Sparkle,
+    label: "Hair Styling",
+    image: "/stock/categories/hair-styling.jpeg",
+    icon: Scissors,
   },
   {
     label: "Party Makeup",
-    image: "/stock/categories/eyeliner-gel-brush.jpg",
+    image: "/stock/categories/party-makeup.png",
   },
   {
     label: "Skin Treatments",
-    image: "/stock/categories/jade-roller-skincare-tools.jpg",
+    image: "/stock/categories/skin-treatments.png",
     icon: Sparkle,
   },
   {
     label: "Hair & Body Oils",
-    image: "/stock/categories/coconut-body-oil-product.jpg",
+    image: "/stock/categories/hair-body-oils.jpeg",
     icon: Scissors,
   },
   {
     label: "Spa Packages",
-    image: "/stock/categories/salon-lounge-interior.jpg",
+    image: "/stock/categories/spa-packages.png",
   },
   {
     label: "Nail Art",
-    image: "/stock/categories/pink-marble-abstract.jpg",
+    image: "/stock/categories/nail-art.jpeg",
     icon: Sparkle,
   },
 ];

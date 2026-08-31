@@ -97,10 +97,55 @@ function toResult(item: NominatimItem): GeocodeResult {
   };
 }
 
+// Nominatim's free public endpoint is shared, best-effort, and rate-limited
+// to ~1 request/sec app-wide (see throttledFetch above) — a burst of use
+// anywhere on the platform (someone else searching an address right as an
+// owner clicks "Current Location") can queue a lookup long enough to time
+// out or land during a transient Nominatim hiccup. Two things make that far
+// less visible: a small in-memory cache (repeat/nearby lookups skip
+// Nominatim — and the shared queue — entirely), and a single retry on
+// failure below. Only ever cache a *success*, never a failure, so a retry
+// (or a later independent call) always gets a fresh attempt rather than
+// being stuck behind a stale null/empty result. Per-server-instance and not
+// persisted — resets on redeploy, which is fine for what is fundamentally
+// a short-lived speedup, not a source of truth.
+const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const CACHE_MAX_ENTRIES = 2000;
+
+function makeCache<T>() {
+  const store = new Map<string, { value: T; at: number }>();
+  return {
+    get(key: string): T | null {
+      const hit = store.get(key);
+      if (!hit) return null;
+      if (Date.now() - hit.at > CACHE_TTL_MS) {
+        store.delete(key);
+        return null;
+      }
+      return hit.value;
+    },
+    set(key: string, value: T) {
+      if (store.size >= CACHE_MAX_ENTRIES) {
+        // Map preserves insertion order, so the first key is always the oldest.
+        const oldest = store.keys().next().value;
+        if (oldest !== undefined) store.delete(oldest);
+      }
+      store.set(key, { value, at: Date.now() });
+    },
+  };
+}
+
+const searchCache = makeCache<GeocodeSuggestion[]>();
+const reverseCache = makeCache<GeocodeResult>();
+
 /** Forward-geocode free text into a short list of candidate matches, for an autocomplete dropdown. */
 export async function search(query: string, limit = 6): Promise<GeocodeSuggestion[]> {
   const q = query.trim();
   if (q.length < 3) return [];
+
+  const cacheKey = `${q.toLowerCase()}::${limit}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached) return cached;
 
   const params = new URLSearchParams({
     q,
@@ -115,7 +160,26 @@ export async function search(query: string, limit = 6): Promise<GeocodeSuggestio
   const res = await throttledFetch(`${NOMINATIM_BASE}/search?${params.toString()}`);
   if (!res.ok) return [];
   const data = (await res.json().catch(() => null)) as NominatimItem[] | null;
-  return (Array.isArray(data) ? data : []).map((item) => ({ id: String(item.place_id), ...toResult(item) }));
+  const results = (Array.isArray(data) ? data : []).map((item) => ({ id: String(item.place_id), ...toResult(item) }));
+  if (results.length) searchCache.set(cacheKey, results);
+  return results;
+}
+
+async function reverseOnce(url: string): Promise<NominatimItem | null> {
+  try {
+    // throttledFetch throws (rather than returning a rejected response) on
+    // a timeout/network error — caught here so that failure is just another
+    // "this attempt didn't work" the retry in reverse() below can act on,
+    // the same as a non-ok HTTP status. Without this, the first attempt
+    // throwing would skip the retry entirely (an exception bypasses `??`).
+    const res = await throttledFetch(url);
+    if (!res.ok) return null;
+    const item = (await res.json().catch(() => null)) as (NominatimItem & { error?: string }) | null;
+    if (!item || !item.display_name) return null;
+    return item;
+  } catch {
+    return null;
+  }
 }
 
 /** Reverse-geocode a coordinate pair into a readable address label. */
@@ -123,6 +187,14 @@ export async function reverse(lat: number, lng: number): Promise<GeocodeResult |
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     throw new AppError(400, "Invalid coordinates");
   }
+
+  // Rounded to ~11m — close enough to reuse for "basically the same spot"
+  // (reopening the picker, a nearby salon) without ever serving a stale
+  // label for a pin that actually moved somewhere meaningfully different.
+  const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  const cached = reverseCache.get(cacheKey);
+  if (cached) return cached;
+
   const params = new URLSearchParams({
     lat: String(lat),
     lon: String(lng),
@@ -130,10 +202,12 @@ export async function reverse(lat: number, lng: number): Promise<GeocodeResult |
     addressdetails: "1",
     zoom: "18",
   });
+  const url = `${NOMINATIM_BASE}/reverse?${params.toString()}`;
 
-  const res = await throttledFetch(`${NOMINATIM_BASE}/reverse?${params.toString()}`);
-  if (!res.ok) return null;
-  const item = (await res.json().catch(() => null)) as (NominatimItem & { error?: string }) | null;
-  if (!item || !item.display_name) return null;
-  return toResult(item);
+  const item = (await reverseOnce(url)) ?? (await reverseOnce(url));
+  if (!item) return null;
+
+  const result = toResult(item);
+  reverseCache.set(cacheKey, result);
+  return result;
 }

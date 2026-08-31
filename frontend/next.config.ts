@@ -77,6 +77,23 @@ const nextConfig: NextConfig = {
       { source: "/support", destination: "/contact-us", permanent: true },
     ];
   },
+
+  // Proxies /api/* to the real backend (a different domain in production —
+  // NEXT_PUBLIC_API_URL) so the browser sees every API call as same-origin.
+  // The direct cross-domain call this replaces requires SameSite=None auth
+  // cookies, which some mobile browsers (Safari with cross-site tracking
+  // protection on, or an in-app browser like WhatsApp's/Instagram's) will
+  // silently refuse to store — an OTP verification or login "succeeds" and
+  // the very next request already looks logged out. See api-client.ts's
+  // resolveApiUrl() (uses this path in the browser) and the backend's
+  // lib/cookies.ts (now sets SameSite=Lax, matching this being same-site).
+  // No-op when NEXT_PUBLIC_API_URL isn't set (local dev — the API already
+  // shares this page's host there, so it's same-site without a proxy).
+  async rewrites() {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!apiUrl) return [];
+    return [{ source: "/api/:path*", destination: `${apiUrl}/:path*` }];
+  },
 };
 
 export default nextConfig;

@@ -184,7 +184,18 @@ export async function register(dto: RegisterInput) {
     existing?.isEmailVerified && existing.role === "SALON_OWNER"
       ? await prisma.salon.findUnique({ where: { ownerId: existing.id }, select: { onboardingStatus: true } })
       : null;
-  const onboardingNeverSubmitted = Boolean(existing?.isEmailVerified) && (!existingSalon || existingSalon.onboardingStatus === "DRAFT");
+  // Scoped to SALON_OWNER only — without this, a verified CLIENT (e.g. one
+  // who signed up via "Continue with Google", which never collects a phone
+  // number) re-submitting this form with the same email fell into this
+  // branch too: `existingSalon` is always null for a CLIENT, so the
+  // condition below was accidentally true for every verified non-owner
+  // account, not just an abandoned salon onboarding. That routed the OTP to
+  // `existing.phone` (null for a Google account) instead of throwing
+  // "Email already registered", crashing with a confusing WhatsApp error.
+  const onboardingNeverSubmitted =
+    existing?.role === "SALON_OWNER" &&
+    Boolean(existing?.isEmailVerified) &&
+    (!existingSalon || existingSalon.onboardingStatus === "DRAFT");
 
   if (existing?.isEmailVerified && !onboardingNeverSubmitted) {
     throw new ConflictError("Email already registered");

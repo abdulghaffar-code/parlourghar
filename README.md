@@ -1,3 +1,44 @@
+## 🛠️ Tech Stack
+
+### Frontend
+- **Next.js 16** (App Router, Turbopack) · **React 19** · **TypeScript**
+- **Tailwind CSS v4** — styling
+- **Zustand** — client state (with `persist` middleware for auth/onboarding drafts)
+- **TanStack Query v5** — server state / data fetching & caching
+- **Axios** — API client (httpOnly-cookie based auth)
+- **React Hook Form + Zod** — forms & validation
+- **Radix UI** — Dialog, Select, Checkbox, Tabs, Switch, Toast, Label, Separator primitives
+- **Lucide React** — icons
+- **Framer Motion** — animations
+- **Recharts** — admin dashboard charts
+- **Mapbox GL JS** — interactive maps (tiles, markers, directions)
+- **Socket.io Client** — real-time updates (live booking/notification status)
+
+### Backend
+- **Node.js + TypeScript** · **Express 5**
+- **Prisma ORM 7** (via `@prisma/adapter-pg` driver adapter) — database access
+- **PostgreSQL** — primary database
+- **JWT (jsonwebtoken)** — auth, delivered as httpOnly access + refresh cookies
+- **bcryptjs** — password hashing
+- **Multer + Cloudinary** — image uploads & hosting
+- **Zod** — request validation
+- **Helmet, CORS, express-rate-limit** — security middleware
+- **Pino / pino-http** — structured logging
+- **Socket.io** — real-time server
+- **Google Auth Library** — "Continue with Google" sign-in
+- **Nodemailer / Resend** — transactional email
+
+### Third-Party Services & Infrastructure
+- **Vercel** — frontend hosting
+- **DigitalOcean App Platform** — backend hosting
+- **Neon** — managed PostgreSQL (production database)
+- **Cloudinary** — image storage/CDN
+- **Mapbox** — map tiles & driving directions
+- **OpenStreetMap / Nominatim** — address search & reverse-geocoding (better Karachi-area coverage than Mapbox's own geocoder)
+- **WaSenderAPI** — WhatsApp messaging (OTP verification, booking notifications, admin broadcasts)
+
+---
+
 # 💅 ParlourGhar — Beauty Salon Booking Platform
 
 > **ParlourGhar** ek Pakistan (Karachi) based beauty parlour booking marketplace hai — Fresha/Booksy jaisa. Clients apne nazdeeki parlours map par dhundh kar online appointment book karte hain, parlour owners apna salon manage karte hain, aur admin poori platform ko control karta hai.
@@ -123,16 +164,6 @@ Plus: `/onboarding/*`, `/staff/*`, `/payouts/*`, `/uploads/*`
 `User` · `Salon` · `Service` · `Stylist` · `StaffSchedule` · `Booking` · `BookingService` · `Favorite` · `Review` · `Offer` · `SupportTicket` · `PayoutSettings` · `SalonPortfolioImage` · `SalonWorkingHours` · `PlatformAlert` · `Dispute` · `DisputeMessage` · `BroadcastMessage` · `AuditLogEntry`
 
 **Roles:** `CLIENT` · `SALON_OWNER` · `ADMIN` · `SUPER_ADMIN`
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v3 · Zustand (state) · TanStack Query v5 (server state) · Axios · React Hook Form + Zod · Radix UI · Lucide icons · Recharts (admin charts) · **Leaflet + OpenStreetMap** (map).
-
-### Backend
-Node.js + TypeScript · Express v4 · Prisma ORM v6 · PostgreSQL · JWT (jsonwebtoken) · bcryptjs · Multer (uploads) · Zod (validation) · Helmet · CORS · express-rate-limit · Pino (logging) · tsx (dev hot-reload).
 
 ---
 

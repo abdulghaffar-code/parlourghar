@@ -9,8 +9,17 @@ import { resetUserScopedState } from "./session";
 // (auth/me) comes back 401 and the app bounces straight back to /login.
 // Default to whatever host the page itself was loaded from so it's always
 // same-site; NEXT_PUBLIC_API_URL still wins when explicitly set (e.g. a
-// real prod deployment where the API lives on its own domain).
+// real prod deployment where the API lives on its own domain) — EXCEPT in
+// the browser, where it instead means "go through this app's own /api/*
+// proxy" (see next.config.ts's rewrites()) rather than calling that other
+// domain directly. A direct cross-domain call there needs SameSite=None
+// cookies, and some mobile browsers (Safari's cross-site tracking
+// protection, WhatsApp/Instagram's in-app browser) silently refuse to store
+// those — OTP verification/login "succeeds" and the very next request
+// already looks logged out. Routing through this app's own domain keeps
+// every request same-site, which every browser honors.
 function resolveApiUrl(): string {
+  if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_API_URL) return "/api";
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
   if (typeof window !== "undefined") return `http://${window.location.hostname}:3004`;
   return "http://localhost:3004";

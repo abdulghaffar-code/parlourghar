@@ -9,18 +9,11 @@ import { useAuthStore } from "@/store/authStore";
 import { useOnboardingStore } from "@/store/onboardingStore";
 import { useHydration } from "@/hooks/useHydration";
 import { useOnboardingProgress } from "@/hooks/useOnboardingWizard";
-import { Stepper } from "@/components/parlour/layout/Stepper";
 
-// Maps the URL itself to a step number, so the stepper always reflects the
-// page you're actually looking at — never a stale value left over from a
-// previous session (e.g. after using the browser's Back button).
-const STEP_ROUTES = [
-  "/parlour/onboarding/basic-info",
-  "/parlour/onboarding/portfolio",
-  "/parlour/onboarding/working-hours",
-];
-
-const BASIC_INFO_ROUTE = STEP_ROUTES[0];
+// Registration is one page now — everything (business info, account,
+// portfolio, working hours) lives here. /portfolio and /working-hours are
+// kept as redirects to this route for anyone with an old link/bookmark.
+const BASIC_INFO_ROUTE = "/parlour/onboarding/basic-info";
 
 export function OnboardingShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -28,14 +21,13 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
   const hydrated = useHydration();
   const { user, isAuthenticated } = useAuthStore();
 
-  const stepFromRoute = STEP_ROUTES.indexOf(pathname) + 1; // 0 if not found (e.g. /submitted)
-  const isStepRoute = stepFromRoute > 0; // false on /submitted and other non-step pages
-  const currentStep = stepFromRoute > 0 ? stepFromRoute : STEP_ROUTES.length;
   const isBasicInfoStep = pathname === BASIC_INFO_ROUTE;
+  const isStepRoute = isBasicInfoStep; // false on /submitted and other non-step pages
   const isSalonOwner = isAuthenticated && user?.role === "SALON_OWNER";
-  // Registration starts right inside Step 1, so it alone stays open to anyone
-  // not signed in yet. Someone signed in under a different role gets bounced.
-  // Steps 2+ need a real salon-owner session, since Step 1 creates it.
+  // The one registration page stays open to anyone not signed in yet (that's
+  // where an account gets created). Someone signed in under a different role
+  // gets bounced. Any other onboarding page (e.g. /submitted) needs a real
+  // salon-owner session.
   const allowed = isBasicInfoStep ? !isAuthenticated || isSalonOwner : isSalonOwner;
 
   // Hydrate the wizard from the DB (source of truth) so a saved draft shows up
@@ -124,9 +116,6 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </header>
-
-      {/* Stepper */}
-      <Stepper currentStep={currentStep} />
 
       {/* Page content */}
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>

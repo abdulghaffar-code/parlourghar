@@ -1,8 +1,15 @@
 import { io, type Socket } from "socket.io-client";
 
-// Keep in sync with api-client.ts's resolveApiUrl(): the socket handshake
-// auths off the same httpOnly cookie, so it needs the same same-site host
-// (whatever the page was actually loaded from) or the cookie won't attach.
+// Deliberately NOT proxied through this app's own /api/* like api-client.ts
+// now is (see its resolveApiUrl()) — Socket.io needs a persistent WebSocket
+// connection, which Vercel's rewrite proxy isn't a reliable way to relay to
+// an external origin. This still calls the API's own domain directly, so
+// the socket handshake's httpOnly auth cookie needs SameSite=None there —
+// on a browser that refuses that (see the comment in api-client.ts), the
+// socket simply won't authenticate. That only degrades real-time features
+// (live notifications, live open/closed status) for that visitor; it does
+// not block login or any REST-backed feature, which is what the /api proxy
+// above actually fixes.
 function resolveSocketUrl(): string {
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
   if (typeof window !== "undefined") return `http://${window.location.hostname}:3004`;
