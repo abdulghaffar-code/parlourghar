@@ -18,7 +18,7 @@ const CATEGORIES = [
   },
   {
     label: "Eyelash Extensions",
-    image: "/stock/categories/eyelash-extensions.jpeg",
+    image: "/stock/categories/eyelash-extensions.png",
     icon: Sparkle,
   },
   {
@@ -37,7 +37,7 @@ const CATEGORIES = [
   },
   {
     label: "Hair Styling",
-    image: "/stock/categories/hair-styling.jpeg",
+    image: "/stock/categories/hair-styling.png",
     icon: Scissors,
   },
   {
