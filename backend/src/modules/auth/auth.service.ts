@@ -286,6 +286,19 @@ export async function register(dto: RegisterInput) {
 export async function login(dto: LoginInput) {
   const email = dto.email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
+  // TEMPORARY DEBUG — remove once the "Invalid credentials" investigation
+  // for findparlours@gmail.com is resolved.
+  if (email === "findparlours@gmail.com") {
+    console.log("[LOGIN DEBUG]", {
+      email,
+      userFound: !!user,
+      hasPasswordHash: user ? Boolean(user.passwordHash) : null,
+      passwordHashPrefix: user?.passwordHash ? user.passwordHash.slice(0, 10) : null,
+      role: user?.role ?? null,
+      isSuspended: user?.isSuspended ?? null,
+      isEmailVerified: user?.isEmailVerified ?? null,
+    });
+  }
   if (!user) throw new UnauthorizedError("Invalid credentials");
 
   // Google-only accounts have no password to check against.
@@ -294,6 +307,10 @@ export async function login(dto: LoginInput) {
   }
 
   const valid = await bcrypt.compare(dto.password, user.passwordHash);
+  // TEMPORARY DEBUG
+  if (email === "findparlours@gmail.com") {
+    console.log("[LOGIN DEBUG] bcrypt.compare result:", valid);
+  }
   if (!valid) throw new UnauthorizedError("Invalid credentials");
 
   if (user.isSuspended) {
@@ -608,4 +625,17 @@ export async function updateProfile(userId: string, dto: UpdateProfileInput) {
     throw err;
   }
   return withOnboardingStatus(updated);
+}
+
+/**
+ * Registers (or overwrites) this account's Expo push token, called by the
+ * RN app once on notification-permission grant / app boot. Single latest
+ * token per account — a reinstall or new device simply replaces the old
+ * one rather than accumulating a device list, matching the schema comment
+ * on User.expoPushToken. Consumed by the push-dispatch helper alongside the
+ * existing `emit*` socket helpers (see realtime/push.ts).
+ */
+export async function registerPushToken(userId: string, token: string) {
+  await prisma.user.update({ where: { id: userId }, data: { expoPushToken: token } });
+  return { success: true };
 }
