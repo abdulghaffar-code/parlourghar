@@ -17,7 +17,7 @@ import { useBookingStore } from "@/store/bookingStore";
 import { LoginPromptModal } from "@/components/shared/LoginPromptModal";
 import { useGuestGuard } from "@/hooks/useGuestGuard";
 import { MOCK_SALONS } from "@/lib/mock-data";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, to12Hour, hoursTo12Hour } from "@/lib/utils";
 import type { Service } from "@/types";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -247,7 +247,7 @@ export function SalonDetailClient({ slug }: { slug: string }) {
                       ) : (
                         <span className="flex items-center gap-1 text-xs font-semibold text-brand-purple-700">
                           <Clock className="h-3 w-3" />
-                          {h.openTime} – {h.closeTime}
+                          {to12Hour(h.openTime)} – {to12Hour(h.closeTime)}
                         </span>
                       )}
                     </div>
@@ -258,7 +258,7 @@ export function SalonDetailClient({ slug }: { slug: string }) {
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Monday – Sunday</span>
                     <span className="font-semibold text-gray-900">
-                      {salon.operatingHours?.split(" (")[0] || "10:00 AM – 09:00 PM"}
+                      {hoursTo12Hour(salon.operatingHours?.split(" (")[0] || "10:00 AM – 09:00 PM")}
                     </span>
                   </div>
                 </div>

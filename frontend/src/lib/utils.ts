@@ -32,6 +32,22 @@ export function formatCountdownClock(ms: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/** "14:30" → "02:30 PM" — converts a 24-hour "HH:MM" string to 12-hour AM/PM. */
+export function to12Hour(time: string): string {
+  const [hPart, mPart] = time.split(":").map((p) => p.trim());
+  if (!hPart || mPart === undefined) return time;
+  const hour = parseInt(hPart, 10);
+  if (Number.isNaN(hour)) return time;
+  const ampm = hour >= 12 ? "PM" : "AM";
+  const h12 = hour % 12 || 12;
+  return `${String(h12).padStart(2, "0")}:${mPart.padStart(2, "0")} ${ampm}`;
+}
+
+/** Converts every 24-hour time inside a string (e.g. "10:00 – 20:00 (Mon–Sun)") to 12-hour AM/PM. Times that are already followed by AM/PM are left untouched. */
+export function hoursTo12Hour(display: string): string {
+  return display.replace(/\b(\d{1,2}):(\d{2})\b(?!\s*[AP]M)/gi, (_, h: string, m: string) => to12Hour(`${h}:${m}`));
+}
+
 /**
  * Normalizes a Pakistani phone number ("0300-1234567", "+92 300 1234567",
  * "923001234567" …) into the digits-only, country-code-prefixed form WhatsApp's
