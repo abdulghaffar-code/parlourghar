@@ -2,17 +2,16 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { useFeaturedSalons } from "@/hooks/useSalons";
-import { MOCK_SALONS } from "@/lib/mock-data";
+import { useAllApprovedSalons } from "@/hooks/useSalons";
 import { StaggerReveal } from "@/components/effects/TextReveal";
 import { SalonCarouselSection, type SalonCarouselHandle } from "@/components/home/SalonCarousel";
 
 export function FeaturedSalons() {
-  const { data: salons, isLoading, isError } = useFeaturedSalons();
+  const { data: salons, isLoading, isError } = useAllApprovedSalons();
   const carouselRef = useRef<SalonCarouselHandle>(null);
   const [navState, setNavState] = useState({ canPrev: false, canNext: true });
 
-  const displaySalons = salons ?? (isError ? MOCK_SALONS : null);
+  const displaySalons = salons ?? null;
 
   return (
     <section className="relative overflow-hidden bg-[#FAF8F7] py-24">

@@ -25,10 +25,12 @@ export default function HomePage() {
     <>
       <FloatingParticlesWrapper />
       <HeroSearch />
+      {/* All partner salons right under the hero — the catalogue is the first
+          thing a visitor sees, with the trust stats band below it. */}
+      <FeaturedSalons />
       <StatsSection />
       <CategoryGrid />
       <HowItWorksSection />
-      <FeaturedSalons />
       <TestimonialsSection />
       <MapCoverageSection />
       <TrustBadges />

@@ -107,6 +107,11 @@ model User {
   // Google's stable per-account subject id ("sub" claim). Set only for
   // accounts that signed up/linked via "Continue with Google".
   googleId        String?   @unique
+  // Expo push token for the mobile app (ExponentPushToken[...]) — set via
+  // POST /auth/push-token once the RN app registers for notifications.
+  // Single latest token per account (not multi-device); re-registering
+  // (reinstall, new device) simply overwrites it.
+  expoPushToken   String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

@@ -3,6 +3,7 @@ import { Server as SocketServer, Socket } from "socket.io";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma";
 import { ACCESS_COOKIE, parseCookies } from "../lib/cookies";
+import { sendPushToUser } from "./push";
 
 /**
  * Real-time layer (Socket.io).
@@ -38,11 +39,15 @@ export function initRealtime(httpServer: HttpServer): SocketServer {
     cors: { origin: corsOrigins, credentials: true },
   });
 
-  // JWT auth — same access token as the REST API, now carried in the httpOnly
-  // pg_access_token cookie (the browser sends it automatically on the handshake).
+  // JWT auth — same access token as the REST API. The web app carries it in
+  // the httpOnly pg_access_token cookie (sent automatically on the
+  // handshake); native clients have no cookie jar, so they instead pass it
+  // explicitly via `io(url, { auth: { token } })`, read here as a fallback.
   io.use(async (socket: AuthedSocket, next) => {
     try {
-      const token = parseCookies(socket.handshake.headers.cookie)[ACCESS_COOKIE];
+      const token =
+        parseCookies(socket.handshake.headers.cookie)[ACCESS_COOKIE] ??
+        (socket.handshake.auth?.token as string | undefined);
       if (!token) return next(new Error("unauthorized"));
 
       const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET ?? "fallback_secret") as {
@@ -101,6 +106,16 @@ export function emitBookingNew(salonId: string, booking: unknown) {
 
 export function emitBookingStatus(clientId: string, booking: unknown) {
   io?.to(`user:${clientId}`).emit("booking:status", booking);
+
+  // Push notification alongside the live socket event — reaches the client
+  // even when the app is backgrounded/closed, which the socket alone can't.
+  const b = booking as { status?: string; bookingRef?: string; salon?: { name?: string } };
+  const status = (b.status ?? "updated").toLowerCase();
+  void sendPushToUser(clientId, {
+    title: status === "confirmed" ? "Booking confirmed! 🎉" : `Booking ${status}`,
+    body: b.salon?.name ? `${b.salon.name}${b.bookingRef ? ` · ${b.bookingRef}` : ""}` : "Tap to view your booking.",
+    data: { url: "/(client)/(tabs)/appointments" },
+  });
 }
 
 export function emitBookingCancelled(salonId: string, booking: unknown) {
@@ -124,4 +139,11 @@ export function emitReviewModerated(payload: { salonId: string }) {
 // alongside the row already sitting in the DB for anyone who isn't.
 export function emitNotificationNew(userId: string, notification: unknown) {
   io?.to(`user:${userId}`).emit("notification:new", notification);
+
+  const n = notification as { title?: string; body?: string; url?: string | null };
+  void sendPushToUser(userId, {
+    title: n.title ?? "New notification",
+    body: n.body ?? "",
+    data: { url: n.url ?? undefined },
+  });
 }

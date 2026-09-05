@@ -62,3 +62,8 @@ export const updateProfileSchema = z.object({
   newPassword: z.string().min(8).optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const registerPushTokenSchema = z.object({
+  token: z.string().min(1).startsWith("ExponentPushToken", "Not a valid Expo push token"),
+});
+export type RegisterPushTokenInput = z.infer<typeof registerPushTokenSchema>;

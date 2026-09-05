@@ -7,6 +7,7 @@ import * as authService from "./auth.service";
 import {
   forgotPasswordSchema,
   loginSchema,
+  registerPushTokenSchema,
   registerSchema,
   resendOtpSchema,
   resetPasswordSchema,
@@ -119,5 +120,16 @@ authRouter.patch(
   validate(updateProfileSchema),
   asyncHandler(async (req, res) => {
     res.json(await authService.updateProfile(req.user!.sub, req.body));
+  })
+);
+
+// Called by the mobile app once it has an Expo push token — see
+// registerPushToken()'s doc comment and realtime/push.ts for the dispatch side.
+authRouter.post(
+  "/push-token",
+  requireAuth,
+  validate(registerPushTokenSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await authService.registerPushToken(req.user!.sub, req.body.token));
   })
 );

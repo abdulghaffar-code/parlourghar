@@ -3,12 +3,27 @@ import { useQuery } from "@tanstack/react-query";
 import { salonsApi } from "@/lib/api-client";
 import type { Salon, Service, PaginatedResponse, SalonFilters, PublicStaff } from "@/types";
 
-export function useFeaturedSalons() {
+/** Every approved, publicly-visible salon — used by the homepage
+ *  "Partner Salons" carousel, which should show ALL parlours rather than a
+ *  hand-picked top few. GET /salons is paginated, so fetch every page
+ *  (ordered by rating) and merge them to always reflect the full catalogue. */
+export function useAllApprovedSalons() {
   return useQuery<Salon[]>({
-    queryKey: ["salons", "featured"],
+    queryKey: ["salons", "all-approved"],
     queryFn: async () => {
-      const { data } = await salonsApi.featured();
-      return data;
+      const PAGE_SIZE = 100;
+      const first = await salonsApi.list({ page: 1, limit: PAGE_SIZE });
+      const pages: Salon[][] = [first.data.data];
+      const totalPages = first.data.totalPages ?? 1;
+      if (totalPages > 1) {
+        const rest = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, i) =>
+            salonsApi.list({ page: i + 2, limit: PAGE_SIZE }).then((r) => r.data.data)
+          )
+        );
+        pages.push(...rest);
+      }
+      return pages.flat();
     },
     staleTime: 5 * 60 * 1000,
   });
