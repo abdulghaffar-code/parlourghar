@@ -173,7 +173,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
         <div className="hidden flex-col gap-4 lg:flex">
           <div className="relative flex-1 overflow-hidden rounded-2xl shadow-xl">
             <Image
-              src="/stock/categories/eyeliner-gel-brush.jpg"
+              src="/stock/categories/makeup-skincare.png"
               alt="Beauty professional using phone"
               fill
               sizes="(min-width: 1024px) 496px, 0px"
