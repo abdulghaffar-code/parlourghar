@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useApproveApplicant, useRejectApplicant } from "@/hooks/useApprovalQueue";
-import { formatDate, getInitials } from "@/lib/utils";
+import { formatDate, getInitials, to12Hour } from "@/lib/utils";
 import {
   Building2, CalendarDays, CheckCircle2, Clock, Mail, MapPin, Phone,
   ShieldCheck, Store, User, XCircle, Zap,
@@ -133,7 +133,7 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
                   <span className="rounded-full bg-gray-200 px-2.5 py-0.5 text-[11px] font-semibold text-gray-500">Closed</span>
                 ) : (
                   <span className="flex items-center gap-1 text-xs font-semibold text-brand-purple-700">
-                    <Clock className="h-3 w-3" /> {h.openTime} – {h.closeTime}
+                    <Clock className="h-3 w-3" /> {to12Hour(h.openTime)} – {to12Hour(h.closeTime)}
                   </span>
                 )}
               </div>
