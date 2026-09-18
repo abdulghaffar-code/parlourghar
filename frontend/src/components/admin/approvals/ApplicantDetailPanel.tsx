@@ -90,7 +90,7 @@ export function ApplicantDetailPanel({ salon }: { salon: SalonDetail }) {
               with real clearance, so a two-line name+address block (taller
               than the avatar's overlap) can never get pulled up into the
               image the way it did when both shared one `items-end` row. */}
-          <div className="-mt-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-2xl font-extrabold text-white shadow-lg ring-4 ring-white">
+          <div className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-2xl font-extrabold text-white shadow-lg ring-4 ring-white">
             {getInitials(salon.name)}
           </div>
           <div className="mt-3 min-w-0">

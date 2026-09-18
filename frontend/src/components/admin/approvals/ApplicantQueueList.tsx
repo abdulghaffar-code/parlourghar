@@ -98,13 +98,18 @@ function ApplicantCard({ applicant: a }: { applicant: Applicant }) {
           </span>
         )}
 
-        <div className="absolute -bottom-7 left-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-base font-extrabold text-white shadow-lg ring-4 ring-white">
-          {getInitials(a.name)}
-        </div>
       </div>
 
-      {/* Body */}
-      <div className="flex flex-1 flex-col px-5 pb-5 pt-10">
+      {/* Body — the avatar lives here, not inside the cover's overflow-hidden
+          box above, and floats over the seam via negative margin instead of
+          absolute positioning. Nesting it in the cover box clipped its lower
+          half (the box's overflow-hidden cuts anything sticking out past its
+          own bottom edge), which made it look tucked behind the card instead
+          of floating on top of it. */}
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-3.5">
+        <div className="relative z-10 -mt-7 mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple-600 to-brand-magenta-500 text-base font-extrabold text-white shadow-lg ring-4 ring-white">
+          {getInitials(a.name)}
+        </div>
         <Link href={detailHref} className="group/name block min-w-0">
           <h3 className="truncate text-base font-bold text-gray-900 transition-colors group-hover/name:text-brand-purple-700">
             {a.name}
