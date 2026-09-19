@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { StatsSection } from "@/components/home/StatsSection";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
+import { LatestBlogSection } from "@/components/home/LatestBlogSection";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { FeaturedSalons } from "@/components/home/FeaturedSalons";
 import { TestimonialsSection } from "@/components/home/TestimonialsSection";
@@ -30,6 +31,7 @@ export default function HomePage() {
       <FeaturedSalons />
       <StatsSection />
       <CategoryGrid />
+      <LatestBlogSection />
       <HowItWorksSection />
       <TestimonialsSection />
       <MapCoverageSection />
