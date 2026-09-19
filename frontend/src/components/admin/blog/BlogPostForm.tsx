@@ -191,7 +191,9 @@ export function BlogPostForm({ post }: BlogPostFormProps) {
                 className="min-h-[360px]"
               />
               <p className="mt-1 text-xs text-gray-400">
-                Use &quot;Insert Image&quot; to drop a photo in at your cursor — it&apos;ll render inline on the published post.
+                Use &quot;Insert Image&quot; to drop a photo in at your cursor. Start a line with{" "}
+                <code className="rounded bg-gray-100 px-1 py-0.5">## </code> for a section heading or{" "}
+                <code className="rounded bg-gray-100 px-1 py-0.5">### </code> for a sub-heading.
               </p>
             </div>
           </div>

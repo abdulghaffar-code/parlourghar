@@ -15,6 +15,11 @@ import type { BlogPost } from "@/types/blog";
  * hatch from plain-text paragraphs. */
 const INLINE_IMAGE_RE = /^!\[([^\]]*)\]\((\S+)\)$/;
 
+/** A paragraph starting with `## ` or `### ` renders as a real heading —
+ * gives long-form posts proper document structure (h2/h3) for SEO and
+ * scannability, without turning on full markdown/HTML rendering. */
+const HEADING_RE = /^(##|###)\s+(.+)$/;
+
 export function BlogDetailClient({ slug }: { slug: string }) {
   const { data: post, isLoading, isError } = useQuery<BlogPost>({
     queryKey: ["blog-post", slug],
@@ -95,7 +100,9 @@ export function BlogDetailClient({ slug }: { slug: string }) {
             except the one recognized `![alt](url)` shape, rendered as a real image. */}
         <div className="prose prose-neutral mt-8 max-w-none text-[15px] leading-relaxed text-gray-700">
           {post.content.split(/\n{2,}/).map((para, i) => {
-            const imageMatch = INLINE_IMAGE_RE.exec(para.trim());
+            const trimmed = para.trim();
+
+            const imageMatch = INLINE_IMAGE_RE.exec(trimmed);
             if (imageMatch) {
               const [, alt, url] = imageMatch;
               return (
@@ -104,6 +111,21 @@ export function BlogDetailClient({ slug }: { slug: string }) {
                 </span>
               );
             }
+
+            const headingMatch = HEADING_RE.exec(trimmed);
+            if (headingMatch) {
+              const [, marker, text] = headingMatch;
+              return marker === "##" ? (
+                <h2 key={i} className="mb-4 mt-8 font-display text-2xl font-bold text-gray-900 first:mt-0">
+                  {text}
+                </h2>
+              ) : (
+                <h3 key={i} className="mb-3 mt-6 font-display text-xl font-bold text-gray-900">
+                  {text}
+                </h3>
+              );
+            }
+
             return (
               <p key={i} className="mb-5 whitespace-pre-line">
                 {para}
