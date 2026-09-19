@@ -1,6 +1,21 @@
 import Link from "next/link";
 import Image from "next/image";
 
+const EXPLORE_LINKS = [
+  { label: "Find a Parlour", href: "/find-parlour" },
+  { label: "Map View", href: "/map" },
+  { label: "Reviews", href: "/reviews" },
+  { label: "Blog", href: "/blog" },
+  { label: "My Favorites", href: "/favorites" },
+];
+
+const COMPANY_LINKS = [
+  { label: "How to Use", href: "/how-to-use" },
+  { label: "Contact Us", href: "/contact-us" },
+  { label: "Register Your Parlour", href: "/parlour/onboarding/basic-info" },
+  { label: "Partner Login", href: "/login" },
+];
+
 export function Footer() {
   return (
     <footer className="border-t border-[#F6D6DB]/20 bg-[#2B1E20] text-gray-400">
@@ -30,25 +45,15 @@ export function Footer() {
               wellness services. We connect millions of users with elite salon
               professionals across Karachi.
             </p>
-            <div className="mt-4 flex gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#B8536B] hover:text-[#B8536B] cursor-pointer transition-colors">f</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#B8536B] hover:text-[#B8536B] cursor-pointer transition-colors">in</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-600 text-xs hover:border-[#E8A5AE] hover:text-[#E8A5AE] cursor-pointer transition-colors">ig</span>
-            </div>
           </div>
 
-          {/* For Users */}
+          {/* Explore */}
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
-              For Users
+              Explore
             </p>
             <ul className="mt-4 space-y-2">
-              {[
-                { label: "Search Near Me", href: "/map" },
-                { label: "Browse Bridal Experts", href: "/find-parlour?service=Bridal+Makeovers" },
-                { label: "My Favorites", href: "/favorites" },
-                { label: "Help Center", href: "/contact-us" },
-              ].map(({ label, href }) => (
+              {EXPLORE_LINKS.map(({ label, href }) => (
                 <li key={label}>
                   <Link
                     href={href}
@@ -61,18 +66,13 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* For Partners */}
+          {/* Company */}
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#B8536B]">
-              For Partners
+              Company
             </p>
             <ul className="mt-4 space-y-2">
-              {[
-                { label: "Register a Salon", href: "/parlour/onboarding/basic-info" },
-                { label: "Merchant Dashboard", href: "/parlour/dashboard" },
-                { label: "Partner Login", href: "/login" },
-                { label: "About Us", href: "/how-to-use" },
-              ].map(({ label, href }) => (
+              {COMPANY_LINKS.map(({ label, href }) => (
                 <li key={label}>
                   <Link
                     href={href}

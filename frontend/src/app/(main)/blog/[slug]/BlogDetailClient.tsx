@@ -9,6 +9,12 @@ import { PageSpinner } from "@/components/shared/LoadingSpinner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { BlogPost } from "@/types/blog";
 
+/** Matches a whole paragraph that is just `![alt](url)` — how the admin's
+ * "Insert Image" button embeds an inline image (see BlogPostForm). Nothing
+ * else in the content is ever treated as markup, so this is the only escape
+ * hatch from plain-text paragraphs. */
+const INLINE_IMAGE_RE = /^!\[([^\]]*)\]\((\S+)\)$/;
+
 export function BlogDetailClient({ slug }: { slug: string }) {
   const { data: post, isLoading, isError } = useQuery<BlogPost>({
     queryKey: ["blog-post", slug],
@@ -85,13 +91,25 @@ export function BlogDetailClient({ slug }: { slug: string }) {
           </span>
         </div>
 
-        {/* Content — plain text with paragraph breaks (no HTML rendering, so nothing here can inject markup). */}
+        {/* Content — plain text with paragraph breaks (no HTML rendering, so nothing here can inject markup)
+            except the one recognized `![alt](url)` shape, rendered as a real image. */}
         <div className="prose prose-neutral mt-8 max-w-none text-[15px] leading-relaxed text-gray-700">
-          {post.content.split(/\n{2,}/).map((para, i) => (
-            <p key={i} className="mb-5 whitespace-pre-line">
-              {para}
-            </p>
-          ))}
+          {post.content.split(/\n{2,}/).map((para, i) => {
+            const imageMatch = INLINE_IMAGE_RE.exec(para.trim());
+            if (imageMatch) {
+              const [, alt, url] = imageMatch;
+              return (
+                <span key={i} className="relative mb-5 block aspect-video w-full overflow-hidden rounded-2xl bg-[#F6D6DB]/30">
+                  <Image src={url} alt={alt || post.title} fill sizes="(max-width: 768px) 100vw, 768px" className="object-cover" />
+                </span>
+              );
+            }
+            return (
+              <p key={i} className="mb-5 whitespace-pre-line">
+                {para}
+              </p>
+            );
+          })}
         </div>
       </div>
     </div>

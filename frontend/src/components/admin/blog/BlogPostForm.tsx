@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Save, Send, X } from "lucide-react";
-import { adminBlogApi } from "@/lib/api-client";
+import { Save, Send, X, ImagePlus, Loader2 } from "lucide-react";
+import { adminBlogApi, uploadsApi } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,10 +35,59 @@ export function BlogPostForm({ post }: BlogPostFormProps) {
   const [status, setStatus] = useState<BlogStatus>(post?.status ?? "DRAFT");
   const [error, setError] = useState("");
 
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [insertingImage, setInsertingImage] = useState(false);
+
   // Auto-derive the slug from the title until the admin edits it directly.
   useEffect(() => {
     if (!slugTouched) setSlug(slugify(title));
   }, [title, slugTouched]);
+
+  // Uploads the picked file and drops `![](url)` into the content at the
+  // cursor (or the end, if the textarea never had focus) — BlogDetailClient
+  // renders any paragraph matching that pattern as an actual <Image> instead
+  // of text, so this is how images get embedded inside the article body
+  // itself, separate from the one cover image above.
+  async function handleInsertImage(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      pushToast({ variant: "error", title: "File too large", description: `"${file.name}" is over 5MB. Please choose a smaller image.` });
+      return;
+    }
+    setInsertingImage(true);
+    try {
+      const { data } = await uploadsApi.uploadFile(file);
+      const textarea = contentRef.current;
+      const snippet = `![](${data.url})`;
+      if (textarea) {
+        const start = textarea.selectionStart ?? content.length;
+        const end = textarea.selectionEnd ?? content.length;
+        const before = content.slice(0, start);
+        const after = content.slice(end);
+        const needsLeadingBreak = before.length > 0 && !before.endsWith("\n\n");
+        const insert = `${needsLeadingBreak ? "\n\n" : ""}${snippet}\n\n`;
+        const next = `${before}${insert}${after}`;
+        setContent(next);
+        const cursor = before.length + insert.length;
+        requestAnimationFrame(() => {
+          textarea.focus();
+          textarea.setSelectionRange(cursor, cursor);
+        });
+      } else {
+        setContent((c) => `${c}${c.endsWith("\n\n") || !c ? "" : "\n\n"}${snippet}\n\n`);
+      }
+    } catch (err: any) {
+      pushToast({
+        variant: "error",
+        title: "Image upload failed",
+        description: err?.response?.data?.message ?? "Please try again.",
+      });
+    } finally {
+      setInsertingImage(false);
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    }
+  }
 
   function buildPayload(nextStatus: BlogStatus) {
     return {
@@ -114,14 +163,36 @@ export function BlogPostForm({ post }: BlogPostFormProps) {
               />
             </div>
             <div className="mt-4">
-              <Label>Content</Label>
+              <div className="flex items-center justify-between">
+                <Label>Content</Label>
+                <button
+                  type="button"
+                  disabled={insertingImage}
+                  onClick={() => imageInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#B8536B] transition-colors hover:bg-[#B8536B]/10 disabled:opacity-50"
+                >
+                  {insertingImage ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
+                  {insertingImage ? "Uploading…" : "Insert Image"}
+                </button>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleInsertImage(e.target.files?.[0])}
+                />
+              </div>
               <Textarea
+                ref={contentRef}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={16}
                 placeholder="Write the full post here. Leave a blank line between paragraphs."
                 className="min-h-[360px]"
               />
+              <p className="mt-1 text-xs text-gray-400">
+                Use &quot;Insert Image&quot; to drop a photo in at your cursor — it&apos;ll render inline on the published post.
+              </p>
             </div>
           </div>
         </div>
