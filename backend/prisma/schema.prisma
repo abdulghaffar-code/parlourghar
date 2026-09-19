@@ -80,6 +80,11 @@ enum BroadcastStatus {
   SCHEDULED
 }
 
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+}
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 
 model User {
@@ -124,6 +129,7 @@ model User {
   resolvedDisputes Dispute[]          @relation("AdminResolvedDisputes")
   broadcastsSent   BroadcastMessage[] @relation("AdminBroadcasts")
   notifications    Notification[]
+  blogPosts        BlogPost[]
 
   @@index([role])
   @@map("users")
@@ -560,4 +566,27 @@ model PlatformSetting {
   createdAt     DateTime @default(now())
 
   @@map("platform_settings")
+}
+
+// ─── Blog ──────────────────────────────────────────────────────────────────────
+
+model BlogPost {
+  id            String     @id @default(cuid())
+  title         String
+  slug          String     @unique
+  excerpt       String
+  content       String
+  coverImageUrl String?
+  tags          String[]   @default([])
+  status        BlogStatus @default(DRAFT)
+  views         Int        @default(0)
+  publishedAt   DateTime?
+  authorId      String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
 }

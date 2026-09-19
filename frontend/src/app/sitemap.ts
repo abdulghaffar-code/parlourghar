@@ -8,6 +8,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/find-parlour", changeFrequency: "hourly", priority: 0.9 },
   { path: "/map", changeFrequency: "daily", priority: 0.7 },
   { path: "/reviews", changeFrequency: "daily", priority: 0.6 },
+  { path: "/blog", changeFrequency: "daily", priority: 0.7 },
   { path: "/how-to-use", changeFrequency: "monthly", priority: 0.5 },
   { path: "/contact-us", changeFrequency: "monthly", priority: 0.4 },
   { path: "/register", changeFrequency: "yearly", priority: 0.3 },
@@ -32,19 +33,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: r.priority,
   }));
 
+  let salonEntries: MetadataRoute.Sitemap = [];
   try {
     const res = await fetch(`${API_URL}/salons/all`, { next: { revalidate: 3600 } });
-    if (!res.ok) return staticEntries;
-    const salons = (await res.json()) as { slug?: string }[];
-    const salonEntries: MetadataRoute.Sitemap = salons
-      .filter((s): s is { slug: string } => Boolean(s.slug))
-      .map((s) => ({
-        url: `${SITE_URL}/salon/${s.slug}`,
-        changeFrequency: "daily",
-        priority: 0.8,
-      }));
-    return [...staticEntries, ...salonEntries];
+    if (res.ok) {
+      const salons = (await res.json()) as { slug?: string }[];
+      salonEntries = salons
+        .filter((s): s is { slug: string } => Boolean(s.slug))
+        .map((s) => ({
+          url: `${SITE_URL}/salon/${s.slug}`,
+          changeFrequency: "daily",
+          priority: 0.8,
+        }));
+    }
   } catch {
-    return staticEntries;
+    // Sitemap still ships with the static routes below if the API is briefly unreachable.
   }
+
+  let blogEntries: MetadataRoute.Sitemap = [];
+  try {
+    const res = await fetch(`${API_URL}/blog?limit=200`, { next: { revalidate: 3600 } });
+    if (res.ok) {
+      const { posts } = (await res.json()) as { posts: { slug: string; publishedAt: string | null }[] };
+      blogEntries = posts.map((p) => ({
+        url: `${SITE_URL}/blog/${p.slug}`,
+        changeFrequency: "monthly",
+        priority: 0.6,
+        ...(p.publishedAt ? { lastModified: new Date(p.publishedAt) } : {}),
+      }));
+    }
+  } catch {
+    // Same fallback as salons above.
+  }
+
+  return [...staticEntries, ...salonEntries, ...blogEntries];
 }

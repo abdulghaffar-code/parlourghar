@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 
 type Status = "ACTIVE" | "FLAGGED" | "SUSPENDED" | "OPEN" | "RESOLVED_PAID" | "RESOLVED_REFUNDED"
-  | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "DRAFT" | "SENT" | "SCHEDULED";
+  | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "DRAFT" | "SENT" | "SCHEDULED" | "PUBLISHED";
 
 const CONFIG: Record<Status, { label: string; variant: "success" | "warning" | "destructive" | "default" | "outline" | "magenta" | "blue" }> = {
   ACTIVE: { label: "Active", variant: "success" },
@@ -16,6 +16,7 @@ const CONFIG: Record<Status, { label: string; variant: "success" | "warning" | "
   DRAFT: { label: "Draft", variant: "outline" },
   SENT: { label: "Sent", variant: "success" },
   SCHEDULED: { label: "Scheduled", variant: "blue" },
+  PUBLISHED: { label: "Published", variant: "success" },
 };
 
 export function StatusBadge({ status }: { status: Status }) {

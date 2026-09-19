@@ -211,6 +211,13 @@ export const offersApi = {
   list: () => api.get("/offers"),
 };
 
+// ─── Blog (public) ──────────────────────────────────────────────────────────────
+export const blogApi = {
+  list: (params?: { tag?: string; page?: number; limit?: number }) => api.get("/blog", { params }),
+  tags: () => api.get<string[]>("/blog/tags"),
+  bySlug: (slug: string) => api.get(`/blog/${slug}`),
+};
+
 // ─── Support ─────────────────────────────────────────────────────────────────
 export const supportApi = {
   submitFeedback: (body: {
@@ -346,6 +353,15 @@ export const adminNotificationsApi = {
 export const adminSettingsApi = {
   getAll: () => api.get("/admin/settings"),
   updateAll: (data: Record<string, string>) => api.put("/admin/settings", data),
+};
+
+export const adminBlogApi = {
+  list: (params?: { search?: string; status?: string }) => api.get("/admin/blog", { params }),
+  detail: (id: string) => api.get(`/admin/blog/${id}`),
+  create: (data: unknown) => api.post("/admin/blog", data),
+  update: (id: string, data: unknown) => api.patch(`/admin/blog/${id}`, data),
+  setStatus: (id: string, status: "DRAFT" | "PUBLISHED") => api.patch(`/admin/blog/${id}/status`, { status }),
+  remove: (id: string) => api.delete(`/admin/blog/${id}`),
 };
 
 export const broadcastsApi = {

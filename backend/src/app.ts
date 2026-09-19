@@ -8,6 +8,7 @@ import pinoHttp from "pino-http";
 import { authRouter } from "./modules/auth/auth.routes";
 import { salonsRouter } from "./modules/salons/salons.routes";
 import { offersRouter } from "./modules/offers/offers.routes";
+import { blogRouter } from "./modules/blog/blog.routes";
 import { bookingsRouter } from "./modules/bookings/bookings.routes";
 import { favoritesRouter } from "./modules/favorites/favorites.routes";
 import { reviewsRouter } from "./modules/reviews/reviews.routes";
@@ -25,6 +26,7 @@ import { adminClientsRouter } from "./modules/admin-clients/admin-clients.routes
 import { adminReviewsRouter } from "./modules/admin-reviews/admin-reviews.routes";
 import { adminNotificationsRouter } from "./modules/admin-notifications/admin-notifications.routes";
 import { adminSettingsRouter } from "./modules/admin-settings/admin-settings.routes";
+import { adminBlogRouter } from "./modules/admin-blog/admin-blog.routes";
 import { directionsRouter } from "./modules/directions/directions.routes";
 import { geocodeRouter } from "./modules/geocode/geocode.routes";
 import { notificationsRouter } from "./modules/notifications/notifications.routes";
@@ -58,6 +60,7 @@ const authRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeader
 app.use("/auth", authRateLimit, authRouter);
 app.use("/salons", salonsRouter);
 app.use("/offers", offersRouter);
+app.use("/blog", blogRouter);
 app.use("/bookings", bookingsRouter);
 app.use("/favorites", favoritesRouter);
 app.use("/notifications", notificationsRouter);
@@ -76,6 +79,7 @@ app.use("/admin/clients", adminClientsRouter);
 app.use("/admin/reviews", adminReviewsRouter);
 app.use("/admin/notifications", adminNotificationsRouter);
 app.use("/admin/settings", adminSettingsRouter);
+app.use("/admin/blog", adminBlogRouter);
 // Each call proxies a billed Mapbox Directions request — rate-limited so a
 // runaway client (or abuse) can't drive up usage unbounded.
 const directionsRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });

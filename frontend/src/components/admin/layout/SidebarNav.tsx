@@ -4,7 +4,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Building2, Users, Star,
-  CheckSquare, LogOut, X, BellRing, UserCog, Settings,
+  CheckSquare, LogOut, X, BellRing, UserCog, Settings, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -16,6 +16,7 @@ const NAV = [
   { label: "Parlour Registry", href: "/admin/parlour-registry", icon: Building2 },
   { label: "Clients", href: "/admin/clients", icon: Users },
   { label: "Reviews", href: "/admin/reviews", icon: Star },
+  { label: "Blog", href: "/admin/blog", icon: BookOpen },
   { label: "Parlour Approval", href: "/admin/parlour-approval", icon: CheckSquare },
   { label: "Notifications", href: "/admin/notifications", icon: BellRing },
   { label: "Profile", href: "/admin/profile", icon: UserCog },

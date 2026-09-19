@@ -91,9 +91,7 @@ export function Footer() {
               Connect
             </p>
             <ul className="mt-4 space-y-2 text-sm text-gray-400">
-              <li>Suite 402, Business Arcade,</li>
-              <li>Shahrah-e-Faisal, Karachi</li>
-              <li className="mt-2">
+              <li>
                 <a href="tel:+923013366948" className="hover:text-white transition-colors">
                   +92 301 3366948
                 </a>

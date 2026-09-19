@@ -16,6 +16,7 @@ const NAV_LINKS = [
   { href: "/find-parlour", label: "Parlours" },
   { href: "/map", label: "Map View" },
   { href: "/reviews", label: "Reviews" },
+  { href: "/blog", label: "Blog" },
   { href: "/favorites", label: "Favorites" },
   { href: "/how-to-use", label: "How to Use" },
   { href: "/contact-us", label: "Contact Us" },
