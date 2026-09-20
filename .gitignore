@@ -42,11 +42,6 @@ frontend/public/fresha.com-*.jpeg
 # ── mobile ────────────────────────────────────
 mobile/
 
-# ── migrations ────────────────────────────────────
-backend/prisma/migrations/20260831172144_add_user_expo_push_token/
-
-
-backend/src/realtime/push.ts
 backend/scripts/.design-work/
 bun.lock
 index.js
